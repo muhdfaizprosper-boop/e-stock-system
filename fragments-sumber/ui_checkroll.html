@@ -112,14 +112,14 @@
     const [dailyStatusFilter, setDailyStatusFilter] = useState('ALL'); // 'ALL' | 'UNRECORDED' | 'RECORDED'
     const [batchNotice, setBatchNotice] = useState('');
 
-    // LIST GANG TERSIMPAN (FOR GANG NEW NO. AHLI)
+    // LIST GANG TERSIMPAN (FOR GANG NEW NO AHLI)
     const [customGangs, setCustomGangs] = useState([]);
 
     // STATE KEY-IN BULK (BY GANG)
     const [batchSelectedIds, setBatchSelectedIds] = useState([]);
     const [batchReplaceExisting, setBatchReplaceExisting] = useState(false);
     const [batchForm, setBatchForm] = useState({
-      attendance: 'PRESENT',
+      attendance: 'HADIR',
       workTypeId: '',
       block: '',
       qty: '1',
@@ -153,7 +153,7 @@
     // MODAL KEY-IN DAILY INDIVIDU
     const [dayModal, setDayModal] = useState({ isOpen: false, worker: null, day: 1, dateStr: '' });
     const [entryForm, setEntryForm] = useState({
-      id: null, attendance: 'PRESENT', workTypeId: '', block: '', qty: '1', rate: '', otAmount: '0', notes: ''
+      id: null, attendance: 'HADIR', workTypeId: '', block: '', qty: '1', rate: '', otAmount: '0', notes: ''
     });
 
     // MODAL SETUP WORKER & WORK TYPE
@@ -285,7 +285,7 @@
     };
 
     const ATTENDANCE_OPTIONS = [
-      { id: 'PRESENT',  short: 'PRESENT', label: 'Present Full', activeCls: 'bg-emerald-700 text-white border-emerald-700' },
+      { id: 'HADIR',  short: 'Present', label: 'Full Attendance', activeCls: 'bg-emerald-700 text-white border-emerald-700' },
       { id: 'HALF',   short: 'HALF',  label: 'Separuh Day', activeCls: 'bg-teal-700 text-white border-teal-700' },
       { id: 'REST',   short: 'REST',  label: 'Leave Rehat',  activeCls: 'bg-slate-700 text-white border-slate-700' },
       { id: 'MC',     short: 'MC',    label: 'Leave Sakit',  activeCls: 'bg-amber-600 text-white border-amber-600' },
@@ -503,7 +503,7 @@
             setPayslipWorkerId((res.workers && res.workers[0]) ? res.workers[0].id : '');
           } else {
             setWorkers([]); setWorkTypes([]); setDailyLogs([]); setPayslipAdj([]);
-            customAlert('Failed membaca Google Sheet Checkroll: ' + (res?.message || 'Server error.'));
+            customAlert('Failed reading Google Sheet Checkroll: ' + (res?.message || 'Server error.'));
           }
           setIsCrDataLoading(false);
         })
@@ -573,7 +573,7 @@
         const ot = parseFloat(l.otAmount) || 0;
         totalCost += amt + ot;
 
-        if (l.attendance === 'PRESENT' || l.attendance === 'HALF') {
+        if (l.attendance === 'HADIR' || l.attendance === 'HALF') {
           presentSet.add(l.workerId);
           const wt = getWorkType(l.workTypeId);
           const blk = String(l.block || '').trim().toUpperCase() || '-';
@@ -774,7 +774,7 @@
       setBatchForm(prev => ({
         ...prev,
         attendance: att,
-        qty: att === 'HALF' ? '0.5' : (att === 'PRESENT' && (prev.qty === '0.5' || prev.qty === '0' || !prev.qty) ? '1' : prev.qty)
+        qty: att === 'HALF' ? '0.5' : (att === 'HADIR' && (prev.qty === '0.5' || prev.qty === '0' || !prev.qty) ? '1' : prev.qty)
       }));
     };
 
@@ -785,7 +785,7 @@
     const handleBatchSave = (e) => {
       e.preventDefault();
       if (batchSelectedIds.length === 0) return customAlert('Please tick at least one worker first.');
-      const isWorking = batchForm.attendance === 'PRESENT' || batchForm.attendance === 'HALF';
+      const isWorking = batchForm.attendance === 'HADIR' || batchForm.attendance === 'HALF';
       if (isWorking && !batchForm.workTypeId) return customAlert('Please select Work Type first.');
 
       const targetDate = selectedDate;
@@ -921,7 +921,7 @@
       } else {
         setEntryForm({
           id: null,
-          attendance: 'PRESENT',
+          attendance: 'HADIR',
           workTypeId: workTypes[0]?.id || '',
           block: '',
           qty: '1',
@@ -950,7 +950,7 @@
     const handleSaveDailyEntry = (e) => {
       e.preventDefault();
       if (!dayModal.worker) return;
-      const isWorking = entryForm.attendance === 'PRESENT' || entryForm.attendance === 'HALF';
+      const isWorking = entryForm.attendance === 'HADIR' || entryForm.attendance === 'HALF';
       if (isWorking && !entryForm.workTypeId) return customAlert('Please select Work Type first.');
 
       const qtyNum = isWorking ? (parseFloat(entryForm.qty) || (entryForm.attendance === 'HALF' ? 0.5 : 1)) : 0;
@@ -982,7 +982,7 @@
       setHasUnsavedChanges(true);
       setEntryForm({
         id: null,
-        attendance: 'PRESENT',
+        attendance: 'HADIR',
         workTypeId: workTypes[0]?.id || '',
         block: '',
         qty: '1',
@@ -1029,7 +1029,7 @@
       const byWorkMap = {};
 
       logs.forEach(l => {
-        if (l.attendance === 'PRESENT' || l.attendance === 'HALF') workDaysSet.add(l.date);
+        if (l.attendance === 'HADIR' || l.attendance === 'HALF') workDaysSet.add(l.date);
         const amt = parseFloat(l.amount) || 0;
         const ot = parseFloat(l.otAmount) || 0;
         totalBasic += amt;
@@ -1346,7 +1346,7 @@
       let otTotal = 0;
 
       logs.forEach(l => {
-        if (l.attendance === 'PRESENT' || l.attendance === 'HALF') workDaysSet.add(l.date);
+        if (l.attendance === 'HADIR' || l.attendance === 'HALF') workDaysSet.add(l.date);
         const amt = parseFloat(l.amount) || 0;
         const ot = parseFloat(l.otAmount) || 0;
         basicTotal += amt;
@@ -1798,7 +1798,7 @@
                           <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center space-y-2">
                             <Users className="w-9 h-9 text-slate-300 mx-auto" />
                             <div className="text-xs font-bold text-slate-700">Not yet Ada Worker Registered</div>
-                            <div className="text-[11px] text-slate-500">Please open sub-tab <strong>Worker, Gang & Work</strong> for registering worker list and code work dahulu.</div>
+                            <div className="text-[11px] text-slate-500">Please open sub-tab <strong>Worker, Gang & Work</strong> for registering worker list and code work first.</div>
                           </div>
                         ) : viewMode === 'DAILY' ? (
  /* ========================================================= */
@@ -1952,7 +1952,7 @@
                                 <div className="flex flex-wrap items-center gap-2">
                                   <input
                                     type="text"
-                                    placeholder="Search name / no. worker..."
+                                    placeholder="Search name / no worker..."
                                     value={dailyWorkerSearch}
                                     onChange={e => setDailyWorkerSearch(e.target.value)}
                                     className="w-48 rounded-full px-3.5 py-1.5 text-xs border border-slate-200 bg-white outline-none focus:border-emerald-600"
@@ -2043,7 +2043,7 @@
                                       </label>
                                     </div>
 
-                                    {/* BUTANG PIL 1-CLICK KEHADIRAN */}
+                                    {/* BUTTON PIL 1-CLICK KEHADIRAN */}
                                     <div className="flex flex-wrap items-center gap-1.5">
                                       <span className="text-[10px] font-bold text-slate-500 uppercase mr-1">Kehadiran:</span>
                                       {ATTENDANCE_OPTIONS.map(opt => (
@@ -2062,7 +2062,7 @@
                                       ))}
                                     </div>
 
-                                    {(batchForm.attendance === 'PRESENT' || batchForm.attendance === 'HALF') && (
+                                    {(batchForm.attendance === 'HADIR' || batchForm.attendance === 'HALF') && (
                                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
                                         <div className="sm:col-span-2">
                                           <label className="block text-[10px] font-bold text-slate-600 mb-1">Work Type *</label>
@@ -2114,7 +2114,7 @@
                                     )}
 
                                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                                      {(batchForm.attendance === 'PRESENT' || batchForm.attendance === 'HALF') && (
+                                      {(batchForm.attendance === 'HADIR' || batchForm.attendance === 'HALF') && (
                                         <div>
                                           <label className="block text-[10px] font-bold text-slate-600 mb-1">OT Default (RM)</label>
                                           <input
@@ -2127,7 +2127,7 @@
                                           />
                                         </div>
                                       )}
-                                      <div className={(batchForm.attendance === 'PRESENT' || batchForm.attendance === 'HALF') ? 'sm:col-span-2' : 'sm:col-span-3'}>
+                                      <div className={(batchForm.attendance === 'HADIR' || batchForm.attendance === 'HALF') ? 'sm:col-span-2' : 'sm:col-span-3'}>
                                         <label className="block text-[10px] font-bold text-slate-600 mb-1">Notes Bulk</label>
                                         <input
                                           type="text"
@@ -2173,7 +2173,7 @@
                                               <th className="p-2.5 w-10 text-center">Select</th>
                                               <th className="p-2.5">Worker & Gang</th>
                                               <th className="p-2.5">Rekod Sedia Ada ({formatDateMY(selectedDate)})</th>
-                                              {(batchForm.attendance === 'PRESENT' || batchForm.attendance === 'HALF') && (
+                                              {(batchForm.attendance === 'HADIR' || batchForm.attendance === 'HALF') && (
                                                 <>
                                                   <th className="p-2.5 w-24 text-center">Block (Optional)</th>
                                                   <th className="p-2.5 w-24 text-right">Qty Individu</th>
@@ -2194,7 +2194,7 @@
                                               const isChecked = batchSelectedIds.includes(w.id);
                                               const existing = logsByWorkerOnSelectedDate[w.id] || [];
                                               const ov = batchOverrides[w.id] || {};
-                                              const isWorking = batchForm.attendance === 'PRESENT' || batchForm.attendance === 'HALF';
+                                              const isWorking = batchForm.attendance === 'HADIR' || batchForm.attendance === 'HALF';
                                               const effQty = parseFloat(ov.qty !== undefined && ov.qty !== '' ? ov.qty : batchForm.qty) || 0;
                                               const effRate = parseFloat(batchForm.rate !== '' ? batchForm.rate : w.baseRate) || 0;
                                               const effOt = parseFloat(ov.otAmount !== undefined && ov.otAmount !== '' ? ov.otAmount : batchForm.otAmount) || 0;
@@ -2226,11 +2226,11 @@
                                                           const clr = getWorkColor(l.workTypeId);
                                                           return (
                                                             <span key={l.id} className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                                                              (l.attendance === 'PRESENT' || l.attendance === 'HALF')
+                                                              (l.attendance === 'HADIR' || l.attendance === 'HALF')
                                                                 ? clr.badge
                                                                 : 'bg-amber-50 text-amber-800 border-amber-200'
                                                             }`}>
-                                                              {(l.attendance === 'PRESENT' || l.attendance === 'HALF')
+                                                              {(l.attendance === 'HADIR' || l.attendance === 'HALF')
                                                                 ? `${wt?.code || 'KRJ'}${l.block ? `(${l.block})` : ''}RM${formatRM((parseFloat(l.amount) || 0) + (parseFloat(l.otAmount) || 0))}`
                                                                 : l.attendance}
                                                               <button
@@ -2360,7 +2360,7 @@
                                                   {wLogs.map(l => {
                                                     const wt = getWorkType(l.workTypeId);
                                                     const clr = getWorkColor(l.workTypeId);
-                                                    const isWork = l.attendance === 'PRESENT' || l.attendance === 'HALF';
+                                                    const isWork = l.attendance === 'HADIR' || l.attendance === 'HALF';
                                                     const rowTot = (parseFloat(l.amount) || 0) + (parseFloat(l.otAmount) || 0);
                                                     return (
                                                       <div key={l.id} className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-xl border mr-1.5 text-[11px] ${
@@ -2461,7 +2461,7 @@
                               </div>
                               <input
                                 type="text"
-                                placeholder="Search name / no. worker / gang..."
+                                placeholder="Search name / no worker / gang..."
                                 value={gridWorkerSearch}
                                 onChange={e => setGridWorkerSearch(e.target.value)}
                                 className="w-56 rounded-full px-3.5 py-1.5 text-xs border border-slate-200 bg-white outline-none focus:border-emerald-600"
@@ -2550,7 +2550,7 @@
                                   <tbody className="divide-y divide-slate-100">
                                     {paginatedGridWorkers.map(w => {
                                       const workerMonthLogs = monthLogs.filter(l => l.workerId === w.id);
-                                      const workedDays = new Set(workerMonthLogs.filter(l => l.attendance === 'PRESENT' || l.attendance === 'HALF').map(l => l.date)).size;
+                                      const workedDays = new Set(workerMonthLogs.filter(l => l.attendance === 'HADIR' || l.attendance === 'HALF').map(l => l.date)).size;
                                       const workerTotalRM = workerMonthLogs.reduce((s, l) => s + (parseFloat(l.amount) || 0) + (parseFloat(l.otAmount) || 0), 0);
 
  return (
@@ -2571,7 +2571,7 @@
 
                                             let cellBg = d.isSunday ? 'bg-rose-50/30 hover:bg-emerald-50' : 'hover:bg-emerald-50';
                                             if (cellLogs.length > 0) {
-                                              if (firstLog.attendance === 'PRESENT' || firstLog.attendance === 'HALF') cellBg = wtClr.bg;
+                                              if (firstLog.attendance === 'HADIR' || firstLog.attendance === 'HALF') cellBg = wtClr.bg;
                                               else if (firstLog.attendance === 'MC' || firstLog.attendance === 'AL') cellBg = 'bg-amber-50 hover:bg-amber-100';
                                               else cellBg = 'bg-rose-50 hover:bg-rose-100';
                                             }
@@ -2581,7 +2581,7 @@
                                               : `${w.name}(${formatDateMY(d.dateStr)})\n` + cellLogs.map(l => {
                                                   const wt = getWorkType(l.workTypeId);
                                                   const rm = (parseFloat(l.amount) || 0) + (parseFloat(l.otAmount) || 0);
-                                                  return (l.attendance === 'PRESENT' || l.attendance === 'HALF')
+                                                  return (l.attendance === 'HADIR' || l.attendance === 'HALF')
                                                     ? `• ${wt ? wt.name : 'Work'}${l.block ? ` [Blok ${l.block}]` : ''}: ${l.qty}${wt?.unit || ''}(RM ${formatRM(rm)})`
                                                     : `• Status: ${l.attendance}`;
                                                 }).join('\n');
@@ -2595,7 +2595,7 @@
                                               >
                                                 {cellLogs.length === 0 ? (
                                                   <span className="text-slate-200 text-xs font-bold select-none">+</span>
-                                                ) : (firstLog.attendance === 'PRESENT' || firstLog.attendance === 'HALF') ? (
+                                                ) : (firstLog.attendance === 'HADIR' || firstLog.attendance === 'HALF') ? (
                                                   <div className="leading-tight">
                                                     <div className={`text-[9px] font-black truncate max-w-[48px] mx-auto ${wtClr.text}`}>
                                                       {firstWt ? firstWt.code : 'KRJ'}{cellLogs.length > 1 ? `+${cellLogs.length - 1}` : ''}
@@ -2821,7 +2821,7 @@
                         {/* DIVISION LEFT: FILTER WORKER, AUTO-KIRA & PENYELARASAN */}
                         {/* ========================================================= */}
                         <div className="lg:col-span-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-4 lg:sticky lg:top-0 print:hidden">
-                          {/* Select Worker & Butang Print */}
+                          {/* Select Worker & Button Print */}
                           <div className="space-y-2.5">
                             <div>
                               <label className="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">
@@ -2881,7 +2881,7 @@
                                     </button>
                                   </div>
 
-                                  {/* STATUS AUTO-KIRA & BUTANG KIRA AGAIN */}
+                                  {/* STATUS AUTO-KIRA & BUTTON KIRA AGAIN */}
                                   <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/80">
                                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                                       payslipData.isManualStat
@@ -3046,17 +3046,17 @@
                                     />
                                   </div>
                                   <div>
-                                    <label className="block text-[10px] font-bold text-slate-600 mb-1">Bank Ac No.</label>
+                                    <label className="block text-[10px] font-bold text-slate-600 mb-1">Bank Ac No</label>
                                     <input
                                       type="text"
-                                      placeholder="No.. Account"
+                                      placeholder="No. Account"
                                       value={currentPayslipExt.bankAcc || ''}
                                       onChange={e => updatePayslipExtField('bankAcc', e.target.value)}
                                       className="w-full border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-mono bg-slate-50 outline-none focus:border-emerald-600"
                                     />
                                   </div>
                                   <div>
-                                    <label className="block text-[10px] font-bold text-slate-600 mb-1">EPF No..</label>
+                                    <label className="block text-[10px] font-bold text-slate-600 mb-1">EPF No.</label>
                                     <input
                                       type="text"
                                       value={currentPayslipExt.epfNo || ''}
@@ -3065,7 +3065,7 @@
                                     />
                                   </div>
                                   <div>
-                                    <label className="block text-[10px] font-bold text-slate-600 mb-1">SOCSO No..</label>
+                                    <label className="block text-[10px] font-bold text-slate-600 mb-1">SOCSO No.</label>
                                     <input
                                       type="text"
                                       value={currentPayslipExt.socsoNo || ''}
@@ -3074,7 +3074,7 @@
                                     />
                                   </div>
                                   <div className="col-span-2">
-                                    <label className="block text-[10px] font-bold text-slate-600 mb-1">Income Tax No..</label>
+                                    <label className="block text-[10px] font-bold text-slate-600 mb-1">Income Tax No.</label>
                                     <input
                                       type="text"
                                       value={currentPayslipExt.taxNo || ''}
@@ -3138,7 +3138,7 @@
                                     <span className="font-semibold uppercase">{payslipData.worker.name} ({payslipData.worker.workerNo})</span>
                                   </div>
                                   <div className="grid grid-cols-[120px_12px_1fr]">
-                                    <span className="text-slate-700">I/C Passport No.</span>
+                                    <span className="text-slate-700">I/C Passport No</span>
                                     <span>:</span>
                                     <span className="font-mono">{payslipData.worker.icNo || '-'}</span>
                                   </div>
@@ -3153,7 +3153,7 @@
                                     <span>{payslipData.ext.bankName || '-'}</span>
                                   </div>
                                   <div className="grid grid-cols-[120px_12px_1fr]">
-                                    <span className="text-slate-700">Bank Ac No.</span>
+                                    <span className="text-slate-700">Bank Ac No</span>
                                     <span>:</span>
                                     <span className="font-mono">{payslipData.ext.bankAcc || '-'}</span>
                                   </div>
@@ -3171,17 +3171,17 @@
                                     <span>{formatMonthLabel(selectedMonth)} ({payslipData.daysWorked} Hari)</span>
                                   </div>
                                   <div className="grid grid-cols-[115px_12px_1fr]">
-                                    <span className="text-slate-700">EPF No..</span>
+                                    <span className="text-slate-700">EPF No.</span>
                                     <span>:</span>
                                     <span className="font-mono">{payslipData.ext.epfNo || '-'}</span>
                                   </div>
                                   <div className="grid grid-cols-[115px_12px_1fr]">
-                                    <span className="text-slate-700">SOCSO No..</span>
+                                    <span className="text-slate-700">SOCSO No.</span>
                                     <span>:</span>
                                     <span className="font-mono">{payslipData.ext.socsoNo || '-'}</span>
                                   </div>
                                   <div className="grid grid-cols-[115px_12px_1fr]">
-                                    <span className="text-slate-700">Income Tax No..</span>
+                                    <span className="text-slate-700">Income Tax No.</span>
                                     <span>:</span>
                                     <span className="font-mono">{payslipData.ext.taxNo || '-'}</span>
                                   </div>
@@ -3682,7 +3682,7 @@
                               <table className="w-full text-left text-xs">
                                 <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 text-[10px] uppercase">
                                   <tr>
-                                    <th className="p-3">No. / Name</th>
+                                    <th className="p-3">No / Name</th>
                                     <th className="p-3">Gang</th>
                                     <th className="p-3 text-right">Rate Asas</th>
                                     <th className="p-3 text-center">Tindakan</th>
@@ -3815,7 +3815,7 @@
                   <table className="w-full text-left text-xs border-collapse">
                     <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px]">
                       <tr>
-                        <th className="p-3.5 w-10 text-center">No.</th>
+                        <th className="p-3.5 w-10 text-center">No</th>
                         <th className="p-3.5">User Account</th>
                         <th className="p-3.5">Estate / Area</th>
                         <th className="p-3.5">Link Checkroll Registered</th>
@@ -3824,7 +3824,7 @@
                     </thead>
                     <tbody className="divide-y divide-slate-100 bg-white">
                       {visibleUsersList.length === 0 ? (
-                        <tr><td colSpan="5" className="p-8 text-center text-slate-400 italic">No. user account found.</td></tr>
+                        <tr><td colSpan="5" className="p-8 text-center text-slate-400 italic">No user account found.</td></tr>
                       ) : (
                         visibleUsersList.map((u, idx) => {
                           const userCrs = (accounts || []).filter(acc => String(acc.userId) === String(u.id));
@@ -4035,7 +4035,7 @@
 
                     <div className="overflow-y-auto custom-scrollbar border border-slate-200 rounded-2xl divide-y divide-slate-100 max-h-60">
                       {workers.length === 0 ? (
-                        <div className="p-6 text-center text-xs text-slate-400 italic">Not yet ada worker registered. Anda still can create a gang dahulu.</div>
+                        <div className="p-6 text-center text-xs text-slate-400 italic">Not yet ada worker registered. Anda still can create a gang first.</div>
                       ) : workers
                         .filter(w => {
                           const q = gangModal.search.trim().toLowerCase();
@@ -4223,7 +4223,7 @@
                     {entryForm.id ? 'Update Kini Record Activity' : '+ Add Activity Daily'}
                   </div>
 
-                  {/* BUTANG PIL 1-CLICK KEHADIRAN */}
+                  {/* BUTTON PIL 1-CLICK KEHADIRAN */}
                   <div>
                     <label className="block text-[10px] font-bold text-slate-600 mb-1.5">Status Kehadiran *</label>
                     <div className="flex flex-wrap gap-1.5">
@@ -4234,7 +4234,7 @@
                           onClick={() => setEntryForm(prev => ({
                             ...prev,
                             attendance: opt.id,
-                            qty: opt.id === 'HALF' ? '0.5' : (opt.id === 'PRESENT' && (prev.qty === '0.5' || prev.qty === '0' || !prev.qty) ? '1' : prev.qty)
+                            qty: opt.id === 'HALF' ? '0.5' : (opt.id === 'HADIR' && (prev.qty === '0.5' || prev.qty === '0' || !prev.qty) ? '1' : prev.qty)
                           }))}
                           className={`px-3 py-1.5 rounded-full text-[11px] font-extrabold border transition-all cursor-pointer ${
                             entryForm.attendance === opt.id
@@ -4248,7 +4248,7 @@
                     </div>
                   </div>
 
-                  {(entryForm.attendance === 'PRESENT' || entryForm.attendance === 'HALF') && (
+                  {(entryForm.attendance === 'HADIR' || entryForm.attendance === 'HALF') && (
                     <>
                       <div>
                         <label className="block text-[10px] font-bold text-slate-600 mb-1">Work Type *</label>
@@ -4289,14 +4289,14 @@
                   <div className="flex items-center justify-between pt-2 border-t border-slate-200">
                     <div className="text-xs font-extrabold text-emerald-900 font-mono">
                       Anggaran Upah: RM {formatRM(
-                        (entryForm.attendance === 'PRESENT' || entryForm.attendance === 'HALF')
+                        (entryForm.attendance === 'HADIR' || entryForm.attendance === 'HALF')
                           ? ((parseFloat(entryForm.qty) || 0) * (parseFloat(entryForm.rate) || 0)) + (parseFloat(entryForm.otAmount) || 0)
                           : 0
                       )}
                     </div>
                     <div className="flex gap-2">
                       {entryForm.id && (
-                        <button type="button" onClick={() => setEntryForm({ id: null, attendance: 'PRESENT', workTypeId: workTypes[0]?.id || '', block: '', qty: '1', rate: workTypes[0]?.defaultRate || '', otAmount: '0', notes: '' })} className="px-4 py-2 rounded-full text-xs font-bold bg-slate-200 cursor-pointer">Cancel Edit</button>
+                        <button type="button" onClick={() => setEntryForm({ id: null, attendance: 'HADIR', workTypeId: workTypes[0]?.id || '', block: '', qty: '1', rate: workTypes[0]?.defaultRate || '', otAmount: '0', notes: '' })} className="px-4 py-2 rounded-full text-xs font-bold bg-slate-200 cursor-pointer">Cancel Edit</button>
                       )}
                       <button type="submit" className="px-5 py-2 rounded-full text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer">
                         {entryForm.id ? 'Update Record' : '+ Save Activity'}
@@ -4334,7 +4334,7 @@
               }} className="space-y-3">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">No.. Worker *</label>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">No. Worker *</label>
                     <input type="text" required className="w-full rounded-xl p-2.5 text-xs border border-slate-200 font-mono" value={workerModal.data.workerNo || ''} onChange={e => setWorkerModal({ ...workerModal, data: { ...workerModal.data, workerNo: e.target.value } })} />
                   </div>
                   <div>
@@ -4377,7 +4377,7 @@
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">No.. IC / Pasport</label>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">No. IC / Pasport</label>
                     <input type="text" className="w-full rounded-xl p-2.5 text-xs border border-slate-200 font-mono" value={workerModal.data.icNo || ''} onChange={e => setWorkerModal({ ...workerModal, data: { ...workerModal.data, icNo: e.target.value } })} />
                   </div>
                   <div>

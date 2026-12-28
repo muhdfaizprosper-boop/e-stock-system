@@ -6,8 +6,8 @@
     // GROUP 1: ESTATE & STOCK OPERATIONS
     { key: 'stock_dashboard',    group: 'ESTATE & STOCK', label: 'Stock Dashboard',     desc: 'Summary value stock, bilangan SKU & status kuncian monthly.' },
     { key: 'stock_transactions', group: 'ESTATE & STOCK', label: 'Stock Transaction',   desc: 'Balance current stock and transaction record in/out.' },
-    { key: 'stock_repack',       group: 'ESTATE & STOCK', label: 'Repack',              desc: 'Setup, process and keluaran repack item.' },
-    { key: 'stock_payment',      group: 'ESTATE & STOCK', label: 'Payment',             desc: 'Modul summary pembayaran stock.' },
+    { key: 'stock_repack',       group: 'ESTATE & STOCK', label: 'Repack',              desc: 'Setup, process and output repack item.' },
+    { key: 'stock_payment',      group: 'ESTATE & STOCK', label: 'Payment',             desc: 'Modul summary payment stock.' },
     { key: 'stock_report',       group: 'ESTATE & STOCK', label: 'Reports',             desc: 'Penjana report monthly, audit stock tick, block & contractor.' },
     { key: 'stock_settings',     group: 'ESTATE & STOCK', label: 'Estate Settings',     desc: 'Account, estate Block, contractor, category, UOM & worker.' },
 
@@ -32,29 +32,29 @@
 
   // Each UI control linked directly to page induk melalui `moduleKey`
   window.SYSTEM_UI_CONTROLS = [
-    // Stock Dashboard (5 Division Utama + Kawalan Butang & Value RM)
-    { key: 'showInventoryValue',  moduleKey: 'stock_dashboard',    label: 'Display Value Kewangan (RM)',                 desc: 'Show stock RM value di Dashboard, chart & schedule balance.' },
+    // Stock Dashboard (5 Division Utama + Kawalan Button & Value RM)
+    { key: 'showInventoryValue',  moduleKey: 'stock_dashboard',    label: 'Display Value Financial (RM)',                 desc: 'Show stock RM value di Dashboard, chart & schedule balance.' },
     { key: 'dash_record_access',  moduleKey: 'stock_dashboard',    label: 'Division 1: Monthly Record Access Status',  desc: 'Display card status kuncian monthly, Submit Report & Request Unlock.' },
     { key: 'dash_calendar',       moduleKey: 'stock_dashboard',    label: 'Division 2: Division Calendar (1 Month)',   desc: 'Display calendar activity stock in/out daily.' },
     { key: 'dash_stock_chart',    moduleKey: 'stock_dashboard',    label: 'Division 3: Chart Amount & Qty by Type',   desc: 'Display chart bar value (RM) and quantity mengikut category.' },
     { key: 'dash_min_qty',        moduleKey: 'stock_dashboard',    label: 'Division 4: Minimum Quantity Alert',      desc: 'Display chart warning item mencapai minimum quantity level.' },
-    { key: 'dash_set_min_qty',    moduleKey: 'stock_dashboard',    label: 'Butang Set Minimum Quantity',             desc: 'Benarkan user mengubah minimum limit settings stock.' },
+    { key: 'dash_set_min_qty',    moduleKey: 'stock_dashboard',    label: 'Button Set Minimum Quantity',             desc: 'Benarkan user mengubah minimum limit settings stock.' },
     { key: 'dash_slow_moving',    moduleKey: 'stock_dashboard',    label: 'Division 5: Slow Moving Stock (≥ 6 Bln)', desc: 'Display schedule stock slow moving melebihi 6 month (FIFO).' },
 
-    // Stock Transaction (4 Butang Utama Digabung + Butang Opening Balance)
+    // Stock Transaction (4 Button Utama Digabung + Button Opening Balance)
     { key: 'canStockMovements',   moduleKey: 'stock_transactions', label: 'Transaction Stock (Inbound, Issue Out, Adjustment & Transfer)', desc: 'Display and benarkan 4 transaction buttons utama in satu group.' },
-    { key: 'canOpeningBalance',   moduleKey: 'stock_transactions', label: 'Butang Opening Balance (Stock & Repack)', desc: 'Display butang Opening Balance directly tanpa password.' },
+    { key: 'canOpeningBalance',   moduleKey: 'stock_transactions', label: 'Button Opening Balance (Stock & Repack)', desc: 'Display button Opening Balance directly tanpa password.' },
     { key: 'canEditTx',           moduleKey: 'stock_transactions', label: 'Edit Transaction',                       desc: 'Benarkan pindaan transaction record & repack.' },
     { key: 'canDeleteTx',         moduleKey: 'stock_transactions', label: 'Delete Transaction',                      desc: 'Benarkan pemadaman transaction record sedia ada.' },
 
     // Reports
-    { key: 'canPrintReport',      moduleKey: 'stock_report',       label: 'Print Report (Print)',                desc: 'Display butang cetakan report & repack.' },
+    { key: 'canPrintReport',      moduleKey: 'stock_report',       label: 'Print Report (Print)',                desc: 'Display button printing report & repack.' },
 
     // Operations
-    { key: 'canApproveRequest',   moduleKey: 'admin_approval',     label: 'Lulus / Tolak Unlock',                 desc: 'Benarkan processing kelulusan request unlock.' },
+    { key: 'canApproveRequest',   moduleKey: 'admin_approval',     label: 'Lulus / Tolak Unlock',                 desc: 'Benarkan processing approval request unlock.' },
     { key: 'canSendWarning',      moduleKey: 'admin_submissions',  label: 'Submit Warning / Broadcast',            desc: 'Benarkan submitting notification warning to estate.' },
 
-    // Budget Management (Multipage & Butang)
+    // Budget Management (Multipage & Button)
     { key: 'budget_tab_view',     moduleKey: 'mod_budget',         label: 'Tab 1: View Budget Estate',            desc: 'Open view budget estate directly (sesuai for User estate).' },
     { key: 'budget_tab_users',    moduleKey: 'mod_budget',         label: 'Tab 2: Account List User (Table)',    desc: 'Open schedule account list user for select budget or add Link.' },
     { key: 'budget_manage_links', moduleKey: 'mod_budget',         label: 'Add / Edit / Delete Link Sheet',     desc: 'Benarkan pendaftaran and pindaan link Google Sheet budget.' },
@@ -64,13 +64,13 @@
     { key: 'budget_tab_exparea',    moduleKey: 'mod_budget',         label: 'Tab 4: Exp Cls & Area Code (View)',    desc: 'Benarkan account melihat tab list EXP CLS & AREA CODE.' },
     { key: 'budget_manage_exparea', moduleKey: 'mod_budget',         label: 'Exp Cls & Area: Add / Edit / Delete',desc: 'Benarkan account registering, menyunting & deleting EXP CLS & AREA CODE.' },
 
-    // HR & Leave Management (Multipage, Sub-Tab & Kawalan Kelulusan)
+    // HR & Leave Management (Multipage, Sub-Tab & Kawalan Approval)
     { key: 'hr_tab_dashboard',      moduleKey: 'mod_hr', label: 'Tab 1: View HR Dashboard',                desc: 'Open view HR estate own directly (sesuai for User).' },
     { key: 'hr_tab_users',          moduleKey: 'mod_hr', label: 'Tab 2: Account List User (Table)',       desc: 'Open schedule account list user for select HR or add Link.' },
-    { key: 'hr_tab_approval_notif', moduleKey: 'mod_hr', label: 'Tab 3: Notification Kelulusan Leave',        desc: 'Display tab notification special for leave list PENDING required approved.' },
+    { key: 'hr_tab_approval_notif', moduleKey: 'mod_hr', label: 'Tab 3: Notification Approval Leave',        desc: 'Display tab notification special for leave list PENDING required approved.' },
     { key: 'hr_manage_links',       moduleKey: 'mod_hr', label: 'Link / Edit / Delete Link Sheet HR',       desc: 'Benarkan pendaftaran and pindaan link Google Sheet HR.' },
     { key: 'hr_sub_staff',          moduleKey: 'mod_hr', label: 'Sub-Tab: Worker List (View)',        desc: 'Benarkan melihat schedule worker information.' },
-    { key: 'hr_manage_staff',       moduleKey: 'mod_hr', label: 'Add / Edit / Delete Worker & Kuota',   desc: 'Benarkan managing worker record and custom leave entitlement.' },
+    { key: 'hr_manage_staff',       moduleKey: 'mod_hr', label: 'Add / Edit / Delete Worker & Quota',   desc: 'Benarkan managing worker record and custom leave entitlement.' },
     { key: 'hr_sub_leave_types',    moduleKey: 'mod_hr', label: 'Sub-Tab: Leave Type Settings',             desc: 'Benarkan managing list leave type & kelayakan day asas.' },
     { key: 'hr_sub_requests',       moduleKey: 'mod_hr', label: 'Sub-Tab: Request & Balance Leave',         desc: 'Benarkan checking balance and submitting leave application.' },
     { key: 'hr_approve_leave',      moduleKey: 'mod_hr', label: 'Lulus / Tolak Request Leave',           desc: 'Benarkan menukar status leave (APPROVED / REJECTED) & deleting record lulus.' },
@@ -422,7 +422,7 @@
                             </div>
                           </label>
 
-                          {/* BUTANG ANAK PANAH FOR SUB-UI CONTROL / BUTANG */}
+                          {/* BUTTON ANAK PANAH FOR SUB-UI CONTROL / BUTTON */}
                           {hasChildren && (
                             <button
                               type="button"
@@ -434,7 +434,7 @@
                                     ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
                                     : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
                               }`}
-                              title="Click for select view butang / sub-halaman"
+                              title="Click for select view button / sub-halaman"
                             >
                               <span>Kawalan ({activeChildCount}/{childControls.length})</span>
                               <svg
@@ -470,7 +470,7 @@
 
                             {!isPageActive && (
                               <div className="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-1.5 font-medium">
-                                Notes: Page <strong>{m.label}</strong> currently dinyahaktifkan. Menanda any butang below will mengaktifkan page this automatically.
+                                Notes: Page <strong>{m.label}</strong> currently dinyahaktifkan. Menanda any button below will mengaktifkan page this automatically.
                               </div>
                             )}
 
@@ -635,7 +635,7 @@
       customConfirm(`Set again permission ${selectedUser.name}to settings asal (Default)?`, () => {
         const updatedMap = { ...(accountPermissions || {}) };
         delete updatedMap[selectedUser.id];
-        setGlobalLoading({ active: true, title: 'Setting Again...', message: 'Deleting settings kustom...' });
+        setGlobalLoading({ active: true, title: 'Setting Again...', message: 'Deleting settings custom...' });
         gsCall('saveAccountPermissions', currentUser.id, JSON.stringify(updatedMap))
           .then(res => {
             setGlobalLoading({ active: false });
@@ -747,7 +747,7 @@
                 );
               })}
               {manageableUsers.length === 0 && (
-                <div className="p-6 text-center text-xs text-slate-400 italic">No. account found.</div>
+                <div className="p-6 text-center text-xs text-slate-400 italic">No account found.</div>
               )}
             </div>
           </div>

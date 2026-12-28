@@ -74,7 +74,7 @@
                     <option value="STOCK_TICK">Physical Stock Check (Stock Tick / Audit)</option>
                     <option value="TRANSACTION_BY_DATE">Transaction Log by Date (In/Out/Bal)</option>
                     <option value="AKAUN">Summary by Account (Purchase Cost)</option>
-                    <option value="DETAILED">Summary Per Item (Detailed Ledger)</option>
+                    <option value="TERPERINCI">Summary Per Item (Detailed Ledger)</option>
                     <option value="BLOCK">Summary by Field Block (Operating Cost)</option>
                     <option value="CONTRACTOR">Summary by Contractor (Operating Cost)</option>
                     <option value="AGING">Stock Aging Summary (In Store)</option>
@@ -94,7 +94,7 @@
                     )}
                 </div>
 
-                {reportView !== 'AGING' && reportView !== 'SUMMARY' && (
+                {reportView !== 'AGING' && reportView !== 'RINGKASAN' && (
                     <div>
                       <label className="block text-sm font-bold text-slate-700 mb-2">Filter Item (Optional)</label>
                       <select className="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm bg-white outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 font-bold cursor-pointer text-slate-800 shadow-sm" value={reportItemFilter} onChange={e => setReportItemFilter(e.target.value)}>
@@ -289,7 +289,7 @@
                                   
                                   {reportView === 'AKAUN' && (
                                     <>
-                                      <th className="py-1 px-1.5 text-left font-bold break-words whitespace-normal w-[14%]">Invoice / DO No..</th>
+                                      <th className="py-1 px-1.5 text-left font-bold break-words whitespace-normal w-[14%]">Invoice / DO No.</th>
                                       <th className="py-1 px-1.5 text-left font-bold break-words whitespace-normal w-[20%]">Cost Details</th>
                                     </>
                                   )}
@@ -316,7 +316,7 @@
                                       if (t.type === 'TAMBAH' || t.type === 'OPENING_STOCK' || t.type === 'REPACK_MASUK' || (t.type === 'PENYELARASAN' && t.notes.includes('+'))) {
                                         openQty += parseFloat(t.qty || 0); 
                                         openCost += parseFloat(t.appliedTotalCost || 0);
-                                      } else if (t.type === 'KELUAR' || t.type === 'TRANSFER' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE' || (t.type === 'PENYELARASAN' && t.notes.includes('-'))) {
+                                      } else if (t.type === 'KELUAR' || t.type === 'PINDAHAN' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE' || (t.type === 'PENYELARASAN' && t.notes.includes('-'))) {
                                         openQty -= parseFloat(t.qty || 0); 
                                         openCost -= parseFloat(t.appliedTotalCost || 0);
                                       }
@@ -330,8 +330,8 @@
                                   const outCost = monthTxs.filter(t => t.type === 'KELUAR' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE').reduce((s,t) => s + parseFloat(t.appliedTotalCost || 0), 0);
                                   const adjQty = monthTxs.filter(t => t.type === 'PENYELARASAN').reduce((sum, t) => sum + (t.notes.includes('+') ? parseFloat(t.qty || 0) : -parseFloat(t.qty || 0)), 0);
                                   const adjCost = monthTxs.filter(t => t.type === 'PENYELARASAN').reduce((sum, t) => sum + (t.notes.includes('+') ? parseFloat(t.appliedTotalCost || 0) : -parseFloat(t.appliedTotalCost || 0)), 0);
-                                  const transQty = monthTxs.filter(t => t.type === 'TRANSFER').reduce((sum, t) => sum + parseFloat(t.qty || 0), 0);
-                                  const transCost = monthTxs.filter(t => t.type === 'TRANSFER').reduce((sum, t) => sum + parseFloat(t.appliedTotalCost || 0), 0);
+                                  const transQty = monthTxs.filter(t => t.type === 'PINDAHAN').reduce((sum, t) => sum + parseFloat(t.qty || 0), 0);
+                                  const transCost = monthTxs.filter(t => t.type === 'PINDAHAN').reduce((sum, t) => sum + parseFloat(t.appliedTotalCost || 0), 0);
                                   
                                   const currentBal = openQty + inQty - outQty + adjQty - transQty;
                                   const currentVal = openCost + inCost - outCost + adjCost - transCost;
@@ -562,7 +562,7 @@
                   const q = parseFloat(t.qty || 0);
                   if (t.type === 'TAMBAH' || t.type === 'OPENING_STOCK' || t.type === 'REPACK_MASUK' || (t.type === 'PENYELARASAN' && t.notes && t.notes.includes('+'))) {
                     bal += q;
-                  } else if (t.type === 'KELUAR' || t.type === 'TRANSFER' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE' || (t.type === 'PENYELARASAN' && t.notes && t.notes.includes('-'))) {
+                  } else if (t.type === 'KELUAR' || t.type === 'PINDAHAN' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE' || (t.type === 'PENYELARASAN' && t.notes && t.notes.includes('-'))) {
                     bal -= q;
                   }
                 });
@@ -637,7 +637,7 @@
                     <table className="w-full text-left text-xs border-collapse border-2 border-black">
                       <thead>
                         <tr className="border-b-2 border-black bg-slate-100 print:bg-slate-100 text-black font-bold text-[11px]">
-                          <th className="border border-black py-2 px-2 text-center w-[35px]">NO.</th>
+                          <th className="border border-black py-2 px-2 text-center w-[35px]">NO</th>
                           <th className="border border-black py-2 px-2 text-center w-[90px]">ITEM CODE</th>
                           <th className="border border-black py-2 px-3 text-left">ITEM NAME & SPECIFICATION</th>
                           <th className="border border-black py-2 px-2 text-center w-[65px]">UOM</th>
@@ -660,7 +660,7 @@
                         {distinctCategories.length === 0 ? (
                           <tr>
                             <td colSpan="8" className="border border-black p-6 text-center text-slate-400 italic">
-                              No. inventory items found for the selected category.
+                              No inventory items found for the selected category.
                             </td>
                           </tr>
                         ) : (
@@ -1123,7 +1123,7 @@
                       return isPlus ? 4 : 5;
                     }
                     if (t.type === 'KELUAR' || t.type === 'REPACK_ISSUE') return 6;
-                    if (t.type === 'TRANSFER') return 7;
+                    if (t.type === 'PINDAHAN') return 7;
                     return 99;
                   };
                   const priorityDiff = prio(a.tx) - prio(b.tx);
@@ -1157,7 +1157,7 @@
                   <div className="overflow-x-auto print:overflow-visible">
                     {groupedItemKeys.length === 0 ? (
                       <div className="p-8 text-center text-slate-400 italic border border-dashed border-slate-200 rounded-xl">
-                        No. transaction records found for the selected month and criteria.
+                        No transaction records found for the selected month and criteria.
                       </div>
                     ) : (
                       <div className="space-y-6">
@@ -1175,7 +1175,7 @@
                                 <thead>
                                   <tr className="border-t border-b border-black text-black bg-transparent uppercase text-[11px] print:text-[11px]">
                                     <th className="py-1 px-1.5 w-[9%] text-center font-normal">Date</th>
-                                    <th className="py-1 px-1.5 w-[13%] font-normal">Ref No..</th>
+                                    <th className="py-1 px-1.5 w-[13%] font-normal">Ref No.</th>
                                     <th className="py-1 px-1.5 w-[6%] text-center font-normal">Type</th>
                                     <th className="py-1 px-1.5 w-[11%] text-center font-normal">Qty</th>
                                     <th className="py-1 px-1.5 w-[12%] text-right font-normal">Amount (RM)</th>
@@ -1201,7 +1201,7 @@
 
                                       let transactionNo = '-';
                                       if (tx.type === 'TAMBAH' || tx.type === 'REPACK_MASUK') transactionNo = invNo || doNo || '-';
-                                      else if (tx.type === 'KELUAR' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE' || tx.type === 'TRANSFER') transactionNo = sinNo || '-';
+                                      else if (tx.type === 'KELUAR' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE' || tx.type === 'PINDAHAN') transactionNo = sinNo || '-';
                                       else if (tx.type === 'PENYELARASAN') transactionNo = dnNo || cnNo || sinNo || invNo || doNo || '-';
                                       
                                       const displayNotes = (tx.notes || '')
@@ -1230,10 +1230,10 @@
                                       let typeLabel = tx.type;
                                       let qtySign = '';
                                       
-                                      if (tx.type === 'TAMBAH' || tx.type.includes('IN')) { typeLabel = 'IN'; qtySign = '+'; }
+                                      if (tx.type === 'TAMBAH' || tx.type.includes('MASUK')) { typeLabel = 'IN'; qtySign = '+'; }
                                       else if (tx.type === 'KELUAR' || tx.type.includes('KELUAR') || tx.type === 'REPACK_ISSUE') { typeLabel = 'OUT'; qtySign = '-'; }
                                       else if (tx.type === 'PENYELARASAN') { typeLabel = 'ADJ'; qtySign = tx.notes.includes('+') ? '+' : '-'; }
-                                      else if (tx.type === 'TRANSFER') { typeLabel = 'TRF'; qtySign = '-'; }
+                                      else if (tx.type === 'PINDAHAN') { typeLabel = 'TRF'; qtySign = '-'; }
 
                                       let destinationStr = tx.destCode || tx.transferTo || '';
                                       if (!destinationStr && (tx.notes || '').match(/\[Ke:\s*(.*?)\]/i)) {
@@ -1291,7 +1291,7 @@
               );
             })()}
 
-            {reportView === 'DETAILED' && (
+            {reportView === 'TERPERINCI' && (
               <div className="print-range-area bg-white rounded-3xl border border-slate-100 pt-8 shadow-sm flex flex-col">
                 <div className="text-center mb-6 border-b border-slate-100 pb-6 px-8">
                   <h2 className="text-lg font-black uppercase tracking-wider text-slate-900">REPORT LEDGER DETAILED PER ITEM</h2>
@@ -1330,7 +1330,7 @@
                       <tr className="bg-slate-50/80 text-slate-700 border-b border-slate-200">
                         <th className="p-4 border border-slate-100">Code & Item Name</th>
                         <th className="p-4 border border-slate-100">categories</th>
-                        <th className="p-4 border border-slate-100">DO No.. / Date</th>
+                        <th className="p-4 border border-slate-100">DO No. / Date</th>
                         <th className="p-4 border border-slate-100 text-right">Balance (Per Batch)</th>
                         <th className="p-4 border border-slate-100 text-center">Age (Days)</th>
                       </tr>

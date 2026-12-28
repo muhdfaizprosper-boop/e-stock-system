@@ -251,7 +251,7 @@
       blue: { name: 'Biru Korporat', hex: '#2563eb' }
     };
 
-    // TRANSLATIONS kini only di kamus.html (window.TRANSLATIONS: ms/en/zh) — satu sumber only.
+    // TRANSLATIONS kini only di kamus.html (window.TRANSLATIONS: ms/en/zh) — satu source only.
 
     // =========================================================================
     // KOMPONEN SKELETON LOADING GLOBAL (USED BY ALL MODUL)
@@ -470,8 +470,8 @@
     // GROUP 1: ESTATE & STOCK OPERATIONS
     { key: 'stock_dashboard',    group: 'ESTATE & STOCK', label: 'Stock Dashboard',     desc: 'Summary value stock, bilangan SKU & status kuncian monthly.' },
     { key: 'stock_transactions', group: 'ESTATE & STOCK', label: 'Stock Transaction',   desc: 'Balance current stock and transaction record in/out.' },
-    { key: 'stock_repack',       group: 'ESTATE & STOCK', label: 'Repack',              desc: 'Setup, process and keluaran repack item.' },
-    { key: 'stock_payment',      group: 'ESTATE & STOCK', label: 'Payment',             desc: 'Modul summary pembayaran stock.' },
+    { key: 'stock_repack',       group: 'ESTATE & STOCK', label: 'Repack',              desc: 'Setup, process and output repack item.' },
+    { key: 'stock_payment',      group: 'ESTATE & STOCK', label: 'Payment',             desc: 'Modul summary payment stock.' },
     { key: 'stock_report',       group: 'ESTATE & STOCK', label: 'Reports',             desc: 'Penjana report monthly, audit stock tick, block & contractor.' },
     { key: 'stock_settings',     group: 'ESTATE & STOCK', label: 'Estate Settings',     desc: 'Account, estate Block, contractor, category, UOM & worker.' },
 
@@ -496,29 +496,29 @@
 
   // Each UI control linked directly to page induk melalui `moduleKey`
   window.SYSTEM_UI_CONTROLS = [
-    // Stock Dashboard (5 Division Utama + Kawalan Butang & Value RM)
-    { key: 'showInventoryValue',  moduleKey: 'stock_dashboard',    label: 'Display Value Kewangan (RM)',                 desc: 'Show stock RM value di Dashboard, chart & schedule balance.' },
+    // Stock Dashboard (5 Division Utama + Kawalan Button & Value RM)
+    { key: 'showInventoryValue',  moduleKey: 'stock_dashboard',    label: 'Display Value Financial (RM)',                 desc: 'Show stock RM value di Dashboard, chart & schedule balance.' },
     { key: 'dash_record_access',  moduleKey: 'stock_dashboard',    label: 'Division 1: Monthly Record Access Status',  desc: 'Display card status kuncian monthly, Submit Report & Request Unlock.' },
     { key: 'dash_calendar',       moduleKey: 'stock_dashboard',    label: 'Division 2: Division Calendar (1 Month)',   desc: 'Display calendar activity stock in/out daily.' },
     { key: 'dash_stock_chart',    moduleKey: 'stock_dashboard',    label: 'Division 3: Chart Amount & Qty by Type',   desc: 'Display chart bar value (RM) and quantity mengikut category.' },
     { key: 'dash_min_qty',        moduleKey: 'stock_dashboard',    label: 'Division 4: Minimum Quantity Alert',      desc: 'Display chart warning item mencapai minimum quantity level.' },
-    { key: 'dash_set_min_qty',    moduleKey: 'stock_dashboard',    label: 'Butang Set Minimum Quantity',             desc: 'Benarkan user mengubah minimum limit settings stock.' },
+    { key: 'dash_set_min_qty',    moduleKey: 'stock_dashboard',    label: 'Button Set Minimum Quantity',             desc: 'Benarkan user mengubah minimum limit settings stock.' },
     { key: 'dash_slow_moving',    moduleKey: 'stock_dashboard',    label: 'Division 5: Slow Moving Stock (≥ 6 Bln)', desc: 'Display schedule stock slow moving melebihi 6 month (FIFO).' },
 
-    // Stock Transaction (4 Butang Utama Digabung + Butang Opening Balance)
+    // Stock Transaction (4 Button Utama Digabung + Button Opening Balance)
     { key: 'canStockMovements',   moduleKey: 'stock_transactions', label: 'Transaction Stock (Inbound, Issue Out, Adjustment & Transfer)', desc: 'Display and benarkan 4 transaction buttons utama in satu group.' },
-    { key: 'canOpeningBalance',   moduleKey: 'stock_transactions', label: 'Butang Opening Balance (Stock & Repack)', desc: 'Display butang Opening Balance directly tanpa password.' },
+    { key: 'canOpeningBalance',   moduleKey: 'stock_transactions', label: 'Button Opening Balance (Stock & Repack)', desc: 'Display button Opening Balance directly tanpa password.' },
     { key: 'canEditTx',           moduleKey: 'stock_transactions', label: 'Edit Transaction',                       desc: 'Benarkan pindaan transaction record & repack.' },
     { key: 'canDeleteTx',         moduleKey: 'stock_transactions', label: 'Delete Transaction',                      desc: 'Benarkan pemadaman transaction record sedia ada.' },
 
     // Reports
-    { key: 'canPrintReport',      moduleKey: 'stock_report',       label: 'Print Report (Print)',                desc: 'Display butang cetakan report & repack.' },
+    { key: 'canPrintReport',      moduleKey: 'stock_report',       label: 'Print Report (Print)',                desc: 'Display button printing report & repack.' },
 
     // Operations
-    { key: 'canApproveRequest',   moduleKey: 'admin_approval',     label: 'Lulus / Tolak Unlock',                 desc: 'Benarkan processing kelulusan request unlock.' },
+    { key: 'canApproveRequest',   moduleKey: 'admin_approval',     label: 'Lulus / Tolak Unlock',                 desc: 'Benarkan processing approval request unlock.' },
     { key: 'canSendWarning',      moduleKey: 'admin_submissions',  label: 'Submit Warning / Broadcast',            desc: 'Benarkan submitting notification warning to estate.' },
 
-    // Budget Management (Multipage & Butang)
+    // Budget Management (Multipage & Button)
     { key: 'budget_tab_view',     moduleKey: 'mod_budget',         label: 'Tab 1: View Budget Estate',            desc: 'Open view budget estate directly (sesuai for User estate).' },
     { key: 'budget_tab_users',    moduleKey: 'mod_budget',         label: 'Tab 2: Account List User (Table)',    desc: 'Open schedule account list user for select budget or add Link.' },
     { key: 'budget_manage_links', moduleKey: 'mod_budget',         label: 'Add / Edit / Delete Link Sheet',     desc: 'Benarkan pendaftaran and pindaan link Google Sheet budget.' },
@@ -528,13 +528,13 @@
     { key: 'budget_tab_exparea',    moduleKey: 'mod_budget',         label: 'Tab 4: Exp Cls & Area Code (View)',    desc: 'Benarkan account melihat tab list EXP CLS & AREA CODE.' },
     { key: 'budget_manage_exparea', moduleKey: 'mod_budget',         label: 'Exp Cls & Area: Add / Edit / Delete',desc: 'Benarkan account registering, menyunting & deleting EXP CLS & AREA CODE.' },
 
-    // HR & Leave Management (Multipage, Sub-Tab & Kawalan Kelulusan)
+    // HR & Leave Management (Multipage, Sub-Tab & Kawalan Approval)
     { key: 'hr_tab_dashboard',      moduleKey: 'mod_hr', label: 'Tab 1: View HR Dashboard',                desc: 'Open view HR estate own directly (sesuai for User).' },
     { key: 'hr_tab_users',          moduleKey: 'mod_hr', label: 'Tab 2: Account List User (Table)',       desc: 'Open schedule account list user for select HR or add Link.' },
-    { key: 'hr_tab_approval_notif', moduleKey: 'mod_hr', label: 'Tab 3: Notification Kelulusan Leave',        desc: 'Display tab notification special for leave list PENDING required approved.' },
+    { key: 'hr_tab_approval_notif', moduleKey: 'mod_hr', label: 'Tab 3: Notification Approval Leave',        desc: 'Display tab notification special for leave list PENDING required approved.' },
     { key: 'hr_manage_links',       moduleKey: 'mod_hr', label: 'Link / Edit / Delete Link Sheet HR',       desc: 'Benarkan pendaftaran and pindaan link Google Sheet HR.' },
     { key: 'hr_sub_staff',          moduleKey: 'mod_hr', label: 'Sub-Tab: Worker List (View)',        desc: 'Benarkan melihat schedule worker information.' },
-    { key: 'hr_manage_staff',       moduleKey: 'mod_hr', label: 'Add / Edit / Delete Worker & Kuota',   desc: 'Benarkan managing worker record and custom leave entitlement.' },
+    { key: 'hr_manage_staff',       moduleKey: 'mod_hr', label: 'Add / Edit / Delete Worker & Quota',   desc: 'Benarkan managing worker record and custom leave entitlement.' },
     { key: 'hr_sub_leave_types',    moduleKey: 'mod_hr', label: 'Sub-Tab: Leave Type Settings',             desc: 'Benarkan managing list leave type & kelayakan day asas.' },
     { key: 'hr_sub_requests',       moduleKey: 'mod_hr', label: 'Sub-Tab: Request & Balance Leave',         desc: 'Benarkan checking balance and submitting leave application.' },
     { key: 'hr_approve_leave',      moduleKey: 'mod_hr', label: 'Lulus / Tolak Request Leave',           desc: 'Benarkan menukar status leave (APPROVED / REJECTED) & deleting record lulus.' },
@@ -886,7 +886,7 @@
                             </div>
                           </label>
 
-                          {/* BUTANG ANAK PANAH FOR SUB-UI CONTROL / BUTANG */}
+                          {/* BUTTON ANAK PANAH FOR SUB-UI CONTROL / BUTTON */}
                           {hasChildren && (
                             <button
                               type="button"
@@ -898,7 +898,7 @@
                                     ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
                                     : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
                               }`}
-                              title="Click for select view butang / sub-halaman"
+                              title="Click for select view button / sub-halaman"
                             >
                               <span>Kawalan ({activeChildCount}/{childControls.length})</span>
                               <svg
@@ -934,7 +934,7 @@
 
                             {!isPageActive && (
                               <div className="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-1.5 font-medium">
-                                Notes: Page <strong>{m.label}</strong> currently dinyahaktifkan. Menanda any butang below will mengaktifkan page this automatically.
+                                Notes: Page <strong>{m.label}</strong> currently dinyahaktifkan. Menanda any button below will mengaktifkan page this automatically.
                               </div>
                             )}
 
@@ -1099,7 +1099,7 @@
       customConfirm(`Set again permission ${selectedUser.name}to settings asal (Default)?`, () => {
         const updatedMap = { ...(accountPermissions || {}) };
         delete updatedMap[selectedUser.id];
-        setGlobalLoading({ active: true, title: 'Setting Again...', message: 'Deleting settings kustom...' });
+        setGlobalLoading({ active: true, title: 'Setting Again...', message: 'Deleting settings custom...' });
         gsCall('saveAccountPermissions', currentUser.id, JSON.stringify(updatedMap))
           .then(res => {
             setGlobalLoading({ active: false });
@@ -1211,7 +1211,7 @@
                 );
               })}
               {manageableUsers.length === 0 && (
-                <div className="p-6 text-center text-xs text-slate-400 italic">No. account found.</div>
+                <div className="p-6 text-center text-xs text-slate-400 italic">No account found.</div>
               )}
             </div>
           </div>
@@ -1537,7 +1537,7 @@
           <div className="absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-50 max-h-48 overflow-y-auto custom-scrollbar">
             {filteredOptions.length === 0 ? (
               <div className="p-2.5 text-[10px] text-slate-400 italic text-center">
-                {options.length === 0 ? 'No list registered' : 'No padanan in list'}
+                {options.length === 0 ? 'No list registered' : 'No match in list'}
               </div>
             ) : (
               filteredOptions.map((opt, idx) => (
@@ -1692,7 +1692,7 @@
     const initialRecordForm = {
       'SNO': '', 'EXP CLS': '', 'AREA CODE': '', 'COST CODE': '', 'ELE. CODE': '',
       'UNIT 1': '', 'DESC 1': '', 'UNIT 2': '', 'DESC 2': '', 'RATE': '', 'DESC 3': '',
-      'AMOUNT': '', 'COST TYPE': '', 'DETAILS OF EXPENDITURE': '', 'PAGE NO.': '', 'BUDGET_ID': ''
+      'AMOUNT': '', 'COST TYPE': '', 'DETAILS OF EXPENDITURE': '', 'PAGE NO': '', 'BUDGET_ID': ''
     };
     const [recordModal, setRecordModal] = useState({ isOpen: false, mode: 'ADD', rowIndex: null, data: initialRecordForm });
 
@@ -1846,7 +1846,7 @@
     const fetchJobCodes = (sheetUrl, silent = false, keepMainCode = '') => {
       if (!sheetUrl) return;
       setIsJobCodeLoading(true);
-      if (!silent) setGlobalLoading({ active: true, title: 'Memuatkan Job Code...', message: 'Membaca helaian Job Code...' });
+      if (!silent) setGlobalLoading({ active: true, title: 'Memuatkan Job Code...', message: 'Reading sheet Job Code...' });
       gsCall('getBudgetJobCodes', sheetUrl)
         .then(res => {
           setIsJobCodeLoading(false);
@@ -1856,7 +1856,7 @@
             setJobCodes(list);
             resetJcFormSmart(list, keepMainCode);
           } else if (!silent) {
-            customAlert('Failed membaca Job Code: ' + (res?.message || 'Server error.'));
+            customAlert('Failed reading Job Code: ' + (res?.message || 'Server error.'));
           }
         })
         .catch(() => {
@@ -1871,7 +1871,7 @@
     const fetchExpArea = (sheetUrl, silent = false) => {
       if (!sheetUrl) return;
       setIsExpAreaLoading(true);
-      if (!silent) setGlobalLoading({ active: true, title: 'Memuatkan Exp & Area...', message: 'Membaca helaian Exp Area...' });
+      if (!silent) setGlobalLoading({ active: true, title: 'Memuatkan Exp & Area...', message: 'Reading sheet Exp Area...' });
       gsCall('getBudgetExpArea', sheetUrl)
         .then(res => {
           setIsExpAreaLoading(false);
@@ -1903,7 +1903,7 @@
 
     const handleSaveExpArea = (e) => {
       e.preventDefault();
-      if (!activeAccount || !activeAccount.sheetUrl) return customAlert('Please select account budget dahulu.');
+      if (!activeAccount || !activeAccount.sheetUrl) return customAlert('Please select account budget first.');
       if (eaForm.type === 'EXP_CLS' && !eaForm.expCls.trim()) return customAlert('Please enter code EXP CLS.');
       if (eaForm.type === 'AREA_CODE' && !eaForm.areaCode.trim()) return customAlert('Please enter code AREA CODE.');
 
@@ -1920,7 +1920,7 @@
           setIsProcessing(false);
           setGlobalLoading({ active: false });
           if (res && res.ok) {
-            customAlert('Successfully saved ke helaian Exp Area.');
+            customAlert('Successfully saved ke sheet Exp Area.');
             setEaForm(prev => ({ rowIndex: null, type: prev.type, expCls: prev.type === 'AREA_CODE' ? prev.expCls : '', areaCode: '', description: '' }));
             fetchExpArea(activeAccount.sheetUrl, true);
           } else {
@@ -1954,7 +1954,7 @@
         .then(res => {
           setGlobalLoading({ active: false });
           if (res && res.ok) {
-            customAlert(`Successfully! ${res.importedCount || 0}code new has been diimport ke helaian Exp Area.`);
+            customAlert(`Successfully! ${res.importedCount || 0}code new has been diimport ke sheet Exp Area.`);
             fetchExpArea(activeAccount.sheetUrl, true);
           } else customAlert('Failed import: ' + (res?.message || 'Error.'));
         })
@@ -2048,7 +2048,7 @@
             setJcSyncModal({ isOpen: false, count: 0, samples: [], pendingPayload: null, updateCodes: true, updateCostType: true, updateDetails: true });
             const syncMsg = syncToBudget
               ? `and ${res.updatedBudgetCount || 0}record in Data Budget has been updated.`
-              : '(Data Budget not diubah).';
+              : '(Data Budget not changed).';
             customAlert(`Successfully! Job Code #${res.jobCodeSno || ''}(${payloadObj.mainCode}${payloadObj.subCode}- ${payloadObj.jobName}) has been saved${syncMsg}`);
             if (syncToBudget) {
               handleViewBudget(activeAccount, true, false, inspectingFromList);
@@ -2092,7 +2092,7 @@
         return executeSaveJobCode(payloadObj, false, null);
       }
 
-      // Mode Edit — check dahulu sama ada terdapat row in Data Budget using Job Code this
+      // Mode Edit — check first sama ada terdapat row in Data Budget using Job Code this
       setIsProcessing(true);
       setGlobalLoading({ active: true, title: 'Checking Data Budget...', message: `Mengesan budget record using code ${payloadObj.oldMainCode}/${payloadObj.oldSubCode}...` });
 
@@ -2360,8 +2360,8 @@
     const handleSaveAccount = (e) => {
       e.preventDefault();
       if (!form.userId) return customAlert("Please select a user account first.");
-      if (!form.name.trim()) return customAlert("Please fill inkan Budget Name.");
-      if (editingId && !form.sheetUrl) return customAlert("Please fill inkan Google Sheet URL.");
+      if (!form.name.trim()) return customAlert("Please fill in Budget Name.");
+      if (editingId && !form.sheetUrl) return customAlert("Please fill in Google Sheet URL.");
 
       setGlobalLoading({
         active: true,
@@ -2457,7 +2457,7 @@
           } else {
             loadedAccountIdRef.current = null;
             setBudgetData([]);
-            customAlert("Failed membaca Google Sheet: " + (res?.message || 'Please make sure URL is valid.'));
+            customAlert("Failed reading Google Sheet: " + (res?.message || 'Please make sure URL is valid.'));
           }
 
           setIsBudgetLoading(false);
@@ -2958,13 +2958,13 @@
                       <th className="p-2 text-right w-[8%]">AMOUNT<br />(RM)</th>
                       <th className="p-2 text-center w-[6%]">COST<br />TYPE</th>
                       <th className="p-2 w-[22%]">DETAILS OF EXPENDITURE</th>
-                      <th className="p-2 text-center w-[5%]">PAGE<br />NO.</th>
+                      <th className="p-2 text-center w-[5%]">PAGE<br />NO</th>
                       {canEditRecords && <th className="p-2 text-center w-[8%] bg-slate-200/50">ACTION</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 bg-white">
                     {filteredBudgetData.length === 0 ? (
-                      <tr><td colSpan={canEditRecords ? 16 : 15} className="p-8 text-center text-slate-400 italic font-medium">No. records found.</td></tr>
+                      <tr><td colSpan={canEditRecords ? 16 : 15} className="p-8 text-center text-slate-400 italic font-medium">No records found.</td></tr>
                     ) : (
                       filteredBudgetData.map((row, idx) => (
                         <tr key={idx} className="hover:bg-emerald-50/50 transition-colors group">
@@ -2989,7 +2989,7 @@
                           <td className="p-2 text-right font-black text-slate-800">{formatAmount(row['AMOUNT'])}</td>
                           <td className="p-2 text-center"><span className="bg-slate-100 px-1.5 py-0.5 rounded font-bold border border-slate-200">{row['COST TYPE'] || '-'}</span></td>
                           <td className="p-2 font-semibold text-slate-700">{row['DETAILS OF EXPENDITURE'] || '-'}</td>
-                          <td className="p-2 text-center font-mono text-slate-400">{row['PAGE NO.'] || '-'}</td>
+                          <td className="p-2 text-center font-mono text-slate-400">{row['PAGE NO'] || '-'}</td>
 
                           {canEditRecords && (
                             <td className="p-2 text-center whitespace-nowrap bg-slate-50">
@@ -3010,7 +3010,7 @@
         )}
 
         {/* ===================================================================== */}
-        {/* TAB 2: TABLE ACCOUNT LIST USER (TERMASUK BUTANG PINTAS JOB CODE) */}
+        {/* TAB 2: TABLE ACCOUNT LIST USER (TERMASUK BUTTON PINTAS JOB CODE) */}
         {/* ===================================================================== */}
         {activeSubPage === 'USER_LIST' && canUserListTab && (
           <div className="space-y-4">
@@ -3032,7 +3032,7 @@
                 <table className="w-full text-left text-xs border-collapse">
                   <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px]">
                     <tr>
-                      <th className="p-3.5 w-10 text-center">No.</th>
+                      <th className="p-3.5 w-10 text-center">No</th>
                       <th className="p-3.5">User Account</th>
                       <th className="p-3.5">Estate / Area</th>
                       <th className="p-3.5">Link Budget Registered</th>
@@ -3041,7 +3041,7 @@
                   </thead>
                   <tbody className="divide-y divide-slate-100 bg-white">
                     {visibleUsersList.length === 0 ? (
-                      <tr><td colSpan="5" className="p-8 text-center text-slate-400 italic">No. user account found.</td></tr>
+                      <tr><td colSpan="5" className="p-8 text-center text-slate-400 italic">No user account found.</td></tr>
                     ) : (
                       visibleUsersList.map((u, idx) => {
                         const userBudgets = (accounts || []).filter(acc => String(acc.userId) === String(u.id));
@@ -3168,7 +3168,7 @@
             <div className="bg-white rounded-3xl p-10 border border-slate-100 shadow-sm text-center space-y-3">
               <Code2 className="w-10 h-10 text-emerald-700 mx-auto" />
               <h3 className="font-extrabold text-sm text-slate-800">No Account Budget Dipilih</h3>
-              <p className="text-xs text-slate-500">Please daftarkan or select account budget di Tab Account List dahulu for managing helaian Job Code.</p>
+              <p className="text-xs text-slate-500">Please daftarkan or select account budget di Tab Account List first for managing sheet Job Code.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
@@ -3707,7 +3707,7 @@
                   </div>
                   <div className="md:col-span-3"><label className="block text-[10px] font-black text-emerald-800 mb-1">AMOUNT (RM)</label><input type="number" step="0.01" required className="w-full border border-emerald-300 rounded-lg p-2 text-xs bg-emerald-50 text-right font-black text-emerald-900" value={recordModal.data['AMOUNT']} onChange={e => setRecordModal({ ...recordModal, data: { ...recordModal.data, 'AMOUNT': e.target.value } })} /></div>
                   <div className="md:col-span-2"><label className="block text-[10px] font-bold text-slate-600 mb-1">COST TYPE</label><input type="text" className="w-full border border-slate-200 rounded-lg p-2 text-xs bg-white text-center uppercase" value={recordModal.data['COST TYPE']} onChange={e => setRecordModal({ ...recordModal, data: { ...recordModal.data, 'COST TYPE': e.target.value } })} /></div>
-                  <div className="md:col-span-2"><label className="block text-[10px] font-bold text-slate-600 mb-1">PAGE NO.</label><input type="text" className="w-full border border-slate-200 rounded-lg p-2 text-xs bg-white text-center font-mono" value={recordModal.data['PAGE NO.']} onChange={e => setRecordModal({ ...recordModal, data: { ...recordModal.data, 'PAGE NO.': e.target.value } })} /></div>
+                  <div className="md:col-span-2"><label className="block text-[10px] font-bold text-slate-600 mb-1">PAGE NO</label><input type="text" className="w-full border border-slate-200 rounded-lg p-2 text-xs bg-white text-center font-mono" value={recordModal.data['PAGE NO']} onChange={e => setRecordModal({ ...recordModal, data: { ...recordModal.data, 'PAGE NO': e.target.value } })} /></div>
                 </div>
                 <div className="flex justify-end gap-3 pt-6 border-t border-slate-100">
                   <button type="button" onClick={() => setRecordModal({ isOpen: false, mode: 'ADD', rowIndex: null, data: initialRecordForm })} className="px-6 py-2.5 rounded-full text-xs font-bold text-slate-600 bg-slate-100 cursor-pointer">Cancel</button>
@@ -3771,7 +3771,7 @@
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {currentItemHistory.length === 0 ? (
-                          <tr><td colSpan="5" className="p-8 text-center text-slate-400 italic">No. rate changes history found for this item.</td></tr>
+                          <tr><td colSpan="5" className="p-8 text-center text-slate-400 italic">No rate changes history found for this item.</td></tr>
                         ) : (
                           currentItemHistory.map((log, i) => {
                             const isPerm = log.IsPermanent === 'YES' || !log.EndDate || log.EndDate === '-';
@@ -3860,7 +3860,7 @@
  </div>
  )}
 
- {/* MODAL: ARAHAN UPDATE KINI DATA BUDGET WHEN JOB CODE DIUBAH */}
+ {/* MODAL: ARAHAN UPDATE KINI DATA BUDGET WHEN JOB CODE CHANGED */}
         {jcSyncModal.isOpen && jcSyncModal.pendingPayload && (
           <div className="fixed inset-0 bg-slate-900/60 z-[99999] flex items-center justify-center p-4 backdrop-blur-sm">
             <div className="bg-white rounded-3xl p-6 max-w-2xl w-full shadow-2xl max-h-[90vh] flex flex-col animate-in zoom-in-95 duration-200">
@@ -3901,7 +3901,7 @@
                   </div>
                 </div>
 
-                {/* OPTION FIELD HENDAK DIUBAH IN DATABASE BUDGET */}
+                {/* OPTION FIELD HENDAK CHANGED IN DATABASE BUDGET */}
                 <div className="bg-emerald-50/60 p-4 rounded-2xl border border-emerald-200 space-y-2.5">
                   <div className="text-[10px] font-extrabold text-emerald-900 uppercase">
                     Select Field For Updated Kini In Data Budget (If Select "Edit Database")
@@ -3967,7 +3967,7 @@
                 </div>
               </div>
 
-              {/* BUTANG KEPUTUSAN USER */}
+              {/* BUTTON KEPUTUSAN USER */}
               <div className="flex flex-wrap justify-end gap-2.5 pt-4 mt-4 border-t border-slate-100 shrink-0">
                 <button
                   type="button"
@@ -4098,7 +4098,7 @@
     const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
     const [isProcessing, setIsProcessing] = useState(false);
 
-    // STATE NOTIFICATION KELULUSAN LEAVE (PENDING)
+    // STATE NOTIFICATION APPROVAL LEAVE (PENDING)
     const [pendingLeaves, setPendingLeaves] = useState(initialPendingLeaves || []);
     const [isLoadingPending, setIsLoadingPending] = useState(false);
     const [notifAccountFilter, setNotifAccountFilter] = useState('ALL');
@@ -4587,7 +4587,7 @@
             setStaffList([]);
             setLeaveTypes([]);
             setLeaveRequests([]);
-            customAlert("Failed membaca Google Sheet HR: " + (res?.message || 'Server error.'));
+            customAlert("Failed reading Google Sheet HR: " + (res?.message || 'Server error.'));
           }
           setIsHrDataLoading(false);
         })
@@ -4783,7 +4783,7 @@
                 }`}
               >
                 <Bell className="w-3.5 h-3.5" />
-                <span>Notification Kelulusan</span>
+                <span>Notification Approval</span>
                 {visiblePendingLeaves.length > 0 && (
                   <span className="px-2 py-0.2 rounded-full text-[10px] font-black bg-rose-500 text-white animate-pulse">
                     {visiblePendingLeaves.length}
@@ -5135,7 +5135,7 @@
                             <h4 className="font-bold text-slate-800 text-sm">Record Request Leave Overall</h4>
                             {!canApproveLeave && (
                               <span className="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">
-                                Mode Request Only (Kelulusan by Admin/HR)
+                                Mode Request Only (Approval by Admin/HR)
                               </span>
                             )}
                           </div>
@@ -5384,7 +5384,7 @@
                           </div>
                         ) : (
                           <div className="print-range-area bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-6 print:p-0 print:border-0 print:shadow-none">
-                            {/* HEADER CETAKAN */}
+                            {/* HEADER PRINTING */}
                             <div className="flex justify-between items-start border-b-2 border-slate-800 pb-3">
                               <div>
                                 <h2 className="text-base font-black text-slate-900 uppercase tracking-tight">
@@ -5573,7 +5573,7 @@
                               </div>
                             </div>
 
-                            {/* RUANGAN TANDATANGAN (SPECIAL FOR CETAKAN) */}
+                            {/* RUANGAN TANDATANGAN (SPECIAL FOR PRINTING) */}
                             <div className="hidden print:grid grid-cols-3 gap-6 pt-10 text-center text-xs font-bold text-black">
                               <div className="space-y-10">
                                 <div>Prepared By:</div>
@@ -5632,7 +5632,7 @@
                   <table className="w-full text-left text-xs border-collapse">
                     <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px]">
                       <tr>
-                        <th className="p-3.5 w-10 text-center">No.</th>
+                        <th className="p-3.5 w-10 text-center">No</th>
                         <th className="p-3.5">User Account</th>
                         <th className="p-3.5">Estate / Area</th>
                         <th className="p-3.5">Link HR Registered</th>
@@ -5641,7 +5641,7 @@
                     </thead>
                     <tbody className="divide-y divide-slate-100 bg-white">
                       {visibleUsersList.length === 0 ? (
-                        <tr><td colSpan="5" className="p-8 text-center text-slate-400 italic">No. user account found.</td></tr>
+                        <tr><td colSpan="5" className="p-8 text-center text-slate-400 italic">No user account found.</td></tr>
                       ) : (
                         visibleUsersList.map((u, idx) => {
                           const userHrs = (accounts || []).filter(acc =>
@@ -5758,7 +5758,7 @@
         )}
 
         {/* ===================================================================== */}
-        {/* TAB 3: NOTIFICATION KELULUSAN LEAVE (ALL REQUESTS PENDING) */}
+        {/* TAB 3: NOTIFICATION APPROVAL LEAVE (ALL REQUESTS PENDING) */}
         {/* ===================================================================== */}
         {activeSubPage === 'PENDING_NOTIF' && canNotifTab && (
           <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
@@ -5766,10 +5766,10 @@
               <div>
                 <h3 className="font-extrabold text-sm text-slate-900 flex items-center gap-2">
                   <Bell className="w-4 h-4 text-rose-600" />
-                  <span>Notification Kelulusan Leave (Menunggu Tindakan)</span>
+                  <span>Notification Approval Leave (Menunggu Tindakan)</span>
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  List all Requests leave berstatus PENDING across database HR requiring kelulusan urgently.
+                  List all Requests leave berstatus PENDING across database HR requiring approval urgently.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -6148,16 +6148,16 @@
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Status Kelulusan</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Status Approval</label>
                   {canApproveLeave ? (
                     <select className="w-full rounded-xl p-3 text-xs border border-slate-200 bg-white font-bold" value={leaveReqModal.data.status} onChange={e => setLeaveReqModal({ ...leaveReqModal, data: { ...leaveReqModal.data, status: e.target.value } })}>
-                      <option value="PENDING">PENDING (Menunggu Kelulusan)</option>
+                      <option value="PENDING">PENDING (Menunggu Approval)</option>
                       <option value="APPROVED">APPROVED (Lulus)</option>
                       <option value="REJECTED">REJECTED (Rejected)</option>
                     </select>
                   ) : (
                     <div className="w-full rounded-xl p-3 text-xs border border-amber-200 bg-amber-50 font-bold text-amber-800 flex items-center justify-between">
-                      <span>PENDING (Menunggu Kelulusan Admin / HR)</span>
+                      <span>PENDING (Menunggu Approval Admin / HR)</span>
                       <Lock className="w-3.5 h-3.5" />
                     </div>
                   )}
@@ -6682,7 +6682,7 @@
                             ) : (
                               <div className="w-full sm:w-auto py-2.5 px-5 bg-white border border-slate-200 rounded-full text-[11px] font-bold text-slate-400 flex items-center justify-center gap-2 cursor-not-allowed">
                                 {m.status.includes('Awaiting') ? <Activity className="w-3.5 h-3.5 animate-pulse" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
-                                {m.status.includes('Awaiting') ? 'Awaiting Admin' : 'No. Action Needed'}
+                                {m.status.includes('Awaiting') ? 'Awaiting Admin' : 'No Action Needed'}
                               </div>
                             )}
                           </div>
@@ -6810,7 +6810,7 @@
                         {selectedDayActivity.otherCount > 0 ? `, ${selectedDayActivity.otherCount}Adj/Repack` : ''}
                       </span>
                     ) : (
-                      <span className="text-slate-400 italic">No. transactions</span>
+                      <span className="text-slate-400 italic">No transactions</span>
                     )}
                   </div>
                   <div className="flex items-center gap-2.5 text-[10px] font-bold text-slate-500">
@@ -6925,7 +6925,7 @@
                       </div>
                     ) : stockByTypeData.length === 0 ? (
                       <div className="h-56 flex items-center justify-center text-xs text-slate-400 italic">
-                        No. stock records available to plot.
+                        No stock records available to plot.
                       </div>
                     ) : (
                       <div className="overflow-x-auto pb-2">
@@ -7054,7 +7054,7 @@
                           </div>
                           <div className="text-xs font-bold text-slate-700">All Stock Levels Healthy</div>
                           <p className="text-[11px] text-slate-400 mt-1">
-                            No. items have reached the configured minimum threshold.
+                            No items have reached the configured minimum threshold.
                           </p>
                         </div>
                       ) : (
@@ -7163,7 +7163,7 @@
                 </div>
               ) : slowMovingStocks.length === 0 ? (
                 <div className="p-8 text-center text-xs text-slate-400 italic">
-                  No. slow moving stock detected. All remaining inventory is under 6 months old.
+                  No slow moving stock detected. All remaining inventory is under 6 months old.
                 </div>
               ) : (
                 <table className="w-full text-left text-xs border-collapse">
@@ -7294,7 +7294,7 @@
                         {filteredModalInventory.length === 0 ? (
                           <tr>
                             <td colSpan="3" className="p-6 text-center text-slate-400 italic">
-                              No. matching items found.
+                              No matching items found.
                             </td>
                           </tr>
                         ) : (
@@ -7646,7 +7646,7 @@
         let transactionNo = '-';
         if (tx.type === 'TAMBAH' || tx.type === 'OPENING_STOCK' || tx.type === 'REPACK_MASUK') {
           transactionNo = invNo || doNo || '-';
-        } else if (tx.type === 'KELUAR' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE' || tx.type === 'TRANSFER') {
+        } else if (tx.type === 'KELUAR' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE' || tx.type === 'PINDAHAN') {
           transactionNo = sinNo || '-';
         } else if (tx.type === 'PENYELARASAN') {
           transactionNo = dnNo || cnNo || sinNo || invNo || doNo || '-';
@@ -7678,7 +7678,7 @@
           case 'TAMBAH': typeLabel = 'INBOUND'; break;
           case 'KELUAR': typeLabel = 'OUTBOUND'; break;
           case 'PENYELARASAN': typeLabel = 'ADJUSTMENT'; break;
-          case 'TRANSFER': typeLabel = 'TRANSFER'; break;
+          case 'PINDAHAN': typeLabel = 'TRANSFER'; break;
           case 'OPENING_STOCK':
           case 'OPENING': typeLabel = 'OPENING'; break;
           case 'REPACK_MASUK': typeLabel = 'REPACK IN'; break;
@@ -7689,7 +7689,7 @@
 
         const qtySign = (
           tx.type === 'KELUAR' ||
-          tx.type === 'TRANSFER' ||
+          tx.type === 'PINDAHAN' ||
           tx.type.includes('KELUAR') ||
           tx.type === 'REPACK_ISSUE' ||
           (tx.type === 'PENYELARASAN' && rawNotes.includes('-'))
@@ -7879,7 +7879,7 @@
           </span>
         </div>
 
-        {/* ROW GABUNGAN: SUB-TAB DI LEFT & BUTANG IN/OUT DI RIGHT */}
+        {/* ROW GABUNGAN: SUB-TAB DI LEFT & BUTTON IN/OUT DI RIGHT */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* LEFT: SUIS TOGGLE SUB-TAB (STOCK BALANCE | TRANSACTION LOG) */}
           <div className="flex flex-wrap bg-slate-100/80 p-1 rounded-lg w-max max-w-full gap-1 border border-slate-200">
@@ -7908,7 +7908,7 @@
             </button>
           </div>
 
-          {/* RIGHT: BUTANG AKSI TRANSACTION (DIKAWAL DIRECTLY FROM MASTER SETTING) */}
+          {/* RIGHT: BUTTON AKSI TRANSACTION (DIKAWAL DIRECTLY FROM MASTER SETTING) */}
           {(showMovements || showOpening) && (
             <div className="flex flex-wrap items-center gap-2 ml-auto">
               {showMovements && (
@@ -7969,7 +7969,7 @@
 
                   <button
                     type="button"
-                    onClick={() => { setTxForm({ ...txForm, type: 'TRANSFER', selectedCategory: '' }); setIsTxModalOpen(true); }}
+                    onClick={() => { setTxForm({ ...txForm, type: 'PINDAHAN', selectedCategory: '' }); setIsTxModalOpen(true); }}
                     className="bg-white border border-indigo-200 hover:bg-indigo-50 hover:border-indigo-300 text-indigo-700 font-semibold px-3.5 py-2 rounded-lg text-xs flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
                   >
                     <MapPin className="w-3.5 h-3.5" /> {t('btn_transfer')}
@@ -7977,7 +7977,7 @@
                 </>
               )}
 
-              {/* Butang Opening Balance — Directly Open Borang Tanpa Password */}
+              {/* Button Opening Balance — Directly Open Borang Tanpa Password */}
               {showOpening && (
                 <button
                   type="button"
@@ -8051,7 +8051,7 @@
                         Date
                       </th>
                       <th className="py-3 px-3 bg-emerald-900 whitespace-nowrap">
-                        Transaction No.
+                        Transaction No
                       </th>
                       <th className="py-3 px-3 bg-emerald-900 whitespace-nowrap">
                         Item
@@ -8143,8 +8143,8 @@
                       <tr>
                         <td colSpan="7" className="py-12 px-5 text-center text-slate-400 italic">
                           {hasActiveDashColFilter
-                            ? 'No. stock items match the selected filters.'
-                            : 'No. stock items found.'}
+                            ? 'No stock items match the selected filters.'
+                            : 'No stock items found.'}
                         </td>
                       </tr>
                     )}
@@ -8194,7 +8194,7 @@
                     </svg>
                     <input
                       type="text"
-                      placeholder="Search Item or Transaction No...."
+                      placeholder="Search Item or Transaction No..."
                       className="w-full pl-9 pr-4 py-2 text-xs bg-white border border-slate-200 rounded-full outline-none focus:border-emerald-800 text-slate-800 placeholder:text-slate-400"
                       value={searchTxQuery}
                       onChange={e => { setSearchTxQuery(e.target.value); setPageTx(1); }}
@@ -8219,7 +8219,7 @@
                         onClick={() => handleToggleTxSort('txNo')}
                         className="py-3 px-3 bg-emerald-900 cursor-pointer select-none whitespace-nowrap hover:bg-emerald-800/70 transition-colors"
                       >
-                        Transaction No. <SortArrows activeKey={txSort.key} colKey="txNo" />
+                        Transaction No <SortArrows activeKey={txSort.key} colKey="txNo" />
                       </th>
                       <th
                         onClick={() => handleToggleTxSort('item')}
@@ -8271,7 +8271,7 @@
                       <th className="p-2 font-normal bg-slate-50/95">
                         <input
                           type="text"
-                          placeholder="Filter No...."
+                          placeholder="Filter No..."
                           value={txColFilters.txNo}
                           onChange={e => updateTxColFilter('txNo', e.target.value)}
                           className="w-full min-w-[100px] border border-slate-200 rounded-full px-3 py-1 text-[11px] bg-white text-slate-700 outline-none focus:border-emerald-800"
@@ -8380,13 +8380,13 @@
                             <td className="py-3 px-3 text-center whitespace-nowrap">
                               <span
                                 className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wide text-white shadow-2xs ${
-                                  tx.type === 'TAMBAH' || tx.type.includes('IN')
+                                  tx.type === 'TAMBAH' || tx.type.includes('MASUK')
                                     ? 'bg-emerald-500'
                                     : tx.type === 'OPENING_STOCK' || tx.type === 'OPENING'
                                       ? 'bg-slate-500'
                                       : tx.type === 'PENYELARASAN'
                                         ? 'bg-amber-500'
-                                        : tx.type === 'TRANSFER'
+                                        : tx.type === 'PINDAHAN'
                                           ? 'bg-indigo-500'
                                           : 'bg-rose-500'
                                 }`}
@@ -8464,8 +8464,8 @@
                       <tr>
                         <td colSpan="8" className="py-12 px-5 text-center text-slate-400 italic">
                           {hasActiveColFilter
-                            ? 'No. transactions match the selected column filters.'
-                            : 'No. records found for the selected criteria.'}
+                            ? 'No transactions match the selected column filters.'
+                            : 'No records found for the selected criteria.'}
                         </td>
                       </tr>
                     )}
@@ -8624,7 +8624,7 @@
           </div>
         </div>
 
-        {/* BAR FILTER & BUTANG TINDAKAN (TERSEMBUNYI SAAT PRINT) */}
+        {/* BAR FILTER & BUTTON TINDAKAN (TERSEMBUNYI SAAT PRINT) */}
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-[0_2px_10px_-3px_rgba(0,0,0,0.02)] flex flex-col xl:flex-row justify-between items-start xl:items-center gap-5 print:hidden">
 
           {/* Section Left (Dropdown & Filter) */}
@@ -8643,7 +8643,7 @@
             </div>
           </div>
 
-          {/* Section Right (Butang Tindakan berhierarki) */}
+          {/* Section Right (Button Tindakan berhierarki) */}
           <div className="flex flex-wrap gap-2.5 w-full xl:w-auto">
             <button
               type="button"
@@ -8669,7 +8669,7 @@
               <ArrowRightLeft className="w-4 h-4" /> {t('btn_issue_repack')}
             </button>
 
-            {/* Butang Opening Repack — Dikawal from Master Setting & Tanpa Password */}
+            {/* Button Opening Repack — Dikawal from Master Setting & Tanpa Password */}
             {showOpening && (
               <button
                 type="button"
@@ -8728,7 +8728,7 @@
                   <th className="border border-black py-1.5 px-2 text-center w-[75px]">Actual Packs</th>
                   <th className="border border-black py-1.5 px-2 text-center w-[75px]">Block</th>
                   <th className="border border-black py-1.5 px-2 text-center w-[75px] bg-emerald-50">Labour Cost (RM)</th>
-                  <th className="border border-black py-1.5 px-2 text-center w-[75px]">SIN No.</th>
+                  <th className="border border-black py-1.5 px-2 text-center w-[75px]">SIN No</th>
                   <th className="border border-black py-1.5 px-2 text-center w-[75px]">Block</th>
                   <th className="border border-black py-1.5 px-2 text-center w-[70px]">No.. Packs</th>
                 </tr>
@@ -8894,7 +8894,7 @@ function PaymentModule({ inventory, transactions, filterMonth, setFilterMonth, i
                 );
                 
                 repackTxs.forEach(tx => {
-                    let wName = 'No. Worker Name (Default)';
+                    let wName = 'No Worker Name (Default)';
                     if (tx.notes) {
                         const wMatch = tx.notes.match(/\[Pekerja:\s*(.*?)\]/i);
                         if (wMatch && wMatch[1]) wName = wMatch[1].trim();
@@ -8938,7 +8938,7 @@ function PaymentModule({ inventory, transactions, filterMonth, setFilterMonth, i
                 );
 
                 const seedlingTxs = filteredTxs.filter(t => 
-                    (t.type === 'KELUAR' || t.type === 'TRANSFER') && 
+                    (t.type === 'KELUAR' || t.type === 'PINDAHAN') && 
                     (inventory.find(i => i.id === t.itemId)?.category?.toUpperCase() === 'SEEDLING')
                 );
                 
@@ -8948,7 +8948,7 @@ function PaymentModule({ inventory, transactions, filterMonth, setFilterMonth, i
                         const bMatch = tx.notes.match(/\[Ke:\s*(.*?)\]/i);
                         if (bMatch && bMatch[1]) bName = bMatch[1].trim();
                     }
-                    bName = bName || 'No. Block / General Use';
+                    bName = bName || 'No Block / General Use';
 
                     if (!blockStats[bName]) {
                         blockStats[bName] = { blockName: bName, totalPacks: 0, totalSeedlings: 0, details: [] };
@@ -8974,7 +8974,7 @@ function PaymentModule({ inventory, transactions, filterMonth, setFilterMonth, i
                         const bMatch = tx.notes.match(/\[Ke:\s*(.*?)\]/i);
                         if (bMatch && bMatch[1]) bName = bMatch[1].trim();
                     }
-                    bName = bName || 'No. Block / General Use';
+                    bName = bName || 'No Block / General Use';
 
                     if (!blockStats[bName]) {
                         blockStats[bName] = { blockName: bName, totalPacks: 0, totalSeedlings: 0, details: [] };
@@ -9087,7 +9087,7 @@ function PaymentModule({ inventory, transactions, filterMonth, setFilterMonth, i
                             </div>
                         )}
 
-                        {/* 4. Butang Generate */}
+                        {/* 4. Button Generate */}
                         <div className="w-full md:w-auto shrink-0 mt-2 md:mt-0">
                             <button 
                                 onClick={handleGenerate} 
@@ -9130,7 +9130,7 @@ function PaymentModule({ inventory, transactions, filterMonth, setFilterMonth, i
                     {reportData && (
                         <div className="print-range-area bg-white rounded-3xl border border-slate-100 p-6 shadow-sm flex flex-col print:p-0 print:border-0 print:shadow-none animate-in fade-in zoom-in-95 duration-300">
                             
-                            {/* Header Cetakan Report */}
+                            {/* Header Printing Report */}
                             <div className="flex justify-between items-start mb-6 border-b border-slate-200 pb-4 print:border-black print:pb-2">
                                 <div>
                                     <h1 className="text-base font-black text-slate-900 print:text-black tracking-tight uppercase">
@@ -9212,7 +9212,7 @@ function PaymentModule({ inventory, transactions, filterMonth, setFilterMonth, i
                                     <table className="w-full text-left text-sm border-collapse print:text-xs">
                                         <thead>
                                             <tr className="border-y border-slate-300 print:border-black bg-slate-50 print:bg-transparent text-slate-700 print:text-black font-semibold uppercase text-xs">
-                                                <th className="py-3 px-4 w-12 text-center">No.</th>
+                                                <th className="py-3 px-4 w-12 text-center">No</th>
                                                 <th className="py-3 px-4">{reportData.type === 'WORKER_PAYMENT' ? 'Worker Name' : 'Block Name'}</th>
                                                 
                                                 {reportData.type === 'BLOCK_ISSUE' && (
@@ -9263,7 +9263,7 @@ function PaymentModule({ inventory, transactions, filterMonth, setFilterMonth, i
                                                                         {record.remark}
                                                                     </span>
                                                                     
-                                                                    {/* BUTANG VIEW DETAILS (DISEMBUNYIKAN DURING PRINT) */}
+                                                                    {/* BUTTON VIEW DETAILS (DISEMBUNYIKAN DURING PRINT) */}
                                                                     <button 
                                                                         onClick={() => toggleDetails(index)}
                                                                         className="print:hidden text-[10px] font-bold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-emerald-700 px-3 py-1.5 rounded-lg cursor-pointer transition-colors shadow-sm whitespace-nowrap"
@@ -9287,7 +9287,7 @@ function PaymentModule({ inventory, transactions, filterMonth, setFilterMonth, i
                                                                                 <th className="pb-1 text-left w-24">Date</th>
                                                                                 <th className="pb-1 text-left w-28">Type</th>
                                                                                 <th className="pb-1 text-left">Inventory Item</th>
-                                                                                <th className="pb-1 text-center w-24">SIN No..</th>
+                                                                                <th className="pb-1 text-center w-24">SIN No.</th>
                                                                                 <th className="pb-1 text-center w-24">Quantity</th>
                                                                             </tr>
                                                                         </thead>
@@ -9422,7 +9422,7 @@ window.PaymentModule = PaymentModule;
                     <option value="STOCK_TICK">Physical Stock Check (Stock Tick / Audit)</option>
                     <option value="TRANSACTION_BY_DATE">Transaction Log by Date (In/Out/Bal)</option>
                     <option value="AKAUN">Summary by Account (Purchase Cost)</option>
-                    <option value="DETAILED">Summary Per Item (Detailed Ledger)</option>
+                    <option value="TERPERINCI">Summary Per Item (Detailed Ledger)</option>
                     <option value="BLOCK">Summary by Field Block (Operating Cost)</option>
                     <option value="CONTRACTOR">Summary by Contractor (Operating Cost)</option>
                     <option value="AGING">Stock Aging Summary (In Store)</option>
@@ -9442,7 +9442,7 @@ window.PaymentModule = PaymentModule;
                     )}
                 </div>
 
-                {reportView !== 'AGING' && reportView !== 'SUMMARY' && (
+                {reportView !== 'AGING' && reportView !== 'RINGKASAN' && (
                     <div>
                       <label className="block text-sm font-bold text-slate-700 mb-2">Filter Item (Optional)</label>
                       <select className="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm bg-white outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 font-bold cursor-pointer text-slate-800 shadow-sm" value={reportItemFilter} onChange={e => setReportItemFilter(e.target.value)}>
@@ -9637,7 +9637,7 @@ window.PaymentModule = PaymentModule;
                                   
                                   {reportView === 'AKAUN' && (
                                     <>
-                                      <th className="py-1 px-1.5 text-left font-bold break-words whitespace-normal w-[14%]">Invoice / DO No..</th>
+                                      <th className="py-1 px-1.5 text-left font-bold break-words whitespace-normal w-[14%]">Invoice / DO No.</th>
                                       <th className="py-1 px-1.5 text-left font-bold break-words whitespace-normal w-[20%]">Cost Details</th>
                                     </>
                                   )}
@@ -9664,7 +9664,7 @@ window.PaymentModule = PaymentModule;
                                       if (t.type === 'TAMBAH' || t.type === 'OPENING_STOCK' || t.type === 'REPACK_MASUK' || (t.type === 'PENYELARASAN' && t.notes.includes('+'))) {
                                         openQty += parseFloat(t.qty || 0); 
                                         openCost += parseFloat(t.appliedTotalCost || 0);
-                                      } else if (t.type === 'KELUAR' || t.type === 'TRANSFER' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE' || (t.type === 'PENYELARASAN' && t.notes.includes('-'))) {
+                                      } else if (t.type === 'KELUAR' || t.type === 'PINDAHAN' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE' || (t.type === 'PENYELARASAN' && t.notes.includes('-'))) {
                                         openQty -= parseFloat(t.qty || 0); 
                                         openCost -= parseFloat(t.appliedTotalCost || 0);
                                       }
@@ -9678,8 +9678,8 @@ window.PaymentModule = PaymentModule;
                                   const outCost = monthTxs.filter(t => t.type === 'KELUAR' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE').reduce((s,t) => s + parseFloat(t.appliedTotalCost || 0), 0);
                                   const adjQty = monthTxs.filter(t => t.type === 'PENYELARASAN').reduce((sum, t) => sum + (t.notes.includes('+') ? parseFloat(t.qty || 0) : -parseFloat(t.qty || 0)), 0);
                                   const adjCost = monthTxs.filter(t => t.type === 'PENYELARASAN').reduce((sum, t) => sum + (t.notes.includes('+') ? parseFloat(t.appliedTotalCost || 0) : -parseFloat(t.appliedTotalCost || 0)), 0);
-                                  const transQty = monthTxs.filter(t => t.type === 'TRANSFER').reduce((sum, t) => sum + parseFloat(t.qty || 0), 0);
-                                  const transCost = monthTxs.filter(t => t.type === 'TRANSFER').reduce((sum, t) => sum + parseFloat(t.appliedTotalCost || 0), 0);
+                                  const transQty = monthTxs.filter(t => t.type === 'PINDAHAN').reduce((sum, t) => sum + parseFloat(t.qty || 0), 0);
+                                  const transCost = monthTxs.filter(t => t.type === 'PINDAHAN').reduce((sum, t) => sum + parseFloat(t.appliedTotalCost || 0), 0);
                                   
                                   const currentBal = openQty + inQty - outQty + adjQty - transQty;
                                   const currentVal = openCost + inCost - outCost + adjCost - transCost;
@@ -9910,7 +9910,7 @@ window.PaymentModule = PaymentModule;
                   const q = parseFloat(t.qty || 0);
                   if (t.type === 'TAMBAH' || t.type === 'OPENING_STOCK' || t.type === 'REPACK_MASUK' || (t.type === 'PENYELARASAN' && t.notes && t.notes.includes('+'))) {
                     bal += q;
-                  } else if (t.type === 'KELUAR' || t.type === 'TRANSFER' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE' || (t.type === 'PENYELARASAN' && t.notes && t.notes.includes('-'))) {
+                  } else if (t.type === 'KELUAR' || t.type === 'PINDAHAN' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE' || (t.type === 'PENYELARASAN' && t.notes && t.notes.includes('-'))) {
                     bal -= q;
                   }
                 });
@@ -9985,7 +9985,7 @@ window.PaymentModule = PaymentModule;
                     <table className="w-full text-left text-xs border-collapse border-2 border-black">
                       <thead>
                         <tr className="border-b-2 border-black bg-slate-100 print:bg-slate-100 text-black font-bold text-[11px]">
-                          <th className="border border-black py-2 px-2 text-center w-[35px]">NO.</th>
+                          <th className="border border-black py-2 px-2 text-center w-[35px]">NO</th>
                           <th className="border border-black py-2 px-2 text-center w-[90px]">ITEM CODE</th>
                           <th className="border border-black py-2 px-3 text-left">ITEM NAME & SPECIFICATION</th>
                           <th className="border border-black py-2 px-2 text-center w-[65px]">UOM</th>
@@ -10008,7 +10008,7 @@ window.PaymentModule = PaymentModule;
                         {distinctCategories.length === 0 ? (
                           <tr>
                             <td colSpan="8" className="border border-black p-6 text-center text-slate-400 italic">
-                              No. inventory items found for the selected category.
+                              No inventory items found for the selected category.
                             </td>
                           </tr>
                         ) : (
@@ -10471,7 +10471,7 @@ window.PaymentModule = PaymentModule;
                       return isPlus ? 4 : 5;
                     }
                     if (t.type === 'KELUAR' || t.type === 'REPACK_ISSUE') return 6;
-                    if (t.type === 'TRANSFER') return 7;
+                    if (t.type === 'PINDAHAN') return 7;
                     return 99;
                   };
                   const priorityDiff = prio(a.tx) - prio(b.tx);
@@ -10505,7 +10505,7 @@ window.PaymentModule = PaymentModule;
                   <div className="overflow-x-auto print:overflow-visible">
                     {groupedItemKeys.length === 0 ? (
                       <div className="p-8 text-center text-slate-400 italic border border-dashed border-slate-200 rounded-xl">
-                        No. transaction records found for the selected month and criteria.
+                        No transaction records found for the selected month and criteria.
                       </div>
                     ) : (
                       <div className="space-y-6">
@@ -10523,7 +10523,7 @@ window.PaymentModule = PaymentModule;
                                 <thead>
                                   <tr className="border-t border-b border-black text-black bg-transparent uppercase text-[11px] print:text-[11px]">
                                     <th className="py-1 px-1.5 w-[9%] text-center font-normal">Date</th>
-                                    <th className="py-1 px-1.5 w-[13%] font-normal">Ref No..</th>
+                                    <th className="py-1 px-1.5 w-[13%] font-normal">Ref No.</th>
                                     <th className="py-1 px-1.5 w-[6%] text-center font-normal">Type</th>
                                     <th className="py-1 px-1.5 w-[11%] text-center font-normal">Qty</th>
                                     <th className="py-1 px-1.5 w-[12%] text-right font-normal">Amount (RM)</th>
@@ -10549,7 +10549,7 @@ window.PaymentModule = PaymentModule;
 
                                       let transactionNo = '-';
                                       if (tx.type === 'TAMBAH' || tx.type === 'REPACK_MASUK') transactionNo = invNo || doNo || '-';
-                                      else if (tx.type === 'KELUAR' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE' || tx.type === 'TRANSFER') transactionNo = sinNo || '-';
+                                      else if (tx.type === 'KELUAR' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE' || tx.type === 'PINDAHAN') transactionNo = sinNo || '-';
                                       else if (tx.type === 'PENYELARASAN') transactionNo = dnNo || cnNo || sinNo || invNo || doNo || '-';
                                       
                                       const displayNotes = (tx.notes || '')
@@ -10578,10 +10578,10 @@ window.PaymentModule = PaymentModule;
                                       let typeLabel = tx.type;
                                       let qtySign = '';
                                       
-                                      if (tx.type === 'TAMBAH' || tx.type.includes('IN')) { typeLabel = 'IN'; qtySign = '+'; }
+                                      if (tx.type === 'TAMBAH' || tx.type.includes('MASUK')) { typeLabel = 'IN'; qtySign = '+'; }
                                       else if (tx.type === 'KELUAR' || tx.type.includes('KELUAR') || tx.type === 'REPACK_ISSUE') { typeLabel = 'OUT'; qtySign = '-'; }
                                       else if (tx.type === 'PENYELARASAN') { typeLabel = 'ADJ'; qtySign = tx.notes.includes('+') ? '+' : '-'; }
-                                      else if (tx.type === 'TRANSFER') { typeLabel = 'TRF'; qtySign = '-'; }
+                                      else if (tx.type === 'PINDAHAN') { typeLabel = 'TRF'; qtySign = '-'; }
 
                                       let destinationStr = tx.destCode || tx.transferTo || '';
                                       if (!destinationStr && (tx.notes || '').match(/\[Ke:\s*(.*?)\]/i)) {
@@ -10639,7 +10639,7 @@ window.PaymentModule = PaymentModule;
               );
             })()}
 
-            {reportView === 'DETAILED' && (
+            {reportView === 'TERPERINCI' && (
               <div className="print-range-area bg-white rounded-3xl border border-slate-100 pt-8 shadow-sm flex flex-col">
                 <div className="text-center mb-6 border-b border-slate-100 pb-6 px-8">
                   <h2 className="text-lg font-black uppercase tracking-wider text-slate-900">REPORT LEDGER DETAILED PER ITEM</h2>
@@ -10678,7 +10678,7 @@ window.PaymentModule = PaymentModule;
                       <tr className="bg-slate-50/80 text-slate-700 border-b border-slate-200">
                         <th className="p-4 border border-slate-100">Code & Item Name</th>
                         <th className="p-4 border border-slate-100">categories</th>
-                        <th className="p-4 border border-slate-100">DO No.. / Date</th>
+                        <th className="p-4 border border-slate-100">DO No. / Date</th>
                         <th className="p-4 border border-slate-100 text-right">Balance (Per Batch)</th>
                         <th className="p-4 border border-slate-100 text-center">Age (Days)</th>
                       </tr>
@@ -11015,7 +11015,7 @@ window.PaymentModule = PaymentModule;
       return fallbackStand;
     };
 
-    // Kira umur automatically if format No.. IC Malaysia (12 digit YYMMDD-PB-###G) dimasukkan
+    // Kira umur automatically if format No. IC Malaysia (12 digit YYMMDD-PB-###G) dimasukkan
     const extractAgeFromIC = (icVal) => {
       const clean = String(icVal || '').replace(/[-\s]/g, '');
       if (!/^\d{12}$/.test(clean)) return '';
@@ -11455,9 +11455,9 @@ window.PaymentModule = PaymentModule;
               <tr>
                 <th className="py-3 px-3.5 w-10 text-center">#</th>
                 <th className="py-3 px-3.5">{entityLabel} Name</th>
-                <th className="py-3 px-3.5">SSM No..</th>
+                <th className="py-3 px-3.5">SSM No.</th>
                 <th className="py-3 px-3.5">Address</th>
-                <th className="py-3 px-3.5">No.. Telephone</th>
+                <th className="py-3 px-3.5">No. Telephone</th>
                 <th className="py-3 px-3.5">Fax</th>
                 <th className="py-3 px-3.5">Email</th>
                 {isSettingsUnlocked && <th className="py-3 px-3.5 text-right w-36">Actions</th>}
@@ -11488,7 +11488,7 @@ window.PaymentModule = PaymentModule;
                       <td className="py-2.5 px-2">
                         <input
                           type="text"
-                          placeholder="SSM No.."
+                          placeholder="SSM No."
                           value={editingState.ssmNo}
                           onChange={(e) => setEditingState({ ...editingState, ssmNo: e.target.value })}
                           className="w-36 border border-emerald-600 px-2.5 py-1.5 text-xs rounded-lg outline-none bg-white font-semibold text-slate-900"
@@ -11506,7 +11506,7 @@ window.PaymentModule = PaymentModule;
                       <td className="py-2.5 px-2">
                         <input
                           type="text"
-                          placeholder="No.. Telephone"
+                          placeholder="No. Telephone"
                           value={editingState.phone}
                           onChange={(e) => setEditingState({ ...editingState, phone: e.target.value })}
                           className="w-32 border border-emerald-600 px-2.5 py-1.5 text-xs rounded-lg outline-none bg-white font-semibold text-slate-900"
@@ -11607,7 +11607,7 @@ window.PaymentModule = PaymentModule;
                               onClick={() => setConfirmDeleteId(null)}
                               className="text-[10px] font-bold bg-white hover:bg-slate-100 text-slate-600 px-2 py-0.5 rounded border border-slate-200 cursor-pointer"
                             >
-                              No.
+                              No
                             </button>
                           </div>
                         ) : (
@@ -11657,7 +11657,7 @@ window.PaymentModule = PaymentModule;
                     <FileText className="w-8 h-8 text-slate-300 mx-auto mb-2" />
                     <p className="text-xs font-semibold text-slate-500">
                       {itemSearch
-                        ? `No. ${entityLabel.toLowerCase()}matches "${itemSearch}".`
+                        ? `No ${entityLabel.toLowerCase()}matches "${itemSearch}".`
                         : emptyText}
                     </p>
                   </td>
@@ -11799,7 +11799,7 @@ window.PaymentModule = PaymentModule;
                 })}
                 {filteredSections.length === 0 && (
                   <div className="text-center py-6 text-xs text-slate-400 italic">
-                    No. matching section.
+                    No matching section.
                   </div>
                 )}
               </nav>
@@ -11988,7 +11988,7 @@ window.PaymentModule = PaymentModule;
                         </div>
 
                         <div className="lg:col-span-2">
-                          <label className="block text-[10px] font-bold text-slate-500 mb-1">SSM No..</label>
+                          <label className="block text-[10px] font-bold text-slate-500 mb-1">SSM No.</label>
                           <input
                             type="text"
                             placeholder="cth: 202001012345 (123456-X)"
@@ -11999,7 +11999,7 @@ window.PaymentModule = PaymentModule;
                         </div>
 
                         <div className="lg:col-span-2">
-                          <label className="block text-[10px] font-bold text-slate-500 mb-1">No.. Telephone</label>
+                          <label className="block text-[10px] font-bold text-slate-500 mb-1">No. Telephone</label>
                           <input
                             type="text"
                             placeholder="cth: 09-123 4567"
@@ -12083,7 +12083,7 @@ window.PaymentModule = PaymentModule;
                         </div>
 
                         <div className="lg:col-span-2">
-                          <label className="block text-[10px] font-bold text-slate-500 mb-1">SSM No..</label>
+                          <label className="block text-[10px] font-bold text-slate-500 mb-1">SSM No.</label>
                           <input
                             type="text"
                             placeholder="cth: 202103012345 (CA0123456-T)"
@@ -12094,7 +12094,7 @@ window.PaymentModule = PaymentModule;
                         </div>
 
                         <div className="lg:col-span-2">
-                          <label className="block text-[10px] font-bold text-slate-500 mb-1">No.. Telephone</label>
+                          <label className="block text-[10px] font-bold text-slate-500 mb-1">No. Telephone</label>
                           <input
                             type="text"
                             placeholder="cth: 012-345 6789"
@@ -12130,7 +12130,7 @@ window.PaymentModule = PaymentModule;
                           <label className="block text-[10px] font-bold text-slate-500 mb-1">Address</label>
                           <input
                             type="text"
-                            placeholder="cth: No.. 45, Taman Sri Jaya, 28300 Triang, Pahang"
+                            placeholder="cth: No. 45, Taman Sri Jaya, 28300 Triang, Pahang"
                             value={newContractorForm.address}
                             onChange={(e) => setNewContractorForm({ ...newContractorForm, address: e.target.value })}
                             onKeyDown={(e) => {
@@ -12285,7 +12285,7 @@ window.PaymentModule = PaymentModule;
                           Add New Worker
                         </label>
                         <span className="text-[10px] text-slate-400">
-                          Umur dikira automatically for No.. IC Malaysia (12 digit); pemegang Passport can fill in umur manually
+                          Umur dikira automatically for No. IC Malaysia (12 digit); pemegang Passport can fill in umur manually
                         </span>
                       </div>
 
@@ -12302,7 +12302,7 @@ window.PaymentModule = PaymentModule;
                         </div>
 
                         <div>
-                          <label className="block text-[10px] font-bold text-slate-500 mb-1">No.. IC / No.. Passport</label>
+                          <label className="block text-[10px] font-bold text-slate-500 mb-1">No. IC / No. Passport</label>
                           <input
                             type="text"
                             placeholder="cth: 920514-01-5432 / A1234567"
@@ -12398,7 +12398,7 @@ window.PaymentModule = PaymentModule;
                 {isAccountTab ? (
                   renderCompanyStyleTable({
                     entityLabel: 'Account',
-                    emptyText: 'No. company account registered yet.',
+                    emptyText: 'No company account registered yet.',
                     editingState: editingAccount,
                     setEditingState: setEditingAccount,
                     onSaveInlineEdit: handleSaveInlineAccountEdit,
@@ -12408,7 +12408,7 @@ window.PaymentModule = PaymentModule;
                 ) : isContractorTab ? (
                   renderCompanyStyleTable({
                     entityLabel: 'Contractor',
-                    emptyText: 'No. contractor registered yet.',
+                    emptyText: 'No contractor registered yet.',
                     editingState: editingContractor,
                     setEditingState: setEditingContractor,
                     onSaveInlineEdit: handleSaveInlineContractorEdit,
@@ -12597,7 +12597,7 @@ window.PaymentModule = PaymentModule;
                                           onClick={() => setConfirmDeleteId(null)}
                                           className="text-[10px] font-bold bg-white hover:bg-slate-100 text-slate-600 px-2 py-0.5 rounded border border-slate-200 cursor-pointer"
                                         >
-                                          No.
+                                          No
                                         </button>
                                       </div>
                                     ) : (
@@ -12647,8 +12647,8 @@ window.PaymentModule = PaymentModule;
                                 <FileText className="w-8 h-8 text-slate-300 mx-auto mb-2" />
                                 <p className="text-xs font-semibold text-slate-500">
                                   {itemSearch
-                                    ? `No. field block matches "${itemSearch}".`
-                                    : 'No. field block registered yet.'}
+                                    ? `No field block matches "${itemSearch}".`
+                                    : 'No field block registered yet.'}
                                 </p>
                               </td>
                             </tr>
@@ -12696,7 +12696,7 @@ window.PaymentModule = PaymentModule;
                           <tr>
                             <th className="py-3 px-3.5 w-10 text-center">#</th>
                             <th className="py-3 px-3.5">Worker Name</th>
-                            <th className="py-3 px-3.5">No.. IC / No.. Passport</th>
+                            <th className="py-3 px-3.5">No. IC / No. Passport</th>
                             <th className="py-3 px-3.5 text-center">Date Start Working</th>
                             <th className="py-3 px-3.5 text-center">Age</th>
                             {isSettingsUnlocked && <th className="py-3 px-3.5 text-right w-36">Actions</th>}
@@ -12726,7 +12726,7 @@ window.PaymentModule = PaymentModule;
                                   <td className="py-2.5 px-2">
                                     <input
                                       type="text"
-                                      placeholder="No.. IC / Passport"
+                                      placeholder="No. IC / Passport"
                                       value={editingWorker.icPassport}
                                       onChange={(e) => {
                                         const icVal = e.target.value;
@@ -12835,7 +12835,7 @@ window.PaymentModule = PaymentModule;
                                           onClick={() => setConfirmDeleteId(null)}
                                           className="text-[10px] font-bold bg-white hover:bg-slate-100 text-slate-600 px-2 py-0.5 rounded border border-slate-200 cursor-pointer"
                                         >
-                                          No.
+                                          No
                                         </button>
                                       </div>
                                     ) : (
@@ -12883,8 +12883,8 @@ window.PaymentModule = PaymentModule;
                                 <FileText className="w-8 h-8 text-slate-300 mx-auto mb-2" />
                                 <p className="text-xs font-semibold text-slate-500">
                                   {itemSearch
-                                    ? `No. worker matches "${itemSearch}".`
-                                    : 'No. worker registered yet.'}
+                                    ? `No worker matches "${itemSearch}".`
+                                    : 'No worker registered yet.'}
                                 </p>
                               </td>
                             </tr>
@@ -12979,7 +12979,7 @@ window.PaymentModule = PaymentModule;
                                           onClick={() => setConfirmDeleteId(null)}
                                           className="text-[10px] font-bold bg-white hover:bg-slate-100 text-slate-600 px-2 py-0.5 rounded border border-slate-200 cursor-pointer"
                                         >
-                                          No.
+                                          No
                                         </button>
                                       </div>
                                     ) : (
@@ -13023,8 +13023,8 @@ window.PaymentModule = PaymentModule;
                           <FileText className="w-8 h-8 text-slate-300 mx-auto mb-2" />
                           <p className="text-xs font-semibold text-slate-500">
                             {itemSearch
-                              ? `No. ${currentSection.singular.toLowerCase()}matches "${itemSearch}".`
-                              : `No. ${currentSection.singular.toLowerCase()}registered yet.`}
+                              ? `No ${currentSection.singular.toLowerCase()}matches "${itemSearch}".`
+                              : `No ${currentSection.singular.toLowerCase()}registered yet.`}
                           </p>
                           {isSettingsUnlocked && !itemSearch && (
                             <p className="text-[11px] text-slate-400 mt-0.5">
@@ -13158,7 +13158,7 @@ window.PaymentModule = PaymentModule;
     if (t.type === 'REPACK_MASUK') return 3;
     if (t.type === 'PENYELARASAN') return isAdjPlus(t) ? 4 : 5;
     if (t.type === 'KELUAR' || t.type === 'REPACK_ISSUE') return 6;
-    if (t.type === 'TRANSFER') return 7;
+    if (t.type === 'PINDAHAN') return 7;
     return 99;
 };
 
@@ -13212,9 +13212,9 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             } else if (tx.type === 'PENYELARASAN') {
                 isAdd = isAdjPlus(tx);
                 valChange = parseFloat(tx.appliedTotalCost || 0);
-            } else if (tx.type === 'KELUAR' || tx.type === 'TRANSFER' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE') {
+            } else if (tx.type === 'KELUAR' || tx.type === 'PINDAHAN' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE') {
                 isAdd = false;
-                if (tx.type === 'TRANSFER') {
+                if (tx.type === 'PINDAHAN') {
                     valChange = parseFloat(tx.appliedTotalCost || tx.baseCost || 0);
                 } else {
                     let currentAvg = item.balance > 0 ? (item.totalValue / item.balance) : 0;
@@ -13326,7 +13326,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
       setIsLoadingData(true);
       setGlobalLoading({ active: true, title: loadingText.title, message: loadingText.msg });
 
-      // 1) Bootstrap DAHULU so that list user/account estate latest diperoleh.
+      // 1) Bootstrap FIRST so that list user/account estate latest diperoleh.
       gsCall('bootstrap', actorUser?.id, actorUser?.role)
         .then((bootData) => {
           // 2) Resolve account estate SEGAR from bootData.users.
@@ -13721,7 +13721,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
       );
       if (hasApprovedMonthReq) return null;
 
-      // 2. Kelulusan EDIT TRANSACTION TUNGGAL — ONLY for transaction approved
+      // 2. Approval EDIT TRANSACTION TUNGGAL — ONLY for transaction approved
       if (txObj && (txObj.id || txObj.groupId)) {
         const hasApprovedSingleTx = (editRequests || []).some(r => {
           if (r.userId !== estateUser?.id || r.status !== 'LULUS') return false;
@@ -13842,7 +13842,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                   
                   if (tToDel.type === 'TAMBAH' || tToDel.type === 'OPENING_STOCK' || tToDel.type === 'REPACK_MASUK' || (tToDel.type === 'PENYELARASAN' && isAdjPlus(tToDel))) {
                       item.balance -= qty; item.totalValue -= val;
-                  } else if (tToDel.type === 'KELUAR' || tToDel.type === 'TRANSFER' || tToDel.type === 'REPACK_KELUAR' || tToDel.type === 'REPACK_ISSUE' || (tToDel.type === 'PENYELARASAN' && !isAdjPlus(tToDel))) {
+                  } else if (tToDel.type === 'KELUAR' || tToDel.type === 'PINDAHAN' || tToDel.type === 'REPACK_KELUAR' || tToDel.type === 'REPACK_ISSUE' || (tToDel.type === 'PENYELARASAN' && !isAdjPlus(tToDel))) {
                       item.balance += qty; item.totalValue += val;
                   }
                   
@@ -14453,9 +14453,9 @@ const sortTransactionsChronologically = (txList) => (txList || [])
       if (repackLockErr) return customAlert(repackLockErr);
       
       const target = (inventory || []).find(i => i.id === repackExecForm.targetItemId);
-      if (!target || !target.repackConfig) return customAlert("Please select Item sasaran repack.");
+      if (!target || !target.repackConfig) return customAlert("Please select Item target repack.");
       const source = (inventory || []).find(i => i.id === target.repackConfig.sourceId);
-      if (!source) return customAlert("Item sumber not found.");
+      if (!source) return customAlert("Item source not found.");
 
       if (editingTxId) {
           const oldTx = transactions.find(t => t.id === editingTxId);
@@ -14545,7 +14545,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
       const draftedDeductions = (draftTransactions || []).reduce((sum, d) => {
           if (d.type === 'REPACK' && d.sourceItemId === source.id) return sum + (parseFloat(d.sourceQty) || 0);
-          if (d.itemId === source.id && (d.type === 'KELUAR' || d.type === 'TRANSFER' || d.type === 'REPACK_KELUAR' || d.type === 'REPACK_ISSUE' || (d.type === 'PENYELARASAN' && d.adjustType === 'MINUS'))) {
+          if (d.itemId === source.id && (d.type === 'KELUAR' || d.type === 'PINDAHAN' || d.type === 'REPACK_KELUAR' || d.type === 'REPACK_ISSUE' || (d.type === 'PENYELARASAN' && d.adjustType === 'MINUS'))) {
               return sum + (parseFloat(d.qty) || 0);
           }
           return sum;
@@ -14561,7 +14561,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
       const effectiveBalance = source.balance + draftedAdditions - draftedDeductions;
 
-      if (parseFloat(repackExecForm.sourceQty) > effectiveBalance) return customAlert(`FAILED: Balance item sumber not mencukupi.\nBaki efektif ${source.name}: ${effectiveBalance}${source.uom}.`);
+      if (parseFloat(repackExecForm.sourceQty) > effectiveBalance) return customAlert(`FAILED: Balance item source not mencukupi.\nBaki efektif ${source.name}: ${effectiveBalance}${source.uom}.`);
 
       const batchNo = getNextBatchNo(target.id);
       const draftObj = {
@@ -14608,7 +14608,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             d.issueNote && d.issueNote.trim().toUpperCase() === enteredSin
         );
         if (isSinExistInDb || isSinExistInDraft) {
-            return customAlert(`Error: No.. SIN "${enteredSin}" has been pun used. Please make sure each No.. SIN is unik.`);
+            return customAlert(`Error: No. SIN "${enteredSin}" has been pun used. Please make sure each No. SIN is unik.`);
         }
       }
 
@@ -14657,7 +14657,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
           return;
       }
 
-      const draftedDeductions = (draftTransactions || []).filter(d => d.itemId === target.id && (d.type === 'KELUAR' || d.type === 'REPACK_ISSUE' || d.type === 'TRANSFER')).reduce((sum, d) => sum + (parseFloat(d.qty) || 0), 0);
+      const draftedDeductions = (draftTransactions || []).filter(d => d.itemId === target.id && (d.type === 'KELUAR' || d.type === 'REPACK_ISSUE' || d.type === 'PINDAHAN')).reduce((sum, d) => sum + (parseFloat(d.qty) || 0), 0);
       const draftedAdditions = (draftTransactions || []).reduce((sum, d) => {
           if (d.type === 'REPACK' && d.targetItemId === target.id) return sum + (parseFloat(d.targetQty) || 0);
           if (d.itemId === target.id && (d.type === 'TAMBAH' || d.type === 'OPENING_STOCK' || d.type === 'REPACK_MASUK')) return sum + (parseFloat(d.qty) || 0);
@@ -14717,7 +14717,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               let prefixTag = txForm.type === 'OPENING_STOCK' ? '[OPENING STOCK] ' : '';
               inventoryValueChange = txForm.costList ? txForm.costList.reduce((sum, c) => sum + (parseFloat(c.amount)||0), 0) : 0;
               txNotes = `${prefixTag}${doStr}${invStr}${accStr}${kosTag}${baseNotes}`.trim();
-          } else if (txForm.type === 'TRANSFER') {
+          } else if (txForm.type === 'PINDAHAN') {
               let keStr = txForm.transferTo ? `[Ke: ${txForm.transferTo}] ` : '';
               let sinStr = txForm.issueNote ? `[Issue Note: ${txForm.issueNote}] ` : '';
               let priceStr = txForm.unitPrice ? `[Price/Unit:RM${txForm.unitPrice}] ` : '';
@@ -14780,7 +14780,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             d.issueNote && d.issueNote.trim().toUpperCase() === enteredSin
         );
         if (isSinExistInDb || isSinExistInDraft) {
-            return customAlert(`Error: No.. SIN "${enteredSin}" has been pun used. Please make sure each No.. SIN is unik.`);
+            return customAlert(`Error: No. SIN "${enteredSin}" has been pun used. Please make sure each No. SIN is unik.`);
         }
       }
 
@@ -14794,7 +14794,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
           }
       }
 
-      if (txForm.type === 'TRANSFER') {
+      if (txForm.type === 'PINDAHAN') {
           const uPrice = parseFloat(txForm.unitPrice) || 0;
           const q = parseFloat(txForm.qty) || 0;
           const tot = parseFloat(txForm.totalAmount) || (uPrice * q);
@@ -14813,14 +14813,14 @@ const sortTransactionsChronologically = (txList) => (txList || [])
       }
 
       if (txForm.type === 'TAMBAH') {
-        if (!txForm.doNo || txForm.doNo.trim() === '') return customAlert("Please fill in Delivery Order No.. (DO No..).");
-        if (!txForm.invoiceNo || txForm.invoiceNo.trim() === '') return customAlert("Please fill in Invoice No.. (Inv No..).");
+        if (!txForm.doNo || txForm.doNo.trim() === '') return customAlert("Please fill in Delivery Order No. (DO No.).");
+        if (!txForm.invoiceNo || txForm.invoiceNo.trim() === '') return customAlert("Please fill in Invoice No. (Inv No.).");
       }
 
       let actualQty = parseFloat(txForm.qty) || 0;
       
-      if (targetItem && (txForm.type === 'KELUAR' || txForm.type === 'TRANSFER' || (txForm.type === 'PENYELARASAN' && txForm.adjustType === 'MINUS'))) {
-          const draftedDeductions = (draftTransactions || []).filter(d => d.itemId === targetItem.id && (d.type === 'KELUAR' || d.type === 'TRANSFER' || (d.type === 'PENYELARASAN' && d.adjustType === 'MINUS') || d.type === 'REPACK_KELUAR' || d.type === 'REPACK_ISSUE')).reduce((sum, d) => sum + (parseFloat(d.qty) || 0), 0);
+      if (targetItem && (txForm.type === 'KELUAR' || txForm.type === 'PINDAHAN' || (txForm.type === 'PENYELARASAN' && txForm.adjustType === 'MINUS'))) {
+          const draftedDeductions = (draftTransactions || []).filter(d => d.itemId === targetItem.id && (d.type === 'KELUAR' || d.type === 'PINDAHAN' || (d.type === 'PENYELARASAN' && d.adjustType === 'MINUS') || d.type === 'REPACK_KELUAR' || d.type === 'REPACK_ISSUE')).reduce((sum, d) => sum + (parseFloat(d.qty) || 0), 0);
           const draftedAdditions = (draftTransactions || []).filter(d => d.itemId === targetItem.id && (d.type === 'TAMBAH' || d.type === 'OPENING_STOCK' || (d.type === 'PENYELARASAN' && d.adjustType === 'PLUS') || d.type === 'REPACK_MASUK')).reduce((sum, d) => sum + (parseFloat(d.qty) || 0), 0);
           const effectiveBalance = targetItem.balance + draftedAdditions - draftedDeductions;
 
@@ -14877,7 +14877,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     };
 
     const handleEditDraftRepackIssue = (draf) => {
-        if (draf.type !== 'REPACK_ISSUE') return customAlert("This bukan draf Keluaran Repack.");
+        if (draf.type !== 'REPACK_ISSUE') return customAlert("This bukan draf Output Repack.");
         setRepackIssueForm({ ...draf });
         setDraftTransactions(draftTransactions.filter(x => x.draftId !== draf.draftId));
     };
@@ -15032,8 +15032,8 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               let prefixTag = draft.type === 'OPENING_STOCK' ? '[OPENING STOCK] ' : '';
               let kosTag = costDetails ? `[Cost: ${costDetails}] ` : '';
               txNotes = `${prefixTag}${doInfo}${invInfo}${accInfo}${kosTag}${draft.notes}`;
-          } else if (draft.type === 'KELUAR' || draft.type === 'TRANSFER' || draft.type === 'REPACK_ISSUE') {
-              if (draft.type === 'TRANSFER') {
+          } else if (draft.type === 'KELUAR' || draft.type === 'PINDAHAN' || draft.type === 'REPACK_ISSUE') {
+              if (draft.type === 'PINDAHAN') {
                 const uPrice = parseFloat(draft.unitPrice) || 0;
                 inventoryValueChange = parseFloat(draft.appliedTotalCost || draft.totalAmount || (uPrice * actualQty) || 0);
               } else {
@@ -15046,7 +15046,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               isAddition = false;
               
               let rebuiltNotes = draft.notes || '';
-              if (draft.type === 'TRANSFER') {
+              if (draft.type === 'PINDAHAN') {
                   if (draft.transferTo) rebuiltNotes = `[Ke: ${draft.transferTo}] ` + rebuiltNotes;
                   if (draft.unitPrice) rebuiltNotes = `[Price/Unit:RM${draft.unitPrice}] ` + rebuiltNotes;
               } else {
@@ -15085,14 +15085,14 @@ const sortTransactionsChronologically = (txList) => (txList || [])
           }
       });
 
-      setGlobalLoading({ active: true, title: 'Saving Data...', message: 'Memuat record...' });
+      setGlobalLoading({ active: true, title: 'Saving Data...', message: 'Load record...' });
       
       let newlyCreatedTxs = newTxList.slice(transactions.length);
       const newIds = new Set(newlyCreatedTxs.map(t => t.id));
       const recalculated = recalculateInventoryChronologically(currentInventory, newTxList);
       const finalNewTxs = recalculated.transactions.filter(t => newIds.has(t.id));
 
-      setGlobalLoading({ active: true, title: 'Saving Data...', message: 'Memuat record...' });
+      setGlobalLoading({ active: true, title: 'Saving Data...', message: 'Load record...' });
       
       gsCall('saveUserInventory', estateUser?.id, currentRegion?.prefix, recalculated.inventory, finalNewTxs, true)
         .then(res => {
@@ -15186,7 +15186,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
         const qty = parseFloat(tx.qty || 0);
         if (tx.type === 'REPACK_MASUK' || tx.type === 'TAMBAH' || tx.type === 'OPENING_STOCK' || (tx.type === 'PENYELARASAN' && isAdjPlus(tx))) {
           preMonthBal += qty;
-        } else if (tx.type === 'KELUAR' || tx.type === 'TRANSFER' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE' || (tx.type === 'PENYELARASAN' && !isAdjPlus(tx))) {
+        } else if (tx.type === 'KELUAR' || tx.type === 'PINDAHAN' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE' || (tx.type === 'PENYELARASAN' && !isAdjPlus(tx))) {
           preMonthBal -= qty;
         }
       }
@@ -15275,7 +15275,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
         
         row.laborCost = tx.extraCost !== undefined && tx.extraCost !== null && tx.extraCost !== '' ? parseFloat(tx.extraCost) : '';
 
-      } else if (tx.type === 'KELUAR' || tx.type === 'TRANSFER' || tx.type === 'REPACK_ISSUE') {
+      } else if (tx.type === 'KELUAR' || tx.type === 'PINDAHAN' || tx.type === 'REPACK_ISSUE') {
         const outQty = parseFloat(tx.qty || 0);
         runningRepackBal -= outQty;
         
@@ -15313,7 +15313,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             if (txTypeFilter === 'IN' && !(tx.type === 'TAMBAH' || tx.type === 'REPACK_MASUK')) return false;
             if (txTypeFilter === 'OUT' && !(tx.type === 'KELUAR' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE')) return false;
             if (txTypeFilter === 'ADJUST' && tx.type !== 'PENYELARASAN') return false;
-            if (txTypeFilter === 'TRANSFER' && tx.type !== 'TRANSFER') return false;
+            if (txTypeFilter === 'TRANSFER' && tx.type !== 'PINDAHAN') return false;
             if (txTypeFilter === 'OPENING' && tx.type !== 'OPENING_STOCK') return false;
         }
         if (txMonthFilter && !String(tx.date || '').startsWith(txMonthFilter)) return false;
@@ -15359,7 +15359,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     };
 
     const terperinciRows = useMemo(() => {
-      if (!isReportActive || reportView !== 'DETAILED') return [];
+      if (!isReportActive || reportView !== 'TERPERINCI') return [];
 
       return filteredInventory.map(item => {
         let itemTxs = (transactions || []).filter(t => t.itemId === item.id);
@@ -15369,7 +15369,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             if (t.date < reportMonth + '-01' || (t.type === 'OPENING_STOCK' && t.date.startsWith(reportMonth))) {
                 if (t.type === 'TAMBAH' || t.type === 'OPENING_STOCK' || t.type === 'REPACK_MASUK' || (t.type === 'PENYELARASAN' && isAdjPlus(t))) {
                     openQty += parseFloat(t.qty); openCost += parseFloat(t.appliedTotalCost || 0);
-                } else if (t.type === 'KELUAR' || t.type === 'TRANSFER' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE' || (t.type === 'PENYELARASAN' && !isAdjPlus(t))) {
+                } else if (t.type === 'KELUAR' || t.type === 'PINDAHAN' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE' || (t.type === 'PENYELARASAN' && !isAdjPlus(t))) {
                     openQty -= parseFloat(t.qty); openCost -= parseFloat(t.appliedTotalCost || 0);
                 }
             }
@@ -15382,8 +15382,8 @@ const sortTransactionsChronologically = (txList) => (txList || [])
         const outCost = monthTxs.filter(t => t.type === 'KELUAR' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE').reduce((s,t) => s + parseFloat(t.appliedTotalCost||0), 0);
         const adjQty = monthTxs.filter(t => t.type === 'PENYELARASAN').reduce((sum, t) => sum + (isAdjPlus(t) ? parseFloat(t.qty) : -parseFloat(t.qty)), 0);
         const adjCost = monthTxs.filter(t => t.type === 'PENYELARASAN').reduce((sum, t) => sum + (isAdjPlus(t) ? parseFloat(t.appliedTotalCost||0) : -parseFloat(t.appliedTotalCost||0)), 0);
-        const transQty = monthTxs.filter(t => t.type === 'TRANSFER').reduce((sum, t) => sum + parseFloat(t.qty), 0);
-        const transCost = monthTxs.filter(t => t.type === 'TRANSFER').reduce((sum, t) => sum + parseFloat(t.appliedTotalCost||0), 0);
+        const transQty = monthTxs.filter(t => t.type === 'PINDAHAN').reduce((sum, t) => sum + parseFloat(t.qty), 0);
+        const transCost = monthTxs.filter(t => t.type === 'PINDAHAN').reduce((sum, t) => sum + parseFloat(t.appliedTotalCost||0), 0);
  
  const currentBal = openQty + inQty - outQty + adjQty - transQty;
  const currentVal = openCost + inCost - outCost + adjCost - transCost;
@@ -15515,7 +15515,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             </td>
             <td className="p-4 border-x border-slate-100 align-top">
               <ul className="space-y-2">
-                {monthTxs.filter(t => t.type === 'TRANSFER').map(t => {
+                {monthTxs.filter(t => t.type === 'PINDAHAN').map(t => {
                   const { sin, block, cleanNotes } = parseTxForReport(t);
                   return (
                     <li key={t.id} className="text-[10px] leading-tight pb-2 border-b border-slate-50 last:border-0">
@@ -15543,7 +15543,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                     </li>
                   );
                 })}
-                {monthTxs.filter(t => t.type === 'TRANSFER').length === 0 && <div className="text-center text-slate-300 font-bold">-</div>}
+                {monthTxs.filter(t => t.type === 'PINDAHAN').length === 0 && <div className="text-center text-slate-300 font-bold">-</div>}
               </ul>
             </td>
             <td className="p-4 border-x border-slate-100 align-top bg-slate-50/50">
@@ -15849,7 +15849,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                 </div>
 
                 <div className="p-4 border-t border-emerald-700/60 bg-emerald-900/40 space-y-2.5 shrink-0">
-                  {/* Butang tindakan (dipindahkan from header old) */}
+                  {/* Button tindakan (dipindahkan from header old) */}
                   <div className="flex items-center gap-2.5">
                     <button type="button" onClick={handleRefreshData} title="Sync Database" className="p-2 bg-white/10 border border-emerald-600 hover:bg-white/20 text-emerald-100 rounded-full cursor-pointer shadow-xs transition-all">
                       <RefreshCw className="w-4 h-4" />
@@ -16317,7 +16317,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                             .filter(i => !(txForm.type === 'KELUAR' && i.repackConfig))
  .length === 0 && (
                             <div className="col-span-full flex items-center justify-center min-h-[250px] p-6 text-center text-slate-400 text-xs italic border border-dashed border-slate-300 rounded-xl">
-                              No. items found for this selection. (Repack items are hidden in Outbound).
+                              No items found for this selection. (Repack items are hidden in Outbound).
                             </div>
                           )}
                         </div>
@@ -16357,11 +16357,11 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                   {txForm.type === 'TAMBAH' && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
                       <div>
-                        <label className="block text-xs font-semibold text-slate-600 mb-1">Delivery Order No.. (DO No..)</label>
+                        <label className="block text-xs font-semibold text-slate-600 mb-1">Delivery Order No. (DO No.)</label>
                         <input type="text" required placeholder="E.g.: DO-88921" className="w-full border border-slate-200 rounded-2xl p-3 text-xs outline-none focus:border-emerald-700 bg-slate-50/50" value={txForm.doNo || ''} onChange={e => setTxForm({...txForm, doNo: e.target.value})} />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-slate-600 mb-1">Invoice No.. (Inv No..)</label>
+                        <label className="block text-xs font-semibold text-slate-600 mb-1">Invoice No. (Inv No.)</label>
                         <input type="text" required placeholder="E.g.: INV-100234" className="w-full border border-slate-200 rounded-2xl p-3 text-xs outline-none focus:border-emerald-700 bg-slate-50/50" value={txForm.invoiceNo || ''} onChange={e => setTxForm({...txForm, invoiceNo: e.target.value})} />
                       </div>
                     </div>
@@ -16625,11 +16625,11 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                     </div>
                   )}
 
-                  {txForm.type === 'TRANSFER' && (
+                  {txForm.type === 'PINDAHAN' && (
                     <div className="bg-indigo-50/40 p-4 rounded-2xl border border-indigo-100 space-y-3">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-xs font-bold text-indigo-900 mb-1">Document No.. (Transfer Note)</label>
+                          <label className="block text-xs font-bold text-indigo-900 mb-1">Document No. (Transfer Note)</label>
                           <input type="text" required placeholder="E.g.: TRF-2026-001" className="w-full border border-indigo-200 rounded-xl p-2.5 text-xs bg-white outline-none focus:border-indigo-600 font-bold" value={txForm.issueNote || ''} onChange={e => setTxForm({ ...txForm, issueNote: e.target.value })} />
                         </div>
                         <div>
@@ -16709,7 +16709,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                   {(draftTransactions || []).length === 0 ? (
                       <div className="h-full flex flex-col items-center justify-center text-center text-slate-400 p-4">
                         <FileText className="w-8 h-8 mb-2 opacity-50"/>
-                        <span className="text-[11px]">No. Draft, Please fill the form and save draft before save.</span>
+                        <span className="text-[11px]">No Draft, Please fill the form and save draft before save.</span>
                       </div>
                   ) : (
                       (draftTransactions || []).map((draf) => (
@@ -16720,10 +16720,10 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                         >
                           <div className="flex justify-between items-start mb-1">
                               <span className={`px-2 py-1 rounded-md text-[9px] font-semibold tracking-wide ${
-                                  draf.type === 'TAMBAH' || draf.type.includes('IN') ? 'bg-emerald-50 text-emerald-700' :
+                                  draf.type === 'TAMBAH' || draf.type.includes('MASUK') ? 'bg-emerald-50 text-emerald-700' :
                                   draf.type === 'OPENING_STOCK' || draf.type === 'OPENING' ? 'bg-slate-100 text-slate-600' :
                                   draf.type === 'PENYELARASAN' ? 'bg-amber-50 text-amber-700' :
-                                  draf.type === 'TRANSFER' ? 'bg-indigo-50 text-indigo-700' : 'bg-rose-50 text-rose-700'
+                                  draf.type === 'PINDAHAN' ? 'bg-indigo-50 text-indigo-700' : 'bg-rose-50 text-rose-700'
                               }`}>
                                   {draf.type === 'OPENING_STOCK' ? 'OPENING' : draf.type}
                               </span>
@@ -16855,7 +16855,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                   {repackItems.length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center text-center text-slate-400 p-4">
                       <Package className="w-8 h-8 mb-2 opacity-50"/>
-                      <span className="text-[11px]">No. repack setup found.</span>
+                      <span className="text-[11px]">No repack setup found.</span>
                     </div>
                   ) : (
                     repackItems.map(item => {
@@ -16954,7 +16954,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                     <div>
                         <label className="block text-[11px] font-bold text-slate-700 mb-1">Block Repack (Option)</label>
                         <select className="w-full border border-slate-200 rounded-lg p-2.5 text-xs bg-white outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 font-medium text-slate-700 cursor-pointer" value={repackExecForm.destCode || ''} onChange={e => setRepackExecForm({ ...repackExecForm, destCode: e.target.value })}>
-                            <option value="">-- No. Fixed Block / General --</option>
+                            <option value="">-- No Fixed Block / General --</option>
                             {blocks.map(b => <option key={b.id} value={b.name}>{b.name}</option>)}
                         </select>
                     </div>
@@ -16999,7 +16999,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                   {(draftTransactions || []).length === 0 ? (
                       <div className="h-full flex flex-col items-center justify-center text-center text-slate-400 p-4">
                         <FileText className="w-8 h-8 mb-2 opacity-30"/>
-                        <span className="text-xs font-medium">No. drafts available.</span>
+                        <span className="text-xs font-medium">No drafts available.</span>
                       </div>
                   ) : (
                       (draftTransactions || []).map((draf) => (
@@ -17054,7 +17054,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-rose-50/40 p-4 rounded-2xl border border-rose-100">
                     <div>
-                      <label className="block text-xs font-bold text-rose-900 mb-1">SIN No.. (Issue Note)</label>
+                      <label className="block text-xs font-bold text-rose-900 mb-1">SIN No. (Issue Note)</label>
                       <input type="text" required placeholder="E.g.: SIN-001" className="w-full border border-rose-200 rounded-xl p-2.5 text-xs bg-white outline-none focus:border-rose-600 font-bold" value={repackIssueForm.issueNote} onChange={e => setRepackIssueForm({...repackIssueForm, issueNote: e.target.value})} />
                     </div>
                     <div>
@@ -17096,7 +17096,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                   {(draftTransactions || []).length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center text-center text-slate-400 p-4">
                       <FileText className="w-8 h-8 mb-2 opacity-30"/>
-                      <span className="text-xs font-medium">No. drafts available.</span>
+                      <span className="text-xs font-medium">No drafts available.</span>
                     </div>
                   ) : (
                     (draftTransactions || []).map((draf) => (
@@ -17153,7 +17153,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 <script type="text/babel">
   // =========================================================================
   // PORTAL BERSEPADU TUNGGAL (ui_developer.html)
-  // Managing all view: Developer, Admin, Estate User & Account Kustom
+  // Managing all view: Developer, Admin, Estate User & Account Custom
   // =========================================================================
   function DeveloperConsole({
     currentUser, users, setUsers, availableRegions, systemBranding, publicBranding,
@@ -17766,7 +17766,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
     const handleAssignLogNotifSheet = () => {
       const url = String(systemBranding?.logNotifSheetUrl || '').trim();
-      if (!url) return customAlert('Please enter Google Sheet URL for Log & Notification dahulu.');
+      if (!url) return customAlert('Please enter Google Sheet URL for Log & Notification first.');
       setGlobalLoading({ active: true, title: 'Synchronising Sheet Log & Notification...', message: 'Mencipta 1 tab bagi each account...' });
       gsCall('assignLogNotifSheetUrl', currentUser.id, url)
         .then((res) => {
@@ -17848,7 +17848,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
     const handleLogoFileUpload = (e) => {
       const file = e.target.files[0]; if (!file) return;
-      setGlobalLoading({ active: true, title: 'Memuat Up Logo...', message: 'Please wait...' });
+      setGlobalLoading({ active: true, title: 'Load Up Logo...', message: 'Please wait...' });
       const reader = new FileReader();
       reader.onload = (evt) => {
         const base64 = evt.target.result.split(',')[1];
@@ -18068,7 +18068,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             </div>
 
             <div className="p-4 border-t border-emerald-700/60 bg-emerald-900/40 shrink-0 space-y-3">
-              {/* Butang tindakan (dipindahkan from header old) */}
+              {/* Button tindakan (dipindahkan from header old) */}
               <div className="flex items-center gap-2.5">
                 <button type="button" onClick={handleSyncDatabase} disabled={isSyncing} title="Sync Database" className="p-2 bg-white/10 border border-emerald-600 hover:bg-white/20 text-emerald-100 rounded-full cursor-pointer shadow-xs disabled:opacity-50">
                   <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
@@ -18365,7 +18365,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                       <div className="px-5 py-2.5 bg-amber-50 border-b border-amber-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
                         <div className="text-xs font-bold text-amber-900 flex items-center gap-2">
                           <Unlock className="w-4 h-4 text-amber-600 shrink-0" />
-                          <span>Terdapat <strong>{pendingRequestsList.length}</strong> request open lock (Unlock Request) currently menunggu kelulusan.</span>
+                          <span>Terdapat <strong>{pendingRequestsList.length}</strong> request open lock (Unlock Request) currently menunggu approval.</span>
                         </div>
                         <button
                           type="button"
@@ -18497,7 +18497,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                         <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
                           <Unlock className="w-4 h-4 text-amber-600" /> Permohonan Buka Kunci Menunggu Tindakan ({pendingRequestsList.length})
                         </h3>
-                        <p className="text-xs text-slate-500 mt-0.5">Kelulusan will cancel submission status affected month so that estate can updating data.</p>
+                        <p className="text-xs text-slate-500 mt-0.5">Approval will cancel submission status affected month so that estate can updating data.</p>
                       </div>
                     </div>
 
@@ -18888,7 +18888,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                       )}
                     </div>
 
-                    {/* RIGHT: BUTANG EXPORT & + ADD USER */}
+                    {/* RIGHT: BUTTON EXPORT & + ADD USER */}
                     <div className="flex items-center gap-2.5 shrink-0">
                       <button
                         type="button"
@@ -19310,7 +19310,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                           value={systemBranding?.txLockDays ?? 7}
                           onChange={e => setSystemBranding({ ...systemBranding, txLockDays: Math.max(0, parseInt(e.target.value, 10) || 0) })}
                         />
-                        <p className="text-[10px] text-slate-500 mt-1">Default: <strong>7 day</strong>. Transaction melebihi limit this perlukan kelulusan Admin (0 = disable).</p>
+                        <p className="text-[10px] text-slate-500 mt-1">Default: <strong>7 day</strong>. Transaction melebihi limit this perlukan approval Admin (0 = disable).</p>
                       </div>
                     </div>
 
@@ -19769,14 +19769,14 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     const [dailyStatusFilter, setDailyStatusFilter] = useState('ALL'); // 'ALL' | 'UNRECORDED' | 'RECORDED'
     const [batchNotice, setBatchNotice] = useState('');
 
-    // LIST GANG TERSIMPAN (FOR GANG NEW NO. AHLI)
+    // LIST GANG TERSIMPAN (FOR GANG NEW NO AHLI)
     const [customGangs, setCustomGangs] = useState([]);
 
     // STATE KEY-IN BULK (BY GANG)
     const [batchSelectedIds, setBatchSelectedIds] = useState([]);
     const [batchReplaceExisting, setBatchReplaceExisting] = useState(false);
     const [batchForm, setBatchForm] = useState({
-      attendance: 'PRESENT',
+      attendance: 'HADIR',
       workTypeId: '',
       block: '',
       qty: '1',
@@ -19810,7 +19810,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     // MODAL KEY-IN DAILY INDIVIDU
     const [dayModal, setDayModal] = useState({ isOpen: false, worker: null, day: 1, dateStr: '' });
     const [entryForm, setEntryForm] = useState({
-      id: null, attendance: 'PRESENT', workTypeId: '', block: '', qty: '1', rate: '', otAmount: '0', notes: ''
+      id: null, attendance: 'HADIR', workTypeId: '', block: '', qty: '1', rate: '', otAmount: '0', notes: ''
     });
 
     // MODAL SETUP WORKER & WORK TYPE
@@ -19942,7 +19942,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     };
 
     const ATTENDANCE_OPTIONS = [
-      { id: 'PRESENT',  short: 'PRESENT', label: 'Present Full', activeCls: 'bg-emerald-700 text-white border-emerald-700' },
+      { id: 'HADIR',  short: 'Present', label: 'Full Attendance', activeCls: 'bg-emerald-700 text-white border-emerald-700' },
       { id: 'HALF',   short: 'HALF',  label: 'Separuh Day', activeCls: 'bg-teal-700 text-white border-teal-700' },
       { id: 'REST',   short: 'REST',  label: 'Leave Rehat',  activeCls: 'bg-slate-700 text-white border-slate-700' },
       { id: 'MC',     short: 'MC',    label: 'Leave Sakit',  activeCls: 'bg-amber-600 text-white border-amber-600' },
@@ -20160,7 +20160,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             setPayslipWorkerId((res.workers && res.workers[0]) ? res.workers[0].id : '');
           } else {
             setWorkers([]); setWorkTypes([]); setDailyLogs([]); setPayslipAdj([]);
-            customAlert('Failed membaca Google Sheet Checkroll: ' + (res?.message || 'Server error.'));
+            customAlert('Failed reading Google Sheet Checkroll: ' + (res?.message || 'Server error.'));
           }
           setIsCrDataLoading(false);
         })
@@ -20230,7 +20230,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
         const ot = parseFloat(l.otAmount) || 0;
         totalCost += amt + ot;
 
-        if (l.attendance === 'PRESENT' || l.attendance === 'HALF') {
+        if (l.attendance === 'HADIR' || l.attendance === 'HALF') {
           presentSet.add(l.workerId);
           const wt = getWorkType(l.workTypeId);
           const blk = String(l.block || '').trim().toUpperCase() || '-';
@@ -20431,7 +20431,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
       setBatchForm(prev => ({
         ...prev,
         attendance: att,
-        qty: att === 'HALF' ? '0.5' : (att === 'PRESENT' && (prev.qty === '0.5' || prev.qty === '0' || !prev.qty) ? '1' : prev.qty)
+        qty: att === 'HALF' ? '0.5' : (att === 'HADIR' && (prev.qty === '0.5' || prev.qty === '0' || !prev.qty) ? '1' : prev.qty)
       }));
     };
 
@@ -20442,7 +20442,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     const handleBatchSave = (e) => {
       e.preventDefault();
       if (batchSelectedIds.length === 0) return customAlert('Please tick at least one worker first.');
-      const isWorking = batchForm.attendance === 'PRESENT' || batchForm.attendance === 'HALF';
+      const isWorking = batchForm.attendance === 'HADIR' || batchForm.attendance === 'HALF';
       if (isWorking && !batchForm.workTypeId) return customAlert('Please select Work Type first.');
 
       const targetDate = selectedDate;
@@ -20578,7 +20578,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
       } else {
         setEntryForm({
           id: null,
-          attendance: 'PRESENT',
+          attendance: 'HADIR',
           workTypeId: workTypes[0]?.id || '',
           block: '',
           qty: '1',
@@ -20607,7 +20607,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     const handleSaveDailyEntry = (e) => {
       e.preventDefault();
       if (!dayModal.worker) return;
-      const isWorking = entryForm.attendance === 'PRESENT' || entryForm.attendance === 'HALF';
+      const isWorking = entryForm.attendance === 'HADIR' || entryForm.attendance === 'HALF';
       if (isWorking && !entryForm.workTypeId) return customAlert('Please select Work Type first.');
 
       const qtyNum = isWorking ? (parseFloat(entryForm.qty) || (entryForm.attendance === 'HALF' ? 0.5 : 1)) : 0;
@@ -20639,7 +20639,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
       setHasUnsavedChanges(true);
       setEntryForm({
         id: null,
-        attendance: 'PRESENT',
+        attendance: 'HADIR',
         workTypeId: workTypes[0]?.id || '',
         block: '',
         qty: '1',
@@ -20686,7 +20686,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
       const byWorkMap = {};
 
       logs.forEach(l => {
-        if (l.attendance === 'PRESENT' || l.attendance === 'HALF') workDaysSet.add(l.date);
+        if (l.attendance === 'HADIR' || l.attendance === 'HALF') workDaysSet.add(l.date);
         const amt = parseFloat(l.amount) || 0;
         const ot = parseFloat(l.otAmount) || 0;
         totalBasic += amt;
@@ -21003,7 +21003,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
       let otTotal = 0;
 
       logs.forEach(l => {
-        if (l.attendance === 'PRESENT' || l.attendance === 'HALF') workDaysSet.add(l.date);
+        if (l.attendance === 'HADIR' || l.attendance === 'HALF') workDaysSet.add(l.date);
         const amt = parseFloat(l.amount) || 0;
         const ot = parseFloat(l.otAmount) || 0;
         basicTotal += amt;
@@ -21455,7 +21455,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                           <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center space-y-2">
                             <Users className="w-9 h-9 text-slate-300 mx-auto" />
                             <div className="text-xs font-bold text-slate-700">Not yet Ada Worker Registered</div>
-                            <div className="text-[11px] text-slate-500">Please open sub-tab <strong>Worker, Gang & Work</strong> for registering worker list and code work dahulu.</div>
+                            <div className="text-[11px] text-slate-500">Please open sub-tab <strong>Worker, Gang & Work</strong> for registering worker list and code work first.</div>
                           </div>
                         ) : viewMode === 'DAILY' ? (
  /* ========================================================= */
@@ -21609,7 +21609,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                                 <div className="flex flex-wrap items-center gap-2">
                                   <input
                                     type="text"
-                                    placeholder="Search name / no. worker..."
+                                    placeholder="Search name / no worker..."
                                     value={dailyWorkerSearch}
                                     onChange={e => setDailyWorkerSearch(e.target.value)}
                                     className="w-48 rounded-full px-3.5 py-1.5 text-xs border border-slate-200 bg-white outline-none focus:border-emerald-600"
@@ -21700,7 +21700,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                                       </label>
                                     </div>
 
-                                    {/* BUTANG PIL 1-CLICK KEHADIRAN */}
+                                    {/* BUTTON PIL 1-CLICK KEHADIRAN */}
                                     <div className="flex flex-wrap items-center gap-1.5">
                                       <span className="text-[10px] font-bold text-slate-500 uppercase mr-1">Kehadiran:</span>
                                       {ATTENDANCE_OPTIONS.map(opt => (
@@ -21719,7 +21719,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                                       ))}
                                     </div>
 
-                                    {(batchForm.attendance === 'PRESENT' || batchForm.attendance === 'HALF') && (
+                                    {(batchForm.attendance === 'HADIR' || batchForm.attendance === 'HALF') && (
                                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
                                         <div className="sm:col-span-2">
                                           <label className="block text-[10px] font-bold text-slate-600 mb-1">Work Type *</label>
@@ -21771,7 +21771,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                                     )}
 
                                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                                      {(batchForm.attendance === 'PRESENT' || batchForm.attendance === 'HALF') && (
+                                      {(batchForm.attendance === 'HADIR' || batchForm.attendance === 'HALF') && (
                                         <div>
                                           <label className="block text-[10px] font-bold text-slate-600 mb-1">OT Default (RM)</label>
                                           <input
@@ -21784,7 +21784,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                                           />
                                         </div>
                                       )}
-                                      <div className={(batchForm.attendance === 'PRESENT' || batchForm.attendance === 'HALF') ? 'sm:col-span-2' : 'sm:col-span-3'}>
+                                      <div className={(batchForm.attendance === 'HADIR' || batchForm.attendance === 'HALF') ? 'sm:col-span-2' : 'sm:col-span-3'}>
                                         <label className="block text-[10px] font-bold text-slate-600 mb-1">Notes Bulk</label>
                                         <input
                                           type="text"
@@ -21830,7 +21830,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                                               <th className="p-2.5 w-10 text-center">Select</th>
                                               <th className="p-2.5">Worker & Gang</th>
                                               <th className="p-2.5">Rekod Sedia Ada ({formatDateMY(selectedDate)})</th>
-                                              {(batchForm.attendance === 'PRESENT' || batchForm.attendance === 'HALF') && (
+                                              {(batchForm.attendance === 'HADIR' || batchForm.attendance === 'HALF') && (
                                                 <>
                                                   <th className="p-2.5 w-24 text-center">Block (Optional)</th>
                                                   <th className="p-2.5 w-24 text-right">Qty Individu</th>
@@ -21851,7 +21851,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                                               const isChecked = batchSelectedIds.includes(w.id);
                                               const existing = logsByWorkerOnSelectedDate[w.id] || [];
                                               const ov = batchOverrides[w.id] || {};
-                                              const isWorking = batchForm.attendance === 'PRESENT' || batchForm.attendance === 'HALF';
+                                              const isWorking = batchForm.attendance === 'HADIR' || batchForm.attendance === 'HALF';
                                               const effQty = parseFloat(ov.qty !== undefined && ov.qty !== '' ? ov.qty : batchForm.qty) || 0;
                                               const effRate = parseFloat(batchForm.rate !== '' ? batchForm.rate : w.baseRate) || 0;
                                               const effOt = parseFloat(ov.otAmount !== undefined && ov.otAmount !== '' ? ov.otAmount : batchForm.otAmount) || 0;
@@ -21883,11 +21883,11 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                                                           const clr = getWorkColor(l.workTypeId);
                                                           return (
                                                             <span key={l.id} className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                                                              (l.attendance === 'PRESENT' || l.attendance === 'HALF')
+                                                              (l.attendance === 'HADIR' || l.attendance === 'HALF')
                                                                 ? clr.badge
                                                                 : 'bg-amber-50 text-amber-800 border-amber-200'
                                                             }`}>
-                                                              {(l.attendance === 'PRESENT' || l.attendance === 'HALF')
+                                                              {(l.attendance === 'HADIR' || l.attendance === 'HALF')
                                                                 ? `${wt?.code || 'KRJ'}${l.block ? `(${l.block})` : ''}RM${formatRM((parseFloat(l.amount) || 0) + (parseFloat(l.otAmount) || 0))}`
                                                                 : l.attendance}
                                                               <button
@@ -22017,7 +22017,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                                                   {wLogs.map(l => {
                                                     const wt = getWorkType(l.workTypeId);
                                                     const clr = getWorkColor(l.workTypeId);
-                                                    const isWork = l.attendance === 'PRESENT' || l.attendance === 'HALF';
+                                                    const isWork = l.attendance === 'HADIR' || l.attendance === 'HALF';
                                                     const rowTot = (parseFloat(l.amount) || 0) + (parseFloat(l.otAmount) || 0);
                                                     return (
                                                       <div key={l.id} className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-xl border mr-1.5 text-[11px] ${
@@ -22118,7 +22118,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                               </div>
                               <input
                                 type="text"
-                                placeholder="Search name / no. worker / gang..."
+                                placeholder="Search name / no worker / gang..."
                                 value={gridWorkerSearch}
                                 onChange={e => setGridWorkerSearch(e.target.value)}
                                 className="w-56 rounded-full px-3.5 py-1.5 text-xs border border-slate-200 bg-white outline-none focus:border-emerald-600"
@@ -22207,7 +22207,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                                   <tbody className="divide-y divide-slate-100">
                                     {paginatedGridWorkers.map(w => {
                                       const workerMonthLogs = monthLogs.filter(l => l.workerId === w.id);
-                                      const workedDays = new Set(workerMonthLogs.filter(l => l.attendance === 'PRESENT' || l.attendance === 'HALF').map(l => l.date)).size;
+                                      const workedDays = new Set(workerMonthLogs.filter(l => l.attendance === 'HADIR' || l.attendance === 'HALF').map(l => l.date)).size;
                                       const workerTotalRM = workerMonthLogs.reduce((s, l) => s + (parseFloat(l.amount) || 0) + (parseFloat(l.otAmount) || 0), 0);
 
  return (
@@ -22228,7 +22228,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
                                             let cellBg = d.isSunday ? 'bg-rose-50/30 hover:bg-emerald-50' : 'hover:bg-emerald-50';
                                             if (cellLogs.length > 0) {
-                                              if (firstLog.attendance === 'PRESENT' || firstLog.attendance === 'HALF') cellBg = wtClr.bg;
+                                              if (firstLog.attendance === 'HADIR' || firstLog.attendance === 'HALF') cellBg = wtClr.bg;
                                               else if (firstLog.attendance === 'MC' || firstLog.attendance === 'AL') cellBg = 'bg-amber-50 hover:bg-amber-100';
                                               else cellBg = 'bg-rose-50 hover:bg-rose-100';
                                             }
@@ -22238,7 +22238,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                                               : `${w.name}(${formatDateMY(d.dateStr)})\n` + cellLogs.map(l => {
                                                   const wt = getWorkType(l.workTypeId);
                                                   const rm = (parseFloat(l.amount) || 0) + (parseFloat(l.otAmount) || 0);
-                                                  return (l.attendance === 'PRESENT' || l.attendance === 'HALF')
+                                                  return (l.attendance === 'HADIR' || l.attendance === 'HALF')
                                                     ? `• ${wt ? wt.name : 'Work'}${l.block ? ` [Blok ${l.block}]` : ''}: ${l.qty}${wt?.unit || ''}(RM ${formatRM(rm)})`
                                                     : `• Status: ${l.attendance}`;
                                                 }).join('\n');
@@ -22252,7 +22252,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                                               >
                                                 {cellLogs.length === 0 ? (
                                                   <span className="text-slate-200 text-xs font-bold select-none">+</span>
-                                                ) : (firstLog.attendance === 'PRESENT' || firstLog.attendance === 'HALF') ? (
+                                                ) : (firstLog.attendance === 'HADIR' || firstLog.attendance === 'HALF') ? (
                                                   <div className="leading-tight">
                                                     <div className={`text-[9px] font-black truncate max-w-[48px] mx-auto ${wtClr.text}`}>
                                                       {firstWt ? firstWt.code : 'KRJ'}{cellLogs.length > 1 ? `+${cellLogs.length - 1}` : ''}
@@ -22478,7 +22478,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                         {/* DIVISION LEFT: FILTER WORKER, AUTO-KIRA & PENYELARASAN */}
                         {/* ========================================================= */}
                         <div className="lg:col-span-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-4 lg:sticky lg:top-0 print:hidden">
-                          {/* Select Worker & Butang Print */}
+                          {/* Select Worker & Button Print */}
                           <div className="space-y-2.5">
                             <div>
                               <label className="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">
@@ -22538,7 +22538,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                                     </button>
                                   </div>
 
-                                  {/* STATUS AUTO-KIRA & BUTANG KIRA AGAIN */}
+                                  {/* STATUS AUTO-KIRA & BUTTON KIRA AGAIN */}
                                   <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/80">
                                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                                       payslipData.isManualStat
@@ -22703,17 +22703,17 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                                     />
                                   </div>
                                   <div>
-                                    <label className="block text-[10px] font-bold text-slate-600 mb-1">Bank Ac No.</label>
+                                    <label className="block text-[10px] font-bold text-slate-600 mb-1">Bank Ac No</label>
                                     <input
                                       type="text"
-                                      placeholder="No.. Account"
+                                      placeholder="No. Account"
                                       value={currentPayslipExt.bankAcc || ''}
                                       onChange={e => updatePayslipExtField('bankAcc', e.target.value)}
                                       className="w-full border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-mono bg-slate-50 outline-none focus:border-emerald-600"
                                     />
                                   </div>
                                   <div>
-                                    <label className="block text-[10px] font-bold text-slate-600 mb-1">EPF No..</label>
+                                    <label className="block text-[10px] font-bold text-slate-600 mb-1">EPF No.</label>
                                     <input
                                       type="text"
                                       value={currentPayslipExt.epfNo || ''}
@@ -22722,7 +22722,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                                     />
                                   </div>
                                   <div>
-                                    <label className="block text-[10px] font-bold text-slate-600 mb-1">SOCSO No..</label>
+                                    <label className="block text-[10px] font-bold text-slate-600 mb-1">SOCSO No.</label>
                                     <input
                                       type="text"
                                       value={currentPayslipExt.socsoNo || ''}
@@ -22731,7 +22731,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                                     />
                                   </div>
                                   <div className="col-span-2">
-                                    <label className="block text-[10px] font-bold text-slate-600 mb-1">Income Tax No..</label>
+                                    <label className="block text-[10px] font-bold text-slate-600 mb-1">Income Tax No.</label>
                                     <input
                                       type="text"
                                       value={currentPayslipExt.taxNo || ''}
@@ -22795,7 +22795,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                                     <span className="font-semibold uppercase">{payslipData.worker.name} ({payslipData.worker.workerNo})</span>
                                   </div>
                                   <div className="grid grid-cols-[120px_12px_1fr]">
-                                    <span className="text-slate-700">I/C Passport No.</span>
+                                    <span className="text-slate-700">I/C Passport No</span>
                                     <span>:</span>
                                     <span className="font-mono">{payslipData.worker.icNo || '-'}</span>
                                   </div>
@@ -22810,7 +22810,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                                     <span>{payslipData.ext.bankName || '-'}</span>
                                   </div>
                                   <div className="grid grid-cols-[120px_12px_1fr]">
-                                    <span className="text-slate-700">Bank Ac No.</span>
+                                    <span className="text-slate-700">Bank Ac No</span>
                                     <span>:</span>
                                     <span className="font-mono">{payslipData.ext.bankAcc || '-'}</span>
                                   </div>
@@ -22828,17 +22828,17 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                                     <span>{formatMonthLabel(selectedMonth)} ({payslipData.daysWorked} Hari)</span>
                                   </div>
                                   <div className="grid grid-cols-[115px_12px_1fr]">
-                                    <span className="text-slate-700">EPF No..</span>
+                                    <span className="text-slate-700">EPF No.</span>
                                     <span>:</span>
                                     <span className="font-mono">{payslipData.ext.epfNo || '-'}</span>
                                   </div>
                                   <div className="grid grid-cols-[115px_12px_1fr]">
-                                    <span className="text-slate-700">SOCSO No..</span>
+                                    <span className="text-slate-700">SOCSO No.</span>
                                     <span>:</span>
                                     <span className="font-mono">{payslipData.ext.socsoNo || '-'}</span>
                                   </div>
                                   <div className="grid grid-cols-[115px_12px_1fr]">
-                                    <span className="text-slate-700">Income Tax No..</span>
+                                    <span className="text-slate-700">Income Tax No.</span>
                                     <span>:</span>
                                     <span className="font-mono">{payslipData.ext.taxNo || '-'}</span>
                                   </div>
@@ -23339,7 +23339,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                               <table className="w-full text-left text-xs">
                                 <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 text-[10px] uppercase">
                                   <tr>
-                                    <th className="p-3">No. / Name</th>
+                                    <th className="p-3">No / Name</th>
                                     <th className="p-3">Gang</th>
                                     <th className="p-3 text-right">Rate Asas</th>
                                     <th className="p-3 text-center">Tindakan</th>
@@ -23472,7 +23472,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                   <table className="w-full text-left text-xs border-collapse">
                     <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px]">
                       <tr>
-                        <th className="p-3.5 w-10 text-center">No.</th>
+                        <th className="p-3.5 w-10 text-center">No</th>
                         <th className="p-3.5">User Account</th>
                         <th className="p-3.5">Estate / Area</th>
                         <th className="p-3.5">Link Checkroll Registered</th>
@@ -23481,7 +23481,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                     </thead>
                     <tbody className="divide-y divide-slate-100 bg-white">
                       {visibleUsersList.length === 0 ? (
-                        <tr><td colSpan="5" className="p-8 text-center text-slate-400 italic">No. user account found.</td></tr>
+                        <tr><td colSpan="5" className="p-8 text-center text-slate-400 italic">No user account found.</td></tr>
                       ) : (
                         visibleUsersList.map((u, idx) => {
                           const userCrs = (accounts || []).filter(acc => String(acc.userId) === String(u.id));
@@ -23692,7 +23692,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
                     <div className="overflow-y-auto custom-scrollbar border border-slate-200 rounded-2xl divide-y divide-slate-100 max-h-60">
                       {workers.length === 0 ? (
-                        <div className="p-6 text-center text-xs text-slate-400 italic">Not yet ada worker registered. Anda still can create a gang dahulu.</div>
+                        <div className="p-6 text-center text-xs text-slate-400 italic">Not yet ada worker registered. Anda still can create a gang first.</div>
                       ) : workers
                         .filter(w => {
                           const q = gangModal.search.trim().toLowerCase();
@@ -23880,7 +23880,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                     {entryForm.id ? 'Update Kini Record Activity' : '+ Add Activity Daily'}
                   </div>
 
-                  {/* BUTANG PIL 1-CLICK KEHADIRAN */}
+                  {/* BUTTON PIL 1-CLICK KEHADIRAN */}
                   <div>
                     <label className="block text-[10px] font-bold text-slate-600 mb-1.5">Status Kehadiran *</label>
                     <div className="flex flex-wrap gap-1.5">
@@ -23891,7 +23891,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                           onClick={() => setEntryForm(prev => ({
                             ...prev,
                             attendance: opt.id,
-                            qty: opt.id === 'HALF' ? '0.5' : (opt.id === 'PRESENT' && (prev.qty === '0.5' || prev.qty === '0' || !prev.qty) ? '1' : prev.qty)
+                            qty: opt.id === 'HALF' ? '0.5' : (opt.id === 'HADIR' && (prev.qty === '0.5' || prev.qty === '0' || !prev.qty) ? '1' : prev.qty)
                           }))}
                           className={`px-3 py-1.5 rounded-full text-[11px] font-extrabold border transition-all cursor-pointer ${
                             entryForm.attendance === opt.id
@@ -23905,7 +23905,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                     </div>
                   </div>
 
-                  {(entryForm.attendance === 'PRESENT' || entryForm.attendance === 'HALF') && (
+                  {(entryForm.attendance === 'HADIR' || entryForm.attendance === 'HALF') && (
                     <>
                       <div>
                         <label className="block text-[10px] font-bold text-slate-600 mb-1">Work Type *</label>
@@ -23946,14 +23946,14 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                   <div className="flex items-center justify-between pt-2 border-t border-slate-200">
                     <div className="text-xs font-extrabold text-emerald-900 font-mono">
                       Anggaran Upah: RM {formatRM(
-                        (entryForm.attendance === 'PRESENT' || entryForm.attendance === 'HALF')
+                        (entryForm.attendance === 'HADIR' || entryForm.attendance === 'HALF')
                           ? ((parseFloat(entryForm.qty) || 0) * (parseFloat(entryForm.rate) || 0)) + (parseFloat(entryForm.otAmount) || 0)
                           : 0
                       )}
                     </div>
                     <div className="flex gap-2">
                       {entryForm.id && (
-                        <button type="button" onClick={() => setEntryForm({ id: null, attendance: 'PRESENT', workTypeId: workTypes[0]?.id || '', block: '', qty: '1', rate: workTypes[0]?.defaultRate || '', otAmount: '0', notes: '' })} className="px-4 py-2 rounded-full text-xs font-bold bg-slate-200 cursor-pointer">Cancel Edit</button>
+                        <button type="button" onClick={() => setEntryForm({ id: null, attendance: 'HADIR', workTypeId: workTypes[0]?.id || '', block: '', qty: '1', rate: workTypes[0]?.defaultRate || '', otAmount: '0', notes: '' })} className="px-4 py-2 rounded-full text-xs font-bold bg-slate-200 cursor-pointer">Cancel Edit</button>
                       )}
                       <button type="submit" className="px-5 py-2 rounded-full text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer">
                         {entryForm.id ? 'Update Record' : '+ Save Activity'}
@@ -23991,7 +23991,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               }} className="space-y-3">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">No.. Worker *</label>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">No. Worker *</label>
                     <input type="text" required className="w-full rounded-xl p-2.5 text-xs border border-slate-200 font-mono" value={workerModal.data.workerNo || ''} onChange={e => setWorkerModal({ ...workerModal, data: { ...workerModal.data, workerNo: e.target.value } })} />
                   </div>
                   <div>
@@ -24034,7 +24034,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">No.. IC / Pasport</label>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">No. IC / Pasport</label>
                     <input type="text" className="w-full rounded-xl p-2.5 text-xs border border-slate-200 font-mono" value={workerModal.data.icNo || ''} onChange={e => setWorkerModal({ ...workerModal, data: { ...workerModal.data, icNo: e.target.value } })} />
                   </div>
                   <div>

@@ -98,7 +98,7 @@
     if (t.type === 'REPACK_MASUK') return 3;
     if (t.type === 'PENYELARASAN') return isAdjPlus(t) ? 4 : 5;
     if (t.type === 'KELUAR' || t.type === 'REPACK_ISSUE') return 6;
-    if (t.type === 'TRANSFER') return 7;
+    if (t.type === 'PINDAHAN') return 7;
     return 99;
 };
 
@@ -152,9 +152,9 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             } else if (tx.type === 'PENYELARASAN') {
                 isAdd = isAdjPlus(tx);
                 valChange = parseFloat(tx.appliedTotalCost || 0);
-            } else if (tx.type === 'KELUAR' || tx.type === 'TRANSFER' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE') {
+            } else if (tx.type === 'KELUAR' || tx.type === 'PINDAHAN' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE') {
                 isAdd = false;
-                if (tx.type === 'TRANSFER') {
+                if (tx.type === 'PINDAHAN') {
                     valChange = parseFloat(tx.appliedTotalCost || tx.baseCost || 0);
                 } else {
                     let currentAvg = item.balance > 0 ? (item.totalValue / item.balance) : 0;
@@ -266,7 +266,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
       setIsLoadingData(true);
       setGlobalLoading({ active: true, title: loadingText.title, message: loadingText.msg });
 
-      // 1) Bootstrap DAHULU so that list user/account estate latest diperoleh.
+      // 1) Bootstrap FIRST so that list user/account estate latest diperoleh.
       gsCall('bootstrap', actorUser?.id, actorUser?.role)
         .then((bootData) => {
           // 2) Resolve account estate SEGAR from bootData.users.
@@ -661,7 +661,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
       );
       if (hasApprovedMonthReq) return null;
 
-      // 2. Kelulusan EDIT TRANSACTION TUNGGAL — ONLY for transaction approved
+      // 2. Approval EDIT TRANSACTION TUNGGAL — ONLY for transaction approved
       if (txObj && (txObj.id || txObj.groupId)) {
         const hasApprovedSingleTx = (editRequests || []).some(r => {
           if (r.userId !== estateUser?.id || r.status !== 'LULUS') return false;
@@ -782,7 +782,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                   
                   if (tToDel.type === 'TAMBAH' || tToDel.type === 'OPENING_STOCK' || tToDel.type === 'REPACK_MASUK' || (tToDel.type === 'PENYELARASAN' && isAdjPlus(tToDel))) {
                       item.balance -= qty; item.totalValue -= val;
-                  } else if (tToDel.type === 'KELUAR' || tToDel.type === 'TRANSFER' || tToDel.type === 'REPACK_KELUAR' || tToDel.type === 'REPACK_ISSUE' || (tToDel.type === 'PENYELARASAN' && !isAdjPlus(tToDel))) {
+                  } else if (tToDel.type === 'KELUAR' || tToDel.type === 'PINDAHAN' || tToDel.type === 'REPACK_KELUAR' || tToDel.type === 'REPACK_ISSUE' || (tToDel.type === 'PENYELARASAN' && !isAdjPlus(tToDel))) {
                       item.balance += qty; item.totalValue += val;
                   }
                   
@@ -1393,9 +1393,9 @@ const sortTransactionsChronologically = (txList) => (txList || [])
       if (repackLockErr) return customAlert(repackLockErr);
       
       const target = (inventory || []).find(i => i.id === repackExecForm.targetItemId);
-      if (!target || !target.repackConfig) return customAlert("Please select Item sasaran repack.");
+      if (!target || !target.repackConfig) return customAlert("Please select Item target repack.");
       const source = (inventory || []).find(i => i.id === target.repackConfig.sourceId);
-      if (!source) return customAlert("Item sumber not found.");
+      if (!source) return customAlert("Item source not found.");
 
       if (editingTxId) {
           const oldTx = transactions.find(t => t.id === editingTxId);
@@ -1485,7 +1485,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
       const draftedDeductions = (draftTransactions || []).reduce((sum, d) => {
           if (d.type === 'REPACK' && d.sourceItemId === source.id) return sum + (parseFloat(d.sourceQty) || 0);
-          if (d.itemId === source.id && (d.type === 'KELUAR' || d.type === 'TRANSFER' || d.type === 'REPACK_KELUAR' || d.type === 'REPACK_ISSUE' || (d.type === 'PENYELARASAN' && d.adjustType === 'MINUS'))) {
+          if (d.itemId === source.id && (d.type === 'KELUAR' || d.type === 'PINDAHAN' || d.type === 'REPACK_KELUAR' || d.type === 'REPACK_ISSUE' || (d.type === 'PENYELARASAN' && d.adjustType === 'MINUS'))) {
               return sum + (parseFloat(d.qty) || 0);
           }
           return sum;
@@ -1501,7 +1501,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
       const effectiveBalance = source.balance + draftedAdditions - draftedDeductions;
 
-      if (parseFloat(repackExecForm.sourceQty) > effectiveBalance) return customAlert(`FAILED: Balance item sumber not mencukupi.\nBaki efektif ${source.name}: ${effectiveBalance}${source.uom}.`);
+      if (parseFloat(repackExecForm.sourceQty) > effectiveBalance) return customAlert(`FAILED: Balance item source not mencukupi.\nBaki efektif ${source.name}: ${effectiveBalance}${source.uom}.`);
 
       const batchNo = getNextBatchNo(target.id);
       const draftObj = {
@@ -1548,7 +1548,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             d.issueNote && d.issueNote.trim().toUpperCase() === enteredSin
         );
         if (isSinExistInDb || isSinExistInDraft) {
-            return customAlert(`Error: No.. SIN "${enteredSin}" has been pun used. Please make sure each No.. SIN is unik.`);
+            return customAlert(`Error: No. SIN "${enteredSin}" has been pun used. Please make sure each No. SIN is unik.`);
         }
       }
 
@@ -1597,7 +1597,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
           return;
       }
 
-      const draftedDeductions = (draftTransactions || []).filter(d => d.itemId === target.id && (d.type === 'KELUAR' || d.type === 'REPACK_ISSUE' || d.type === 'TRANSFER')).reduce((sum, d) => sum + (parseFloat(d.qty) || 0), 0);
+      const draftedDeductions = (draftTransactions || []).filter(d => d.itemId === target.id && (d.type === 'KELUAR' || d.type === 'REPACK_ISSUE' || d.type === 'PINDAHAN')).reduce((sum, d) => sum + (parseFloat(d.qty) || 0), 0);
       const draftedAdditions = (draftTransactions || []).reduce((sum, d) => {
           if (d.type === 'REPACK' && d.targetItemId === target.id) return sum + (parseFloat(d.targetQty) || 0);
           if (d.itemId === target.id && (d.type === 'TAMBAH' || d.type === 'OPENING_STOCK' || d.type === 'REPACK_MASUK')) return sum + (parseFloat(d.qty) || 0);
@@ -1657,7 +1657,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               let prefixTag = txForm.type === 'OPENING_STOCK' ? '[OPENING STOCK] ' : '';
               inventoryValueChange = txForm.costList ? txForm.costList.reduce((sum, c) => sum + (parseFloat(c.amount)||0), 0) : 0;
               txNotes = `${prefixTag}${doStr}${invStr}${accStr}${kosTag}${baseNotes}`.trim();
-          } else if (txForm.type === 'TRANSFER') {
+          } else if (txForm.type === 'PINDAHAN') {
               let keStr = txForm.transferTo ? `[Ke: ${txForm.transferTo}] ` : '';
               let sinStr = txForm.issueNote ? `[Issue Note: ${txForm.issueNote}] ` : '';
               let priceStr = txForm.unitPrice ? `[Price/Unit:RM${txForm.unitPrice}] ` : '';
@@ -1720,7 +1720,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             d.issueNote && d.issueNote.trim().toUpperCase() === enteredSin
         );
         if (isSinExistInDb || isSinExistInDraft) {
-            return customAlert(`Error: No.. SIN "${enteredSin}" has been pun used. Please make sure each No.. SIN is unik.`);
+            return customAlert(`Error: No. SIN "${enteredSin}" has been pun used. Please make sure each No. SIN is unik.`);
         }
       }
 
@@ -1734,7 +1734,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
           }
       }
 
-      if (txForm.type === 'TRANSFER') {
+      if (txForm.type === 'PINDAHAN') {
           const uPrice = parseFloat(txForm.unitPrice) || 0;
           const q = parseFloat(txForm.qty) || 0;
           const tot = parseFloat(txForm.totalAmount) || (uPrice * q);
@@ -1753,14 +1753,14 @@ const sortTransactionsChronologically = (txList) => (txList || [])
       }
 
       if (txForm.type === 'TAMBAH') {
-        if (!txForm.doNo || txForm.doNo.trim() === '') return customAlert("Please fill in Delivery Order No.. (DO No..).");
-        if (!txForm.invoiceNo || txForm.invoiceNo.trim() === '') return customAlert("Please fill in Invoice No.. (Inv No..).");
+        if (!txForm.doNo || txForm.doNo.trim() === '') return customAlert("Please fill in Delivery Order No. (DO No.).");
+        if (!txForm.invoiceNo || txForm.invoiceNo.trim() === '') return customAlert("Please fill in Invoice No. (Inv No.).");
       }
 
       let actualQty = parseFloat(txForm.qty) || 0;
       
-      if (targetItem && (txForm.type === 'KELUAR' || txForm.type === 'TRANSFER' || (txForm.type === 'PENYELARASAN' && txForm.adjustType === 'MINUS'))) {
-          const draftedDeductions = (draftTransactions || []).filter(d => d.itemId === targetItem.id && (d.type === 'KELUAR' || d.type === 'TRANSFER' || (d.type === 'PENYELARASAN' && d.adjustType === 'MINUS') || d.type === 'REPACK_KELUAR' || d.type === 'REPACK_ISSUE')).reduce((sum, d) => sum + (parseFloat(d.qty) || 0), 0);
+      if (targetItem && (txForm.type === 'KELUAR' || txForm.type === 'PINDAHAN' || (txForm.type === 'PENYELARASAN' && txForm.adjustType === 'MINUS'))) {
+          const draftedDeductions = (draftTransactions || []).filter(d => d.itemId === targetItem.id && (d.type === 'KELUAR' || d.type === 'PINDAHAN' || (d.type === 'PENYELARASAN' && d.adjustType === 'MINUS') || d.type === 'REPACK_KELUAR' || d.type === 'REPACK_ISSUE')).reduce((sum, d) => sum + (parseFloat(d.qty) || 0), 0);
           const draftedAdditions = (draftTransactions || []).filter(d => d.itemId === targetItem.id && (d.type === 'TAMBAH' || d.type === 'OPENING_STOCK' || (d.type === 'PENYELARASAN' && d.adjustType === 'PLUS') || d.type === 'REPACK_MASUK')).reduce((sum, d) => sum + (parseFloat(d.qty) || 0), 0);
           const effectiveBalance = targetItem.balance + draftedAdditions - draftedDeductions;
 
@@ -1817,7 +1817,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     };
 
     const handleEditDraftRepackIssue = (draf) => {
-        if (draf.type !== 'REPACK_ISSUE') return customAlert("This bukan draf Keluaran Repack.");
+        if (draf.type !== 'REPACK_ISSUE') return customAlert("This bukan draf Output Repack.");
         setRepackIssueForm({ ...draf });
         setDraftTransactions(draftTransactions.filter(x => x.draftId !== draf.draftId));
     };
@@ -1972,8 +1972,8 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               let prefixTag = draft.type === 'OPENING_STOCK' ? '[OPENING STOCK] ' : '';
               let kosTag = costDetails ? `[Cost: ${costDetails}] ` : '';
               txNotes = `${prefixTag}${doInfo}${invInfo}${accInfo}${kosTag}${draft.notes}`;
-          } else if (draft.type === 'KELUAR' || draft.type === 'TRANSFER' || draft.type === 'REPACK_ISSUE') {
-              if (draft.type === 'TRANSFER') {
+          } else if (draft.type === 'KELUAR' || draft.type === 'PINDAHAN' || draft.type === 'REPACK_ISSUE') {
+              if (draft.type === 'PINDAHAN') {
                 const uPrice = parseFloat(draft.unitPrice) || 0;
                 inventoryValueChange = parseFloat(draft.appliedTotalCost || draft.totalAmount || (uPrice * actualQty) || 0);
               } else {
@@ -1986,7 +1986,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               isAddition = false;
               
               let rebuiltNotes = draft.notes || '';
-              if (draft.type === 'TRANSFER') {
+              if (draft.type === 'PINDAHAN') {
                   if (draft.transferTo) rebuiltNotes = `[Ke: ${draft.transferTo}] ` + rebuiltNotes;
                   if (draft.unitPrice) rebuiltNotes = `[Price/Unit:RM${draft.unitPrice}] ` + rebuiltNotes;
               } else {
@@ -2025,14 +2025,14 @@ const sortTransactionsChronologically = (txList) => (txList || [])
           }
       });
 
-      setGlobalLoading({ active: true, title: 'Saving Data...', message: 'Memuat record...' });
+      setGlobalLoading({ active: true, title: 'Saving Data...', message: 'Load record...' });
       
       let newlyCreatedTxs = newTxList.slice(transactions.length);
       const newIds = new Set(newlyCreatedTxs.map(t => t.id));
       const recalculated = recalculateInventoryChronologically(currentInventory, newTxList);
       const finalNewTxs = recalculated.transactions.filter(t => newIds.has(t.id));
 
-      setGlobalLoading({ active: true, title: 'Saving Data...', message: 'Memuat record...' });
+      setGlobalLoading({ active: true, title: 'Saving Data...', message: 'Load record...' });
       
       gsCall('saveUserInventory', estateUser?.id, currentRegion?.prefix, recalculated.inventory, finalNewTxs, true)
         .then(res => {
@@ -2126,7 +2126,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
         const qty = parseFloat(tx.qty || 0);
         if (tx.type === 'REPACK_MASUK' || tx.type === 'TAMBAH' || tx.type === 'OPENING_STOCK' || (tx.type === 'PENYELARASAN' && isAdjPlus(tx))) {
           preMonthBal += qty;
-        } else if (tx.type === 'KELUAR' || tx.type === 'TRANSFER' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE' || (tx.type === 'PENYELARASAN' && !isAdjPlus(tx))) {
+        } else if (tx.type === 'KELUAR' || tx.type === 'PINDAHAN' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE' || (tx.type === 'PENYELARASAN' && !isAdjPlus(tx))) {
           preMonthBal -= qty;
         }
       }
@@ -2215,7 +2215,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
         
         row.laborCost = tx.extraCost !== undefined && tx.extraCost !== null && tx.extraCost !== '' ? parseFloat(tx.extraCost) : '';
 
-      } else if (tx.type === 'KELUAR' || tx.type === 'TRANSFER' || tx.type === 'REPACK_ISSUE') {
+      } else if (tx.type === 'KELUAR' || tx.type === 'PINDAHAN' || tx.type === 'REPACK_ISSUE') {
         const outQty = parseFloat(tx.qty || 0);
         runningRepackBal -= outQty;
         
@@ -2253,7 +2253,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             if (txTypeFilter === 'IN' && !(tx.type === 'TAMBAH' || tx.type === 'REPACK_MASUK')) return false;
             if (txTypeFilter === 'OUT' && !(tx.type === 'KELUAR' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE')) return false;
             if (txTypeFilter === 'ADJUST' && tx.type !== 'PENYELARASAN') return false;
-            if (txTypeFilter === 'TRANSFER' && tx.type !== 'TRANSFER') return false;
+            if (txTypeFilter === 'TRANSFER' && tx.type !== 'PINDAHAN') return false;
             if (txTypeFilter === 'OPENING' && tx.type !== 'OPENING_STOCK') return false;
         }
         if (txMonthFilter && !String(tx.date || '').startsWith(txMonthFilter)) return false;
@@ -2299,7 +2299,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     };
 
     const terperinciRows = useMemo(() => {
-      if (!isReportActive || reportView !== 'DETAILED') return [];
+      if (!isReportActive || reportView !== 'TERPERINCI') return [];
 
       return filteredInventory.map(item => {
         let itemTxs = (transactions || []).filter(t => t.itemId === item.id);
@@ -2309,7 +2309,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             if (t.date < reportMonth + '-01' || (t.type === 'OPENING_STOCK' && t.date.startsWith(reportMonth))) {
                 if (t.type === 'TAMBAH' || t.type === 'OPENING_STOCK' || t.type === 'REPACK_MASUK' || (t.type === 'PENYELARASAN' && isAdjPlus(t))) {
                     openQty += parseFloat(t.qty); openCost += parseFloat(t.appliedTotalCost || 0);
-                } else if (t.type === 'KELUAR' || t.type === 'TRANSFER' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE' || (t.type === 'PENYELARASAN' && !isAdjPlus(t))) {
+                } else if (t.type === 'KELUAR' || t.type === 'PINDAHAN' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE' || (t.type === 'PENYELARASAN' && !isAdjPlus(t))) {
                     openQty -= parseFloat(t.qty); openCost -= parseFloat(t.appliedTotalCost || 0);
                 }
             }
@@ -2322,8 +2322,8 @@ const sortTransactionsChronologically = (txList) => (txList || [])
         const outCost = monthTxs.filter(t => t.type === 'KELUAR' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE').reduce((s,t) => s + parseFloat(t.appliedTotalCost||0), 0);
         const adjQty = monthTxs.filter(t => t.type === 'PENYELARASAN').reduce((sum, t) => sum + (isAdjPlus(t) ? parseFloat(t.qty) : -parseFloat(t.qty)), 0);
         const adjCost = monthTxs.filter(t => t.type === 'PENYELARASAN').reduce((sum, t) => sum + (isAdjPlus(t) ? parseFloat(t.appliedTotalCost||0) : -parseFloat(t.appliedTotalCost||0)), 0);
-        const transQty = monthTxs.filter(t => t.type === 'TRANSFER').reduce((sum, t) => sum + parseFloat(t.qty), 0);
-        const transCost = monthTxs.filter(t => t.type === 'TRANSFER').reduce((sum, t) => sum + parseFloat(t.appliedTotalCost||0), 0);
+        const transQty = monthTxs.filter(t => t.type === 'PINDAHAN').reduce((sum, t) => sum + parseFloat(t.qty), 0);
+        const transCost = monthTxs.filter(t => t.type === 'PINDAHAN').reduce((sum, t) => sum + parseFloat(t.appliedTotalCost||0), 0);
  
  const currentBal = openQty + inQty - outQty + adjQty - transQty;
  const currentVal = openCost + inCost - outCost + adjCost - transCost;
@@ -2455,7 +2455,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             </td>
             <td className="p-4 border-x border-slate-100 align-top">
               <ul className="space-y-2">
-                {monthTxs.filter(t => t.type === 'TRANSFER').map(t => {
+                {monthTxs.filter(t => t.type === 'PINDAHAN').map(t => {
                   const { sin, block, cleanNotes } = parseTxForReport(t);
                   return (
                     <li key={t.id} className="text-[10px] leading-tight pb-2 border-b border-slate-50 last:border-0">
@@ -2483,7 +2483,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                     </li>
                   );
                 })}
-                {monthTxs.filter(t => t.type === 'TRANSFER').length === 0 && <div className="text-center text-slate-300 font-bold">-</div>}
+                {monthTxs.filter(t => t.type === 'PINDAHAN').length === 0 && <div className="text-center text-slate-300 font-bold">-</div>}
               </ul>
             </td>
             <td className="p-4 border-x border-slate-100 align-top bg-slate-50/50">
@@ -2789,7 +2789,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                 </div>
 
                 <div className="p-4 border-t border-emerald-700/60 bg-emerald-900/40 space-y-2.5 shrink-0">
-                  {/* Butang tindakan (dipindahkan from header old) */}
+                  {/* Button tindakan (dipindahkan from header old) */}
                   <div className="flex items-center gap-2.5">
                     <button type="button" onClick={handleRefreshData} title="Sync Database" className="p-2 bg-white/10 border border-emerald-600 hover:bg-white/20 text-emerald-100 rounded-full cursor-pointer shadow-xs transition-all">
                       <RefreshCw className="w-4 h-4" />
@@ -3257,7 +3257,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                             .filter(i => !(txForm.type === 'KELUAR' && i.repackConfig))
  .length === 0 && (
                             <div className="col-span-full flex items-center justify-center min-h-[250px] p-6 text-center text-slate-400 text-xs italic border border-dashed border-slate-300 rounded-xl">
-                              No. items found for this selection. (Repack items are hidden in Outbound).
+                              No items found for this selection. (Repack items are hidden in Outbound).
                             </div>
                           )}
                         </div>
@@ -3297,11 +3297,11 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                   {txForm.type === 'TAMBAH' && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
                       <div>
-                        <label className="block text-xs font-semibold text-slate-600 mb-1">Delivery Order No.. (DO No..)</label>
+                        <label className="block text-xs font-semibold text-slate-600 mb-1">Delivery Order No. (DO No.)</label>
                         <input type="text" required placeholder="E.g.: DO-88921" className="w-full border border-slate-200 rounded-2xl p-3 text-xs outline-none focus:border-emerald-700 bg-slate-50/50" value={txForm.doNo || ''} onChange={e => setTxForm({...txForm, doNo: e.target.value})} />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-slate-600 mb-1">Invoice No.. (Inv No..)</label>
+                        <label className="block text-xs font-semibold text-slate-600 mb-1">Invoice No. (Inv No.)</label>
                         <input type="text" required placeholder="E.g.: INV-100234" className="w-full border border-slate-200 rounded-2xl p-3 text-xs outline-none focus:border-emerald-700 bg-slate-50/50" value={txForm.invoiceNo || ''} onChange={e => setTxForm({...txForm, invoiceNo: e.target.value})} />
                       </div>
                     </div>
@@ -3565,11 +3565,11 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                     </div>
                   )}
 
-                  {txForm.type === 'TRANSFER' && (
+                  {txForm.type === 'PINDAHAN' && (
                     <div className="bg-indigo-50/40 p-4 rounded-2xl border border-indigo-100 space-y-3">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-xs font-bold text-indigo-900 mb-1">Document No.. (Transfer Note)</label>
+                          <label className="block text-xs font-bold text-indigo-900 mb-1">Document No. (Transfer Note)</label>
                           <input type="text" required placeholder="E.g.: TRF-2026-001" className="w-full border border-indigo-200 rounded-xl p-2.5 text-xs bg-white outline-none focus:border-indigo-600 font-bold" value={txForm.issueNote || ''} onChange={e => setTxForm({ ...txForm, issueNote: e.target.value })} />
                         </div>
                         <div>
@@ -3649,7 +3649,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                   {(draftTransactions || []).length === 0 ? (
                       <div className="h-full flex flex-col items-center justify-center text-center text-slate-400 p-4">
                         <FileText className="w-8 h-8 mb-2 opacity-50"/>
-                        <span className="text-[11px]">No. Draft, Please fill the form and save draft before save.</span>
+                        <span className="text-[11px]">No Draft, Please fill the form and save draft before save.</span>
                       </div>
                   ) : (
                       (draftTransactions || []).map((draf) => (
@@ -3660,10 +3660,10 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                         >
                           <div className="flex justify-between items-start mb-1">
                               <span className={`px-2 py-1 rounded-md text-[9px] font-semibold tracking-wide ${
-                                  draf.type === 'TAMBAH' || draf.type.includes('IN') ? 'bg-emerald-50 text-emerald-700' :
+                                  draf.type === 'TAMBAH' || draf.type.includes('MASUK') ? 'bg-emerald-50 text-emerald-700' :
                                   draf.type === 'OPENING_STOCK' || draf.type === 'OPENING' ? 'bg-slate-100 text-slate-600' :
                                   draf.type === 'PENYELARASAN' ? 'bg-amber-50 text-amber-700' :
-                                  draf.type === 'TRANSFER' ? 'bg-indigo-50 text-indigo-700' : 'bg-rose-50 text-rose-700'
+                                  draf.type === 'PINDAHAN' ? 'bg-indigo-50 text-indigo-700' : 'bg-rose-50 text-rose-700'
                               }`}>
                                   {draf.type === 'OPENING_STOCK' ? 'OPENING' : draf.type}
                               </span>
@@ -3795,7 +3795,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                   {repackItems.length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center text-center text-slate-400 p-4">
                       <Package className="w-8 h-8 mb-2 opacity-50"/>
-                      <span className="text-[11px]">No. repack setup found.</span>
+                      <span className="text-[11px]">No repack setup found.</span>
                     </div>
                   ) : (
                     repackItems.map(item => {
@@ -3894,7 +3894,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                     <div>
                         <label className="block text-[11px] font-bold text-slate-700 mb-1">Block Repack (Option)</label>
                         <select className="w-full border border-slate-200 rounded-lg p-2.5 text-xs bg-white outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 font-medium text-slate-700 cursor-pointer" value={repackExecForm.destCode || ''} onChange={e => setRepackExecForm({ ...repackExecForm, destCode: e.target.value })}>
-                            <option value="">-- No. Fixed Block / General --</option>
+                            <option value="">-- No Fixed Block / General --</option>
                             {blocks.map(b => <option key={b.id} value={b.name}>{b.name}</option>)}
                         </select>
                     </div>
@@ -3939,7 +3939,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                   {(draftTransactions || []).length === 0 ? (
                       <div className="h-full flex flex-col items-center justify-center text-center text-slate-400 p-4">
                         <FileText className="w-8 h-8 mb-2 opacity-30"/>
-                        <span className="text-xs font-medium">No. drafts available.</span>
+                        <span className="text-xs font-medium">No drafts available.</span>
                       </div>
                   ) : (
                       (draftTransactions || []).map((draf) => (
@@ -3994,7 +3994,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-rose-50/40 p-4 rounded-2xl border border-rose-100">
                     <div>
-                      <label className="block text-xs font-bold text-rose-900 mb-1">SIN No.. (Issue Note)</label>
+                      <label className="block text-xs font-bold text-rose-900 mb-1">SIN No. (Issue Note)</label>
                       <input type="text" required placeholder="E.g.: SIN-001" className="w-full border border-rose-200 rounded-xl p-2.5 text-xs bg-white outline-none focus:border-rose-600 font-bold" value={repackIssueForm.issueNote} onChange={e => setRepackIssueForm({...repackIssueForm, issueNote: e.target.value})} />
                     </div>
                     <div>
@@ -4036,7 +4036,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                   {(draftTransactions || []).length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center text-center text-slate-400 p-4">
                       <FileText className="w-8 h-8 mb-2 opacity-30"/>
-                      <span className="text-xs font-medium">No. drafts available.</span>
+                      <span className="text-xs font-medium">No drafts available.</span>
                     </div>
                   ) : (
                     (draftTransactions || []).map((draf) => (

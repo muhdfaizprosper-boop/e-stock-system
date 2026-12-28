@@ -502,7 +502,7 @@
                             ) : (
                               <div className="w-full sm:w-auto py-2.5 px-5 bg-white border border-slate-200 rounded-full text-[11px] font-bold text-slate-400 flex items-center justify-center gap-2 cursor-not-allowed">
                                 {m.status.includes('Awaiting') ? <Activity className="w-3.5 h-3.5 animate-pulse" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
-                                {m.status.includes('Awaiting') ? 'Awaiting Admin' : 'No. Action Needed'}
+                                {m.status.includes('Awaiting') ? 'Awaiting Admin' : 'No Action Needed'}
                               </div>
                             )}
                           </div>
@@ -630,7 +630,7 @@
                         {selectedDayActivity.otherCount > 0 ? `, ${selectedDayActivity.otherCount}Adj/Repack` : ''}
                       </span>
                     ) : (
-                      <span className="text-slate-400 italic">No. transactions</span>
+                      <span className="text-slate-400 italic">No transactions</span>
                     )}
                   </div>
                   <div className="flex items-center gap-2.5 text-[10px] font-bold text-slate-500">
@@ -745,7 +745,7 @@
                       </div>
                     ) : stockByTypeData.length === 0 ? (
                       <div className="h-56 flex items-center justify-center text-xs text-slate-400 italic">
-                        No. stock records available to plot.
+                        No stock records available to plot.
                       </div>
                     ) : (
                       <div className="overflow-x-auto pb-2">
@@ -874,7 +874,7 @@
                           </div>
                           <div className="text-xs font-bold text-slate-700">All Stock Levels Healthy</div>
                           <p className="text-[11px] text-slate-400 mt-1">
-                            No. items have reached the configured minimum threshold.
+                            No items have reached the configured minimum threshold.
                           </p>
                         </div>
                       ) : (
@@ -983,7 +983,7 @@
                 </div>
               ) : slowMovingStocks.length === 0 ? (
                 <div className="p-8 text-center text-xs text-slate-400 italic">
-                  No. slow moving stock detected. All remaining inventory is under 6 months old.
+                  No slow moving stock detected. All remaining inventory is under 6 months old.
                 </div>
               ) : (
                 <table className="w-full text-left text-xs border-collapse">
@@ -1114,7 +1114,7 @@
                         {filteredModalInventory.length === 0 ? (
                           <tr>
                             <td colSpan="3" className="p-6 text-center text-slate-400 italic">
-                              No. matching items found.
+                              No matching items found.
                             </td>
                           </tr>
                         ) : (

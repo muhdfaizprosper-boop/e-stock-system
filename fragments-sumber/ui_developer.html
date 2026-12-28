@@ -1,7 +1,7 @@
 <script type="text/babel">
   // =========================================================================
   // PORTAL BERSEPADU TUNGGAL (ui_developer.html)
-  // Managing all view: Developer, Admin, Estate User & Account Kustom
+  // Managing all view: Developer, Admin, Estate User & Account Custom
   // =========================================================================
   function DeveloperConsole({
     currentUser, users, setUsers, availableRegions, systemBranding, publicBranding,
@@ -614,7 +614,7 @@
 
     const handleAssignLogNotifSheet = () => {
       const url = String(systemBranding?.logNotifSheetUrl || '').trim();
-      if (!url) return customAlert('Please enter Google Sheet URL for Log & Notification dahulu.');
+      if (!url) return customAlert('Please enter Google Sheet URL for Log & Notification first.');
       setGlobalLoading({ active: true, title: 'Synchronising Sheet Log & Notification...', message: 'Mencipta 1 tab bagi each account...' });
       gsCall('assignLogNotifSheetUrl', currentUser.id, url)
         .then((res) => {
@@ -696,7 +696,7 @@
 
     const handleLogoFileUpload = (e) => {
       const file = e.target.files[0]; if (!file) return;
-      setGlobalLoading({ active: true, title: 'Memuat Up Logo...', message: 'Please wait...' });
+      setGlobalLoading({ active: true, title: 'Load Up Logo...', message: 'Please wait...' });
       const reader = new FileReader();
       reader.onload = (evt) => {
         const base64 = evt.target.result.split(',')[1];
@@ -916,7 +916,7 @@
             </div>
 
             <div className="p-4 border-t border-emerald-700/60 bg-emerald-900/40 shrink-0 space-y-3">
-              {/* Butang tindakan (dipindahkan from header old) */}
+              {/* Button tindakan (dipindahkan from header old) */}
               <div className="flex items-center gap-2.5">
                 <button type="button" onClick={handleSyncDatabase} disabled={isSyncing} title="Sync Database" className="p-2 bg-white/10 border border-emerald-600 hover:bg-white/20 text-emerald-100 rounded-full cursor-pointer shadow-xs disabled:opacity-50">
                   <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
@@ -1213,7 +1213,7 @@
                       <div className="px-5 py-2.5 bg-amber-50 border-b border-amber-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
                         <div className="text-xs font-bold text-amber-900 flex items-center gap-2">
                           <Unlock className="w-4 h-4 text-amber-600 shrink-0" />
-                          <span>Terdapat <strong>{pendingRequestsList.length}</strong> request open lock (Unlock Request) currently menunggu kelulusan.</span>
+                          <span>Terdapat <strong>{pendingRequestsList.length}</strong> request open lock (Unlock Request) currently menunggu approval.</span>
                         </div>
                         <button
                           type="button"
@@ -1345,7 +1345,7 @@
                         <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
                           <Unlock className="w-4 h-4 text-amber-600" /> Permohonan Buka Kunci Menunggu Tindakan ({pendingRequestsList.length})
                         </h3>
-                        <p className="text-xs text-slate-500 mt-0.5">Kelulusan will cancel submission status affected month so that estate can updating data.</p>
+                        <p className="text-xs text-slate-500 mt-0.5">Approval will cancel submission status affected month so that estate can updating data.</p>
                       </div>
                     </div>
 
@@ -1736,7 +1736,7 @@
                       )}
                     </div>
 
-                    {/* RIGHT: BUTANG EXPORT & + ADD USER */}
+                    {/* RIGHT: BUTTON EXPORT & + ADD USER */}
                     <div className="flex items-center gap-2.5 shrink-0">
                       <button
                         type="button"
@@ -2158,7 +2158,7 @@
                           value={systemBranding?.txLockDays ?? 7}
                           onChange={e => setSystemBranding({ ...systemBranding, txLockDays: Math.max(0, parseInt(e.target.value, 10) || 0) })}
                         />
-                        <p className="text-[10px] text-slate-500 mt-1">Default: <strong>7 day</strong>. Transaction melebihi limit this perlukan kelulusan Admin (0 = disable).</p>
+                        <p className="text-[10px] text-slate-500 mt-1">Default: <strong>7 day</strong>. Transaction melebihi limit this perlukan approval Admin (0 = disable).</p>
                       </div>
                     </div>
 
