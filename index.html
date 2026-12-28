@@ -150,7 +150,7 @@
     window.localMonthStr_ = () => window.localTodayStr_().slice(0, 7);
 
     // =========================================================================
-    const API_URL = 'https://script.google.com/macros/s/AKfycbyh30wr1OAj1arWJc4DAuYwAqvbWjEO75gLqzZQxeGUMMq17_n6v8scp6HxjmZM5E4D5w/exec';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbwkquVUNQzUT6-dTXsY-YpiSs9WZNQ1ly5OBBIRjK8HS0lhoUJa2VExcmbk4ZK7mCaSMg/exec';
 
     // gsCall kekal dengan tandatangan sama seperti versi Apps Script asal,
     // jadi semua modul (ui_*.html) tidak perlu diubah.
@@ -7364,7 +7364,7 @@
 
   
 <script type="text/babel">
-  // =========================================================================
+// =========================================================================
   // MODUL USER: STOCK TRANSACTION (ui_user_transactions.html)
   // =========================================================================
   function UserTransactionsModule({
@@ -8047,30 +8047,13 @@
                 <table className="w-full text-left text-xs border-collapse">
                   <thead className="sticky top-0 z-20 shadow-xs">
                     <tr className="bg-emerald-900 text-white font-semibold text-[11px]">
-                      <th className="py-3 pl-5 pr-3 bg-emerald-900 whitespace-nowrap">
-                        Date
-                      </th>
-                      <th className="py-3 px-3 bg-emerald-900 whitespace-nowrap">
-                        Transaction No
-                      </th>
-                      <th className="py-3 px-3 bg-emerald-900 whitespace-nowrap">
-                        Item
-                      </th>
-                      <th className="py-3 px-3 bg-emerald-900 text-center whitespace-nowrap">
-                        Type
-                      </th>
-                      <th className="py-3 px-3 bg-emerald-900 text-right whitespace-nowrap">
-                        Qty
-                      </th>
-                      <th className="py-3 px-3 bg-emerald-900 whitespace-nowrap">
-                        Destination
-                      </th>
-                      <th className="py-3 px-3 bg-emerald-900 whitespace-nowrap">
-                        Issued To
-                      </th>
-                      <th className="py-3 pl-3 pr-5 bg-emerald-900 text-right whitespace-nowrap">
-                        Actions
-                      </th>
+                      <th className="py-3 pl-5 pr-3 bg-emerald-900 text-left whitespace-nowrap">Code</th>
+                      <th className="py-3 px-3 bg-emerald-900 text-left whitespace-nowrap">Item</th>
+                      <th className="py-3 px-3 bg-emerald-900 text-left whitespace-nowrap">Category</th>
+                      <th className="py-3 px-3 bg-emerald-900 text-right whitespace-nowrap">Balance</th>
+                      <th className="py-3 px-3 bg-emerald-900 text-right whitespace-nowrap">Unit Cost</th>
+                      <th className="py-3 px-3 bg-emerald-900 text-right whitespace-nowrap">Total Value</th>
+                      <th className="py-3 pl-3 pr-5 bg-emerald-900 text-right whitespace-nowrap">Actions</th>
                     </tr>
                   </thead>
 
