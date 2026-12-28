@@ -150,7 +150,7 @@
     window.localMonthStr_ = () => window.localTodayStr_().slice(0, 7);
 
     // =========================================================================
-    const API_URL = 'https://script.google.com/macros/s/AKfycbyh30wr1OAj1arWJc4DAuYwAqvbWjEO75gLqzZQxeGUMMq17_n6v8scp6HxjmZM5E4D5w/exec';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbwkquVUNQzUT6-dTXsY-YpiSs9WZNQ1ly5OBBIRjK8HS0lhoUJa2VExcmbk4ZK7mCaSMg/exec';
 
     // gsCall kekal dengan tandatangan sama seperti versi Apps Script asal,
     // jadi semua modul (ui_*.html) tidak perlu diubah.
@@ -7746,7 +7746,29 @@
         return true;
       });
 
-      return filtered;
+      if (!txSort.key) return filtered;
+      const dir = txSort.dir === 'asc' ? 1 : -1;
+      const valueOf = (row) => {
+        switch (txSort.key) {
+          case 'date': return String(row.tx.date || '');
+          case 'txNo': return String(row.transactionNo || '');
+          case 'item': return String(row.itm.name || '');
+          case 'type': return String(row.typeLabel || '');
+          case 'qty': return Number(row.tx.qty) || 0;
+          case 'destination': return String(row.destinationDisplay || '');
+          case 'issuedTo': return String(row.issuedToDisplay || '');
+          default: return '';
+        }
+      };
+      return filtered
+        .map((row, i) => ({ row, i }))
+        .sort((a, b) => {
+          const va = valueOf(a.row), vb = valueOf(b.row);
+          if (va < vb) return -1 * dir;
+          if (va > vb) return 1 * dir;
+          return a.i - b.i;
+        })
+        .map(x => x.row);
     }, [parsedTxList, txColFilters, txSort]);
 
     const displayPaginatedTx = useMemo(
@@ -13145,6 +13167,29 @@ function LiveClock() {
     return 99;
 };
 
+// Natural ascending ID comparison: numeric chunks compare by value, so
+// tx-bf-2 < tx-bf-10 and tx<timestamp>A < tx<timestamp>B. Missing IDs sort last.
+const compareTransactionIds = (a, b) => {
+    const sa = String(a == null ? '' : a), sb = String(b == null ? '' : b);
+    if (sa === sb) return 0;
+    if (!sa) return 1;
+    if (!sb) return -1;
+    const ta = sa.match(/\d+|\D+/g) || [], tb = sb.match(/\d+|\D+/g) || [];
+    const len = Math.min(ta.length, tb.length);
+    for (let i = 0; i < len; i++) {
+        const xa = ta[i], xb = tb[i];
+        if (/^\d+$/.test(xa) && /^\d+$/.test(xb)) {
+            const na = Number(xa), nb = Number(xb);
+            if (na !== nb) return na < nb ? -1 : 1;
+            if (xa.length !== xb.length) return xa.length < xb.length ? -1 : 1;
+        } else if (xa !== xb) {
+            return xa < xb ? -1 : 1;
+        }
+    }
+    if (ta.length !== tb.length) return ta.length < tb.length ? -1 : 1;
+    return sa < sb ? -1 : 1;
+};
+
 const sortTransactionsChronologically = (txList) => (txList || [])
     .map((tx, idx) => ({ tx, idx }))
     .sort((a, b) => {
@@ -13152,6 +13197,8 @@ const sortTransactionsChronologically = (txList) => (txList || [])
         if (dateDiff !== 0) return dateDiff;
         const priorityDiff = getTxTypePriority(a.tx) - getTxTypePriority(b.tx);
         if (priorityDiff !== 0) return priorityDiff;
+        const idDiff = compareTransactionIds(a.tx.id, b.tx.id);
+        if (idDiff !== 0) return idDiff;
         return a.idx - b.idx;
     })
     .map(x => x.tx);
@@ -15348,7 +15395,23 @@ const sortTransactionsChronologically = (txList) => (txList || [])
         return item.category === dashCategoryFilter;
     });
     const paginatedDash = filteredDashInventory.slice((pageDash - 1) * 31, pageDash * 31);
-    const txListAll = [...sortTransactionsChronologically(transactions || [])].reverse();
+    const txListAll = (() => {
+        // Display order: newest date first. Within the same date, transaction IDs
+        // ascend (natural order) so many same-day rows stay in entry order and
+        // do not scatter when the sheet row order changes. Type priority is only
+        // a final tie-breaker when IDs are equal or missing.
+        const chron = sortTransactionsChronologically(transactions || []).map((tx, i) => ({ tx, i }));
+        chron.sort((a, b) => {
+            const da = String(a.tx.date || ''), db = String(b.tx.date || '');
+            if (da !== db) return da < db ? 1 : -1;
+            const idDiff = compareTransactionIds(a.tx.id, b.tx.id);
+            if (idDiff !== 0) return idDiff;
+            const priorityDiff = getTxTypePriority(a.tx) - getTxTypePriority(b.tx);
+            if (priorityDiff !== 0) return priorityDiff;
+            return a.i - b.i;
+        });
+        return chron.map(x => x.tx);
+    })();
     
     const filteredTxList = txListAll.filter(tx => {
         if (txTypeFilter) {

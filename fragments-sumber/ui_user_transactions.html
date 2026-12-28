@@ -381,7 +381,29 @@
         return true;
       });
 
-      return filtered;
+      if (!txSort.key) return filtered;
+      const dir = txSort.dir === 'asc' ? 1 : -1;
+      const valueOf = (row) => {
+        switch (txSort.key) {
+          case 'date': return String(row.tx.date || '');
+          case 'txNo': return String(row.transactionNo || '');
+          case 'item': return String(row.itm.name || '');
+          case 'type': return String(row.typeLabel || '');
+          case 'qty': return Number(row.tx.qty) || 0;
+          case 'destination': return String(row.destinationDisplay || '');
+          case 'issuedTo': return String(row.issuedToDisplay || '');
+          default: return '';
+        }
+      };
+      return filtered
+        .map((row, i) => ({ row, i }))
+        .sort((a, b) => {
+          const va = valueOf(a.row), vb = valueOf(b.row);
+          if (va < vb) return -1 * dir;
+          if (va > vb) return 1 * dir;
+          return a.i - b.i;
+        })
+        .map(x => x.row);
     }, [parsedTxList, txColFilters, txSort]);
 
     const displayPaginatedTx = useMemo(
