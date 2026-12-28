@@ -5,7 +5,7 @@
   <base target="_top">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sistem Pemantauan Stok Pintar</title>
+  <title>LOAD SYSTEM</title>
 
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <!-- React & Babel CDN -->
@@ -131,7 +131,7 @@
     // API_URL: TUKAR baris ini kepada URL Web App Apps Script anda (/exec)
     // selepas deploy backend Code.gs (Execute as: Me, Access: Anyone).
     // =========================================================================
-    const API_URL = 'https://script.google.com/macros/s/AKfycbwXxNXwHvpoIxk952hAGQWL29vZDRs1eanBmanhwKUJuHFWgTJyz_8qZQhyBmFiWR-tGQ/exec';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbwkquVUNQzUT6-dTXsY-YpiSs9WZNQ1ly5OBBIRjK8HS0lhoUJa2VExcmbk4ZK7mCaSMg/exec';
 
     // gsCall kekal dengan tandatangan sama seperti versi Apps Script asal,
     // jadi semua modul (ui_*.html) tidak perlu diubah.
@@ -17483,7 +17483,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     const [isAddUserModalOpen, setIsAddUserModalOpen] = useState(false);
     const [newUserForm, setNewUserForm] = useState({
       id: '', password: '', role: 'USER', name: '', email: '', tabPrefix: '', kawasan: '',
-      assignedRegions: [], driveFolderId: '', createStockSheet: true, createSettingsSheet: true,
+      assignedRegions: [],
       permissions: window.PERMISSION_TEMPLATES.ESTATE_USER.build()
     });
 
@@ -17699,8 +17699,9 @@ const sortTransactionsChronologically = (txList) => (txList || [])
       const selectedPagesCount = Object.values(newUserForm.permissions?.pages || {}).filter(Boolean).length;
       if (selectedPagesCount === 0) return customAlert("Sila pilih sekurang-kurangnya 1 halaman untuk akaun ini.");
 
-      const wantsAnySheet = newUserForm.role === 'USER' && (newUserForm.createStockSheet || newUserForm.createSettingsSheet);
-      if (wantsAnySheet && !newUserForm.kawasan.trim()) {
+      const stockPageKeys = ['stock_dashboard', 'stock_transactions', 'stock_repack', 'stock_payment', 'stock_report', 'stock_settings'];
+      const hasStockPage = stockPageKeys.some((k) => newUserForm.permissions?.pages?.[k]);
+      if (newUserForm.role === 'USER' && hasStockPage && !newUserForm.kawasan.trim()) {
         return customAlert("Sila masukkan Nama Ladang / Kawasan untuk penamaan fail Google Sheet & folder akaun.");
       }
 
@@ -17725,7 +17726,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
           }
           setNewUserForm({
             id: '', password: '', role: 'USER', name: '', email: '', tabPrefix: '', kawasan: '',
-            assignedRegions: [], driveFolderId: '', createStockSheet: true, createSettingsSheet: true,
+            assignedRegions: [],
             permissions: window.PERMISSION_TEMPLATES.ESTATE_USER.build()
           });
           setIsAddUserModalOpen(false);
@@ -19533,42 +19534,15 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                   </div>
 
                   {newUserForm.role === 'USER' && (
-                    <div className="md:col-span-2 bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex flex-wrap items-center gap-4">
-                          <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
-                            <input
-                              type="checkbox"
-                              className="w-4 h-4 accent-emerald-700"
-                              checked={newUserForm.createStockSheet}
-                              onChange={e => setNewUserForm({ ...newUserForm, createStockSheet: e.target.checked })}
-                            />
-                            Jana Sheet Stok (Inventori)
-                          </label>
-
-                          <label className="flex items-center gap-2 text-xs font-bold text-emerald-900 cursor-pointer">
-                            <input
-                              type="checkbox"
-                              className="w-4 h-4 accent-emerald-700"
-                              checked={newUserForm.createSettingsSheet}
-                              onChange={e => setNewUserForm({ ...newUserForm, createSettingsSheet: e.target.checked })}
-                            />
-                            Jana Sheet Estate Settings
-                          </label>
-                        </div>
-
-                        {(newUserForm.createStockSheet || newUserForm.createSettingsSheet) && (
-                          <input
-                            type="text"
-                            placeholder="Drive Folder ID (Optional)"
-                            className="rounded-lg px-3 py-1.5 text-xs border border-slate-200 bg-white font-mono w-64"
-                            value={newUserForm.driveFolderId}
-                            onChange={e => setNewUserForm({ ...newUserForm, driveFolderId: e.target.value })}
-                          />
-                        )}
-                      </div>
-                      <p className="text-[10px] text-slate-500">
-                        Kedua-dua fail Google Sheet akan dibina serentak di dalam folder Google Drive akaun ini (jika Folder ID dikosongkan, folder baharu akan dicipta automatik di dalam Master Drive).
+                    <div className="md:col-span-2 bg-emerald-50 border border-emerald-200 p-3.5 rounded-xl">
+                      <p className="text-xs font-bold text-emerald-900">
+                        Dibina automatik — tiada pilihan folder:
+                      </p>
+                      <p className="text-[11px] text-emerald-800 mt-1 leading-relaxed">
+                        Folder akaun baharu akan dicipta dalam Master Drive, dan kedua-dua fail
+                        <span className="font-bold"> Sheet Stok (Inventori)</span> dan
+                        <span className="font-bold"> Estate Settings</span> akan dibina serentak di dalam folder akaun tersebut.
+                        Kedua-dua fail tidak akan dicipta dalam Master Drive / root.
                       </p>
                     </div>
                   )}
