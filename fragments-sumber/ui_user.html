@@ -274,6 +274,18 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
     const [inventory, setInventory] = useState([]);
     const [transactions, setTransactions] = useState([]);
+    const [txSheetOrder, setTxSheetOrder] = useState({});
+    const setTransactionsFromSheet = (txList) => {
+      const loadedTransactions = Array.isArray(txList) ? txList : [];
+      const sheetOrder = {};
+      loadedTransactions.forEach((tx, index) => {
+        if (tx?.id !== undefined && tx?.id !== null && String(tx.id) !== '') {
+          sheetOrder[String(tx.id)] = index;
+        }
+      });
+      setTxSheetOrder(sheetOrder);
+      setTransactions(sortTransactionsChronologically(loadedTransactions));
+    };
     const [isLoadingData, setIsLoadingData] = useState(true);
     const resolveUserCompletions = (mcMap, targetUser) => {
       const merged = { ...(targetUser?.monthlyCompletion || {}) };
@@ -313,7 +325,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
         .then(res => {
           if (res && res.ok) {
             setInventory(res.inventory || []);
-            setTransactions(sortTransactionsChronologically(res.transactions || []));
+            setTransactionsFromSheet(res.transactions);
             if (res.settings) {
               setAccounts(res.settings.accounts || []);
               setBlocks(res.settings.blocks || []);
@@ -394,7 +406,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
           if (invRes && invRes.ok) {
             setInventory(invRes.inventory || []);
-            setTransactions(sortTransactionsChronologically(invRes.transactions || []));
+            setTransactionsFromSheet(invRes.transactions);
             if (invRes.settings) {
               setAccounts(invRes.settings.accounts || []);
               setBlocks(invRes.settings.blocks || []);
@@ -2314,12 +2326,18 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     });
     const paginatedDash = filteredDashInventory.slice((pageDash - 1) * 31, pageDash * 31);
     const txListAll = (() => {
-        // Display order: newest date first. Inside each date the rows keep the same
-        // sequence used for costing (type order, then ascending ID), so the table matches the ledger.
+        // Show newest transaction dates first, and reverse each date's Google Sheet row order.
         const chron = sortTransactionsChronologically(transactions || []).map((tx, i) => ({ tx, i }));
         chron.sort((a, b) => {
             const da = String(a.tx.date || ''), db = String(b.tx.date || '');
             if (da !== db) return da < db ? 1 : -1;
+            const orderA = txSheetOrder[String(a.tx.id)];
+            const orderB = txSheetOrder[String(b.tx.id)];
+            if (orderA !== undefined && orderB !== undefined) return orderB - orderA;
+            if (orderA === undefined && orderB !== undefined) return -1;
+            if (orderA !== undefined && orderB === undefined) return 1;
+            const idDiff = compareTransactionIds(b.tx.id, a.tx.id);
+            if (idDiff !== 0) return idDiff;
             return a.i - b.i;
         });
         return chron.map(x => x.tx);
