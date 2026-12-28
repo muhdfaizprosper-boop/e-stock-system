@@ -25,7 +25,7 @@
     const [confirmDeleteId, setConfirmDeleteId] = useState(null);
     const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
-    // State khusus untuk borang & inline edit Company Account
+    // State khusus for borang & inline edit Company Account
     const [newAccountForm, setNewAccountForm] = useState({
       name: '',
       ssmNo: '',
@@ -44,7 +44,7 @@
       fax: ''
     });
 
-    // State khusus untuk borang & inline edit Contractor (sama seperti Company Account)
+    // State khusus for borang & inline edit Contractor (sama seperti Company Account)
     const [newContractorForm, setNewContractorForm] = useState({
       name: '',
       ssmNo: '',
@@ -63,7 +63,7 @@
       fax: ''
     });
 
-    // State khusus untuk borang & inline edit Field Block (Area Statement)
+    // State khusus for borang & inline edit Field Block (Area Statement)
     const [newBlockForm, setNewBlockForm] = useState({
       name: '',
       area: '',
@@ -82,7 +82,7 @@
       standPerHa: ''
     });
 
-    // State khusus untuk borang & inline edit Workers List
+    // State khusus for borang & inline edit Workers List
     const [newWorkerForm, setNewWorkerForm] = useState({
       name: '',
       icPassport: '',
@@ -97,7 +97,7 @@
       age: ''
     });
 
-    // Pastikan lalai membuka kategori pertama jika nilai awal ialah 'ALL'
+    // Pastikan default opening category first if value awal is 'ALL'
     const activeTab = (!selectedSettingCategory || selectedSettingCategory === 'ALL')
       ? 'ACCOUNT'
       : selectedSettingCategory;
@@ -233,7 +233,7 @@
       });
     }, [currentSection, itemSearch, isAccountTab, isContractorTab, isBlockTab, isWorkerTab]);
 
-    // Ringkasan maklumat Company Account
+    // Summary information Company Account
     const accountSummary = useMemo(() => {
       const list = accounts || [];
       const completeCount = list.filter(
@@ -249,7 +249,7 @@
       };
     }, [accounts]);
 
-    // Ringkasan maklumat Contractor
+    // Summary information Contractor
     const contractorSummary = useMemo(() => {
       const list = contractors || [];
       const completeCount = list.filter(
@@ -265,7 +265,7 @@
       };
     }, [contractors]);
 
-    // Ringkasan keseluruhan Area Statement bagi semua Field Block
+    // Summary overall Area Statement bagi all Field Block
     const blockSummary = useMemo(() => {
       const list = blocks || [];
       const totalArea = list.reduce((sum, b) => sum + (parseFloat(b.area) || 0), 0);
@@ -279,7 +279,7 @@
       };
     }, [blocks]);
 
-    // Ringkasan maklumat Workers List
+    // Summary information Workers List
     const workerSummary = useMemo(() => {
       const list = workers || [];
       const validAges = list
@@ -314,7 +314,7 @@
       return fallbackStand;
     };
 
-    // Kira umur automatik jika format No. IC Malaysia (12 digit YYMMDD-PB-###G) dimasukkan
+    // Kira umur automatically if format No.. IC Malaysia (12 digit YYMMDD-PB-###G) dimasukkan
     const extractAgeFromIC = (icVal) => {
       const clean = String(icVal || '').replace(/[-\s]/g, '');
       if (!/^\d{12}$/.test(clean)) return '';
@@ -323,10 +323,10 @@
       const dd = parseInt(clean.slice(4, 6), 10);
       if (mm < 1 || mm > 12 || dd < 1 || dd > 31) return '';
 
-      const now = new Date();
-      const currentYear = now.getFullYear();
-      const currentTwoDigit = currentYear % 100;
-      const fullYear = yy <= currentTwoDigit ? 2000 + yy : 1900 + yy;
+ const now = new Date();
+ const currentYear = now.getFullYear();
+ const currentTwoDigit = currentYear % 100;
+ const fullYear = yy <= currentTwoDigit ? 2000 + yy : 1900 + yy;
 
       let age = currentYear - fullYear;
       const mDiff = (now.getMonth() + 1) - mm;
@@ -336,7 +336,7 @@
       return age >= 0 && age <= 120 ? String(age) : '';
     };
 
-    // Format tarikh YYYY-MM-DD kepada DD/MM/YYYY untuk paparan jadual
+    // Format date YYYY-MM-DD to DD/MM/YYYY for view schedule
     const formatDisplayDate = (dateStr) => {
       const s = String(dateStr || '').trim();
       if (!s) return '';
@@ -358,7 +358,7 @@
       setConfirmDeleteId(null);
     };
 
-    // Handler tambah item umum (Category, UOM)
+    // Handler add item general (Category, UOM)
     const handleAddItem = () => {
       if (!isSettingsUnlocked || !currentSection) return;
       const trimmed = String(currentSection.newValue || '').trim();
@@ -368,7 +368,7 @@
         x => String(x.name || '').trim().toLowerCase() === trimmed.toLowerCase()
       );
       if (isDuplicate) {
-        return notify(`${currentSection.singular} "${trimmed}" already exists in the list.`);
+        return notify(`${currentSection.singular}"${trimmed}" already exists in the list.`);
       }
 
       const newEntry = {
@@ -380,12 +380,12 @@
       setHasUnsavedChanges(true);
     };
 
-    // Handler tambah Company Account beserta butiran SSM, Address, Phone, Email & Fax
+    // Handler add Company Account beserta details SSM, Address, Phone, Email & Fax
     const handleAddAccount = () => {
       if (!isSettingsUnlocked) return;
       const trimmedName = String(newAccountForm.name || '').trim();
       if (!trimmedName) {
-        return notify('Sila masukkan Nama Akaun / Syarikat (Account Name).');
+        return notify('Please enter Account Name / Company (Account Name).');
       }
 
       const isDuplicate = (accounts || []).some(
@@ -418,12 +418,12 @@
       setHasUnsavedChanges(true);
     };
 
-    // Handler tambah Contractor beserta butiran SSM, Address, Phone, Email & Fax
+    // Handler add Contractor beserta details SSM, Address, Phone, Email & Fax
     const handleAddContractor = () => {
       if (!isSettingsUnlocked) return;
       const trimmedName = String(newContractorForm.name || '').trim();
       if (!trimmedName) {
-        return notify('Sila masukkan Nama Kontraktor / Syarikat (Contractor Name).');
+        return notify('Please enter Contractor Name / Company (Contractor Name).');
       }
 
       const isDuplicate = (contractors || []).some(
@@ -456,12 +456,12 @@
       setHasUnsavedChanges(true);
     };
 
-    // Handler tambah Field Block beserta butiran Area Statement
+    // Handler add Field Block beserta details Area Statement
     const handleAddBlock = () => {
       if (!isSettingsUnlocked) return;
       const trimmedName = String(newBlockForm.name || '').trim();
       if (!trimmedName) {
-        return notify('Sila masukkan Nama / Kod Field Block.');
+        return notify('Please enter Name / Code Field Block.');
       }
 
       const isDuplicate = (blocks || []).some(
@@ -501,12 +501,12 @@
       setHasUnsavedChanges(true);
     };
 
-    // Handler tambah Worker beserta butiran IC/Passport, Date Start Working & Age
+    // Handler add Worker beserta details IC/Passport, Date Start Working & Age
     const handleAddWorker = () => {
       if (!isSettingsUnlocked) return;
       const trimmedName = String(newWorkerForm.name || '').trim();
       if (!trimmedName) {
-        return notify('Sila masukkan Nama Pekerja (Worker Name).');
+        return notify('Please enter Worker Name (Worker Name).');
       }
 
       const isDuplicate = (workers || []).some(
@@ -538,7 +538,7 @@
       setHasUnsavedChanges(true);
     };
 
-    // Handler simpan inline edit item umum
+    // Handler save inline edit item general
     const handleSaveInlineEdit = (item) => {
       if (!isSettingsUnlocked || !currentSection) return;
       const trimmed = String(editingItem.value || '').trim();
@@ -555,7 +555,7 @@
         x => x.id !== item.id && String(x.name || '').trim().toLowerCase() === trimmed.toLowerCase()
       );
       if (isDuplicate) {
-        return notify(`${currentSection.singular} "${trimmed}" already exists.`);
+        return notify(`${currentSection.singular}"${trimmed}" already exists.`);
       }
 
       currentSection.setItems(
@@ -570,12 +570,12 @@
       setHasUnsavedChanges(true);
     };
 
-    // Handler simpan inline edit Company Account
+    // Handler save inline edit Company Account
     const handleSaveInlineAccountEdit = (item) => {
       if (!isSettingsUnlocked) return;
       const trimmedName = String(editingAccount.name || '').trim();
       if (!trimmedName) {
-        return notify('Nama Akaun / Syarikat tidak boleh kosong.');
+        return notify('Account Name / Company cannot be empty.');
       }
 
       const isDuplicate = (accounts || []).some(
@@ -605,12 +605,12 @@
       setHasUnsavedChanges(true);
     };
 
-    // Handler simpan inline edit Contractor
+    // Handler save inline edit Contractor
     const handleSaveInlineContractorEdit = (item) => {
       if (!isSettingsUnlocked) return;
       const trimmedName = String(editingContractor.name || '').trim();
       if (!trimmedName) {
-        return notify('Nama Kontraktor / Syarikat tidak boleh kosong.');
+        return notify('Contractor Name / Company cannot be empty.');
       }
 
       const isDuplicate = (contractors || []).some(
@@ -640,12 +640,12 @@
       setHasUnsavedChanges(true);
     };
 
-    // Handler simpan inline edit Field Block
+    // Handler save inline edit Field Block
     const handleSaveInlineBlockEdit = (item) => {
       if (!isSettingsUnlocked) return;
       const trimmedName = String(editingBlock.name || '').trim();
       if (!trimmedName) {
-        return notify('Nama Field Block tidak boleh kosong.');
+        return notify('Name Field Block cannot be empty.');
       }
 
       const isDuplicate = (blocks || []).some(
@@ -682,12 +682,12 @@
       setHasUnsavedChanges(true);
     };
 
-    // Handler simpan inline edit Worker
+    // Handler save inline edit Worker
     const handleSaveInlineWorkerEdit = (item) => {
       if (!isSettingsUnlocked) return;
       const trimmedName = String(editingWorker.name || '').trim();
       if (!trimmedName) {
-        return notify('Nama Pekerja (Worker Name) tidak boleh kosong.');
+        return notify('Worker Name (Worker Name) cannot be empty.');
       }
 
       const isDuplicate = (workers || []).some(
@@ -738,7 +738,7 @@
     const ActiveIcon = currentSection.icon;
     const totalRecordsCount = settingSections.reduce((sum, s) => sum + (s.items?.length || 0), 0);
 
-    // Helper paparan jadual syarikat untuk Company Account & Contractor
+    // Helper view schedule company for Company Account & Contractor
     const renderCompanyStyleTable = ({
       entityLabel,
       emptyText,
@@ -754,9 +754,9 @@
               <tr>
                 <th className="py-3 px-3.5 w-10 text-center">#</th>
                 <th className="py-3 px-3.5">{entityLabel} Name</th>
-                <th className="py-3 px-3.5">SSM No.</th>
+                <th className="py-3 px-3.5">SSM No..</th>
                 <th className="py-3 px-3.5">Address</th>
-                <th className="py-3 px-3.5">No. Telephone</th>
+                <th className="py-3 px-3.5">No.. Telephone</th>
                 <th className="py-3 px-3.5">Fax</th>
                 <th className="py-3 px-3.5">Email</th>
                 {isSettingsUnlocked && <th className="py-3 px-3.5 text-right w-36">Actions</th>}
@@ -777,7 +777,7 @@
                       <td className="py-2.5 px-2">
                         <input
                           type="text"
-                          placeholder={`${entityLabel} Name *`}
+                          placeholder={`${entityLabel}Name *`}
                           value={editingState.name}
                           onChange={(e) => setEditingState({ ...editingState, name: e.target.value })}
                           className="w-32 border border-emerald-600 px-2.5 py-1.5 text-xs rounded-lg outline-none bg-white font-bold text-slate-900"
@@ -787,7 +787,7 @@
                       <td className="py-2.5 px-2">
                         <input
                           type="text"
-                          placeholder="SSM No."
+                          placeholder="SSM No.."
                           value={editingState.ssmNo}
                           onChange={(e) => setEditingState({ ...editingState, ssmNo: e.target.value })}
                           className="w-36 border border-emerald-600 px-2.5 py-1.5 text-xs rounded-lg outline-none bg-white font-semibold text-slate-900"
@@ -805,7 +805,7 @@
                       <td className="py-2.5 px-2">
                         <input
                           type="text"
-                          placeholder="No. Telephone"
+                          placeholder="No.. Telephone"
                           value={editingState.phone}
                           onChange={(e) => setEditingState({ ...editingState, phone: e.target.value })}
                           className="w-32 border border-emerald-600 px-2.5 py-1.5 text-xs rounded-lg outline-none bg-white font-semibold text-slate-900"
@@ -906,7 +906,7 @@
                               onClick={() => setConfirmDeleteId(null)}
                               className="text-[10px] font-bold bg-white hover:bg-slate-100 text-slate-600 px-2 py-0.5 rounded border border-slate-200 cursor-pointer"
                             >
-                              No
+                              No.
                             </button>
                           </div>
                         ) : (
@@ -956,7 +956,7 @@
                     <FileText className="w-8 h-8 text-slate-300 mx-auto mb-2" />
                     <p className="text-xs font-semibold text-slate-500">
                       {itemSearch
-                        ? `No ${entityLabel.toLowerCase()} matches "${itemSearch}".`
+                        ? `No. ${entityLabel.toLowerCase()}matches "${itemSearch}".`
                         : emptyText}
                     </p>
                   </td>
@@ -968,10 +968,10 @@
       </div>
     );
 
-    return (
+ return (
       <div className="space-y-5 w-full animate-in fade-in duration-300">
         
-        {/* HEADER UTAMA HALAMAN SETTINGS */}
+        {/* HEADER UTAMA PAGE SETTINGS */}
         <div className="bg-white rounded-3xl px-6 py-5 border border-slate-200/80 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2.5 flex-wrap">
@@ -1035,10 +1035,10 @@
           </div>
         </div>
 
-        {/* KONTENA UTAMA 2 LAJUR: SIDEBAR MENU (KIRI) + PANEL KANDUNGAN (KANAN) */}
+        {/* KONTENA UTAMA 2 LAJUR: SIDEBAR MENU (LEFT) + PANEL CONTENTS (RIGHT) */}
         <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col lg:flex-row min-h-[560px]">
           
-          {/* PANEL KIRI: NAVIGASI KATEGORI SETTINGS */}
+          {/* PANEL LEFT: NAVIGASI CATEGORY SETTINGS */}
           <aside className="w-full lg:w-72 bg-slate-50/70 border-b lg:border-b-0 lg:border-r border-slate-200/80 p-4 flex flex-col justify-between shrink-0">
             <div className="space-y-3">
               <div className="relative">
@@ -1098,7 +1098,7 @@
                 })}
                 {filteredSections.length === 0 && (
                   <div className="text-center py-6 text-xs text-slate-400 italic">
-                    No matching section.
+                    No. matching section.
                   </div>
                 )}
               </nav>
@@ -1117,7 +1117,7 @@
             </div>
           </aside>
 
-          {/* PANEL KANAN: KANDUNGAN KATEGORI AKTIF */}
+          {/* PANEL RIGHT: CONTENTS CATEGORY ACTIVE */}
           <section className="flex-1 p-6 lg:p-8 flex flex-col justify-between bg-white min-w-0">
             <div>
               {/* Tajuk Seksyen & Carian Item */}
@@ -1170,7 +1170,7 @@
                 )}
               </div>
 
-              {/* RINGKASAN COMPANY ACCOUNT */}
+              {/* SUMMARY COMPANY ACCOUNT */}
               {isAccountTab && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-5">
                   <div className="bg-slate-50 border border-slate-200/80 rounded-2xl px-4 py-3">
@@ -1190,7 +1190,7 @@
                 </div>
               )}
 
-              {/* RINGKASAN CONTRACTOR */}
+              {/* SUMMARY CONTRACTOR */}
               {isContractorTab && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-5">
                   <div className="bg-slate-50 border border-slate-200/80 rounded-2xl px-4 py-3">
@@ -1210,7 +1210,7 @@
                 </div>
               )}
 
-              {/* RINGKASAN AREA STATEMENT (KHAS UNTUK FIELD BLOCK) */}
+              {/* SUMMARY AREA STATEMENT (SPECIAL FOR FIELD BLOCK) */}
               {isBlockTab && (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-5">
                   <div className="bg-slate-50 border border-slate-200/80 rounded-2xl px-4 py-3">
@@ -1224,7 +1224,7 @@
                     </div>
                   </div>
                   <div className="bg-slate-50 border border-slate-200/80 rounded-2xl px-4 py-3">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Jumlah Pokok</div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Trees</div>
                     <div className="text-base font-black text-slate-800 mt-0.5">
                       {blockSummary.totalTrees.toLocaleString('en-MY')}
                     </div>
@@ -1238,7 +1238,7 @@
                 </div>
               )}
 
-              {/* RINGKASAN WORKERS LIST (KHAS UNTUK WORKERS) */}
+              {/* SUMMARY WORKERS LIST (SPECIAL FOR WORKERS) */}
               {isWorkerTab && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-5">
                   <div className="bg-slate-50 border border-slate-200/80 rounded-2xl px-4 py-3">
@@ -1254,13 +1254,13 @@
                   <div className="bg-slate-50 border border-slate-200/80 rounded-2xl px-4 py-3">
                     <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Average Age</div>
                     <div className="text-base font-black text-slate-800 mt-0.5">
-                      {workerSummary.avgAge > 0 ? `${workerSummary.avgAge} yrs` : '-'}
+                      {workerSummary.avgAge > 0 ? `${workerSummary.avgAge}yrs` : '-'}
                     </div>
                   </div>
                 </div>
               )}
 
-              {/* BORANG TAMBAH ITEM BARU (MOD EDIT SAHAJA) */}
+              {/* BORANG ADD ITEM NEW (MODE EDIT ONLY) */}
               {isSettingsUnlocked && (
                 <div className="py-5 border-b border-slate-100">
                   {isAccountTab ? (
@@ -1270,7 +1270,7 @@
                           Add New Company Account
                         </label>
                         <span className="text-[10px] text-slate-400">
-                          Maklumat syarikat untuk rujukan pembelian &amp; dokumen rasmi
+                          Information company for purchase reference &amp; official document
                         </span>
                       </div>
 
@@ -1287,7 +1287,7 @@
                         </div>
 
                         <div className="lg:col-span-2">
-                          <label className="block text-[10px] font-bold text-slate-500 mb-1">SSM No.</label>
+                          <label className="block text-[10px] font-bold text-slate-500 mb-1">SSM No..</label>
                           <input
                             type="text"
                             placeholder="cth: 202001012345 (123456-X)"
@@ -1298,7 +1298,7 @@
                         </div>
 
                         <div className="lg:col-span-2">
-                          <label className="block text-[10px] font-bold text-slate-500 mb-1">No. Telephone</label>
+                          <label className="block text-[10px] font-bold text-slate-500 mb-1">No.. Telephone</label>
                           <input
                             type="text"
                             placeholder="cth: 09-123 4567"
@@ -1365,7 +1365,7 @@
                           Add New Contractor
                         </label>
                         <span className="text-[10px] text-slate-400">
-                          Maklumat syarikat kontraktor untuk rekod kerja ladang &amp; rujukan rasmi
+                          Information company contractor for estate work record &amp; official reference
                         </span>
                       </div>
 
@@ -1374,7 +1374,7 @@
                           <label className="block text-[10px] font-bold text-slate-500 mb-1">Contractor / Company Name *</label>
                           <input
                             type="text"
-                            placeholder="cth: Syarikat Maju Jaya Enterprise"
+                            placeholder="cth: Company Maju Jaya Enterprise"
                             value={newContractorForm.name}
                             onChange={(e) => setNewContractorForm({ ...newContractorForm, name: e.target.value })}
                             className="w-full border border-slate-200 px-3 py-2 text-xs rounded-xl outline-none focus:border-emerald-700 bg-white text-slate-800 font-semibold"
@@ -1382,7 +1382,7 @@
                         </div>
 
                         <div className="lg:col-span-2">
-                          <label className="block text-[10px] font-bold text-slate-500 mb-1">SSM No.</label>
+                          <label className="block text-[10px] font-bold text-slate-500 mb-1">SSM No..</label>
                           <input
                             type="text"
                             placeholder="cth: 202103012345 (CA0123456-T)"
@@ -1393,7 +1393,7 @@
                         </div>
 
                         <div className="lg:col-span-2">
-                          <label className="block text-[10px] font-bold text-slate-500 mb-1">No. Telephone</label>
+                          <label className="block text-[10px] font-bold text-slate-500 mb-1">No.. Telephone</label>
                           <input
                             type="text"
                             placeholder="cth: 012-345 6789"
@@ -1418,7 +1418,7 @@
                           <label className="block text-[10px] font-bold text-slate-500 mb-1">Email</label>
                           <input
                             type="email"
-                            placeholder="cth: kontraktor@company.com.my"
+                            placeholder="cth: contractor@company.com.my"
                             value={newContractorForm.email}
                             onChange={(e) => setNewContractorForm({ ...newContractorForm, email: e.target.value })}
                             className="w-full border border-slate-200 px-3 py-2 text-xs rounded-xl outline-none focus:border-emerald-700 bg-white text-slate-800 font-medium"
@@ -1429,7 +1429,7 @@
                           <label className="block text-[10px] font-bold text-slate-500 mb-1">Address</label>
                           <input
                             type="text"
-                            placeholder="cth: No. 45, Taman Sri Jaya, 28300 Triang, Pahang"
+                            placeholder="cth: No.. 45, Taman Sri Jaya, 28300 Triang, Pahang"
                             value={newContractorForm.address}
                             onChange={(e) => setNewContractorForm({ ...newContractorForm, address: e.target.value })}
                             onKeyDown={(e) => {
@@ -1460,7 +1460,7 @@
                           Add New Field Block (Area Statement)
                         </label>
                         <span className="text-[10px] text-slate-400">
-                          Stand/Ha dikira automatik daripada Jumlah Pokok ÷ Area (Ha)
+                          Stand/Ha dikira automatically from Total Trees ÷ Area (Ha)
                         </span>
                       </div>
 
@@ -1505,7 +1505,7 @@
                         </div>
 
                         <div>
-                          <label className="block text-[10px] font-bold text-slate-500 mb-1">Tahun Tanam</label>
+                          <label className="block text-[10px] font-bold text-slate-500 mb-1">Year Tanam</label>
                           <input
                             type="text"
                             placeholder="cth: 2019"
@@ -1516,7 +1516,7 @@
                         </div>
 
                         <div>
-                          <label className="block text-[10px] font-bold text-slate-500 mb-1">Jenis Pokok</label>
+                          <label className="block text-[10px] font-bold text-slate-500 mb-1">Type Pokok</label>
                           <input
                             type="text"
                             list="palm-types-list"
@@ -1528,7 +1528,7 @@
                         </div>
 
                         <div>
-                          <label className="block text-[10px] font-bold text-slate-500 mb-1">Jumlah Pokok</label>
+                          <label className="block text-[10px] font-bold text-slate-500 mb-1">Total Trees</label>
                           <input
                             type="number"
                             step="1"
@@ -1584,7 +1584,7 @@
                           Add New Worker
                         </label>
                         <span className="text-[10px] text-slate-400">
-                          Umur dikira automatik untuk No. IC Malaysia (12 digit); pemegang Passport boleh isi umur secara manual
+                          Umur dikira automatically for No.. IC Malaysia (12 digit); pemegang Passport can fill in umur manually
                         </span>
                       </div>
 
@@ -1601,7 +1601,7 @@
                         </div>
 
                         <div>
-                          <label className="block text-[10px] font-bold text-slate-500 mb-1">No. IC / No. Passport</label>
+                          <label className="block text-[10px] font-bold text-slate-500 mb-1">No.. IC / No.. Passport</label>
                           <input
                             type="text"
                             placeholder="cth: 920514-01-5432 / A1234567"
@@ -1668,7 +1668,7 @@
                       <div className="flex flex-col sm:flex-row gap-2.5">
                         <input
                           type="text"
-                          placeholder={`Enter new ${currentSection.singular.toLowerCase()} name...`}
+                          placeholder={`Enter new ${currentSection.singular.toLowerCase()}name...`}
                           value={currentSection.newValue}
                           onChange={(e) => currentSection.setNewValue(e.target.value)}
                           onKeyDown={(e) => {
@@ -1692,12 +1692,12 @@
                 </div>
               )}
 
-              {/* SENARAI REKOD BERSTRUKTUR */}
+              {/* LIST RECORD BERSTRUKTUR */}
               <div className="mt-5">
                 {isAccountTab ? (
                   renderCompanyStyleTable({
                     entityLabel: 'Account',
-                    emptyText: 'No company account registered yet.',
+                    emptyText: 'No. company account registered yet.',
                     editingState: editingAccount,
                     setEditingState: setEditingAccount,
                     onSaveInlineEdit: handleSaveInlineAccountEdit,
@@ -1707,7 +1707,7 @@
                 ) : isContractorTab ? (
                   renderCompanyStyleTable({
                     entityLabel: 'Contractor',
-                    emptyText: 'No contractor registered yet.',
+                    emptyText: 'No. contractor registered yet.',
                     editingState: editingContractor,
                     setEditingState: setEditingContractor,
                     onSaveInlineEdit: handleSaveInlineContractorEdit,
@@ -1715,7 +1715,7 @@
                       setEditingContractor({ id: null, name: '', ssmNo: '', address: '', phone: '', email: '', fax: '' })
                   })
                 ) : isBlockTab ? (
-                  /* JADUAL AREA STATEMENT UNTUK FIELD BLOCK */
+                  /* SCHEDULE AREA STATEMENT FOR FIELD BLOCK */
                   <div className="border border-slate-200/90 rounded-2xl overflow-hidden">
                     <div className="overflow-x-auto max-h-[420px] custom-scrollbar">
                       <table className="w-full text-left border-collapse min-w-[780px]">
@@ -1724,9 +1724,9 @@
                             <th className="py-3 px-3.5 w-10 text-center">#</th>
                             <th className="py-3 px-3.5">Field Block</th>
                             <th className="py-3 px-3.5 text-right">Area (Ha)</th>
-                            <th className="py-3 px-3.5 text-center">Tahun Tanam</th>
-                            <th className="py-3 px-3.5">Jenis Pokok</th>
-                            <th className="py-3 px-3.5 text-right">Jumlah Pokok</th>
+                            <th className="py-3 px-3.5 text-center">Year Tanam</th>
+                            <th className="py-3 px-3.5">Type Pokok</th>
+                            <th className="py-3 px-3.5 text-right">Total Trees</th>
                             <th className="py-3 px-3.5 text-right">Stand / Ha</th>
                             {isSettingsUnlocked && <th className="py-3 px-3.5 text-right w-36">Actions</th>}
                           </tr>
@@ -1896,7 +1896,7 @@
                                           onClick={() => setConfirmDeleteId(null)}
                                           className="text-[10px] font-bold bg-white hover:bg-slate-100 text-slate-600 px-2 py-0.5 rounded border border-slate-200 cursor-pointer"
                                         >
-                                          No
+                                          No.
                                         </button>
                                       </div>
                                     ) : (
@@ -1946,8 +1946,8 @@
                                 <FileText className="w-8 h-8 text-slate-300 mx-auto mb-2" />
                                 <p className="text-xs font-semibold text-slate-500">
                                   {itemSearch
-                                    ? `No field block matches "${itemSearch}".`
-                                    : 'No field block registered yet.'}
+                                    ? `No. field block matches "${itemSearch}".`
+                                    : 'No. field block registered yet.'}
                                 </p>
                               </td>
                             </tr>
@@ -1987,7 +1987,7 @@
                     </div>
                   </div>
                 ) : isWorkerTab ? (
-                  /* JADUAL MAKLUMAT PEKERJA UNTUK WORKERS LIST */
+ /* SCHEDULE WORKER INFORMATION FOR WORKERS LIST */
                   <div className="border border-slate-200/90 rounded-2xl overflow-hidden">
                     <div className="overflow-x-auto max-h-[420px] custom-scrollbar">
                       <table className="w-full text-left border-collapse min-w-[660px]">
@@ -1995,7 +1995,7 @@
                           <tr>
                             <th className="py-3 px-3.5 w-10 text-center">#</th>
                             <th className="py-3 px-3.5">Worker Name</th>
-                            <th className="py-3 px-3.5">No. IC / No. Passport</th>
+                            <th className="py-3 px-3.5">No.. IC / No.. Passport</th>
                             <th className="py-3 px-3.5 text-center">Date Start Working</th>
                             <th className="py-3 px-3.5 text-center">Age</th>
                             {isSettingsUnlocked && <th className="py-3 px-3.5 text-right w-36">Actions</th>}
@@ -2025,7 +2025,7 @@
                                   <td className="py-2.5 px-2">
                                     <input
                                       type="text"
-                                      placeholder="No. IC / Passport"
+                                      placeholder="No.. IC / Passport"
                                       value={editingWorker.icPassport}
                                       onChange={(e) => {
                                         const icVal = e.target.value;
@@ -2134,7 +2134,7 @@
                                           onClick={() => setConfirmDeleteId(null)}
                                           className="text-[10px] font-bold bg-white hover:bg-slate-100 text-slate-600 px-2 py-0.5 rounded border border-slate-200 cursor-pointer"
                                         >
-                                          No
+                                          No.
                                         </button>
                                       </div>
                                     ) : (
@@ -2182,8 +2182,8 @@
                                 <FileText className="w-8 h-8 text-slate-300 mx-auto mb-2" />
                                 <p className="text-xs font-semibold text-slate-500">
                                   {itemSearch
-                                    ? `No worker matches "${itemSearch}".`
-                                    : 'No worker registered yet.'}
+                                    ? `No. worker matches "${itemSearch}".`
+                                    : 'No. worker registered yet.'}
                                 </p>
                               </td>
                             </tr>
@@ -2193,7 +2193,7 @@
                     </div>
                   </div>
                 ) : (
-                  /* SENARAI STANDARD UNTUK KATEGORI LAIN (CATEGORY, UOM) */
+ /* LIST STANDARD FOR CATEGORY OTHER (CATEGORY, UOM) */
                   <div className="border border-slate-200/90 rounded-2xl overflow-hidden">
                     <div className="bg-slate-50/90 px-4 py-2.5 border-b border-slate-200/80 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
                       <div className="flex items-center gap-3">
@@ -2278,7 +2278,7 @@
                                           onClick={() => setConfirmDeleteId(null)}
                                           className="text-[10px] font-bold bg-white hover:bg-slate-100 text-slate-600 px-2 py-0.5 rounded border border-slate-200 cursor-pointer"
                                         >
-                                          No
+                                          No.
                                         </button>
                                       </div>
                                     ) : (
@@ -2322,8 +2322,8 @@
                           <FileText className="w-8 h-8 text-slate-300 mx-auto mb-2" />
                           <p className="text-xs font-semibold text-slate-500">
                             {itemSearch
-                              ? `No ${currentSection.singular.toLowerCase()} matches "${itemSearch}".`
-                              : `No ${currentSection.singular.toLowerCase()} registered yet.`}
+                              ? `No. ${currentSection.singular.toLowerCase()}matches "${itemSearch}".`
+                              : `No. ${currentSection.singular.toLowerCase()}registered yet.`}
                           </p>
                           {isSettingsUnlocked && !itemSearch && (
                             <p className="text-[11px] text-slate-400 mt-0.5">
@@ -2338,7 +2338,7 @@
               </div>
             </div>
 
-            {/* FOOTER ACTION BAR DI BAWAH PANEL */}
+            {/* FOOTER ACTION BAR BELOW PANEL */}
             <div className="pt-5 mt-6 border-t border-slate-100 flex items-center justify-between gap-3">
               <div className="text-[11px] text-slate-400">
                 {isSettingsUnlocked

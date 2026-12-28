@@ -1,6 +1,6 @@
 <script type="text/babel">
   // =========================================================================
-  // KOMPONEN: SKRIN LOG MASUK (ui_login.html)
+  // KOMPONEN: SCREEN LOG IN (ui_login.html)
   // =========================================================================
   function LoginScreen({ onLoginSuccess, publicBranding, isLoginSuccess }) {
     const [form, setForm] = useState({ id: '', password: '' });
@@ -10,7 +10,7 @@
 
     const handleSubmit = (e) => {
       e.preventDefault();
-      // Elak penghantaran berganda jika pengguna menekan Enter berkali-kali
+      // Elak submission berganda if user menekan Enter berkali-kali
       if (loading) return;
 
       setError('');
@@ -45,7 +45,7 @@
             : 'fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[92%] max-w-4xl min-h-[520px] max-h-[92vh] md:h-[520px] bg-white rounded-[2rem] shadow-2xl z-40'
         }`}>
           
-          {/* PANEL KIRI */}
+          {/* PANEL LEFT */}
           <div className={`bg-emerald-800 text-white flex flex-col justify-between items-center text-center transition-all duration-700 shrink-0 ${
             isLoginSuccess ? 'w-full h-full p-6' : 'w-full md:w-5/12 md:h-full p-6 md:p-10'
           }`}>
@@ -53,7 +53,7 @@
               <p className={`text-emerald-200 text-xs font-semibold mb-1 tracking-wide transition-opacity duration-300 ${isLoginSuccess ? 'opacity-0 hidden' : 'opacity-100'}`}>Hello,</p>
               <h2 className={`text-2xl font-light mb-5 tracking-wide text-white transition-opacity duration-300 ${isLoginSuccess ? 'opacity-0 hidden' : 'opacity-100'}`}>Welcome!</h2>
              
-              {/* LOGO DENGAN LOADING SKELETON */}
+              {/* LOGO WITH LOADING SKELETON */}
               <div className="mb-3 flex justify-center">
                 {publicBranding === null ? (
                   <div className="w-16 h-16 rounded-2xl bg-emerald-700/60 animate-pulse border border-emerald-600/40 shadow-inner" />
@@ -66,7 +66,7 @@
                 )}
               </div>
              
-              {/* NAMA SISTEM & SUBTAJUK */}
+              {/* NAME SYSTEM & SUBTAJUK */}
               {publicBranding === null ? (
                 <div className="flex flex-col items-center gap-2 w-full my-1">
                   <div className="h-5 w-48 bg-emerald-700/60 rounded-lg animate-pulse" />
@@ -90,7 +90,7 @@
               </p>
             </div>
 
-            {/* BADGE BAWAH */}
+            {/* BADGE BOTTOM */}
             <div className={`w-full pt-4 mt-4 md:mt-0 border-t border-emerald-700/60 transition-opacity duration-300 ${isLoginSuccess ? 'opacity-0' : 'opacity-100'}`}>
               <div className="bg-emerald-900/50 p-2.5 rounded-xl border border-emerald-700/40 text-[9px] text-emerald-200 flex items-center justify-center gap-1.5 min-h-[34px]">
                 <Shield className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
@@ -103,7 +103,7 @@
             </div>
           </div>
 
-          {/* PANEL KANAN */}
+          {/* PANEL RIGHT */}
           <div className={`w-full md:w-7/12 md:h-full p-8 md:p-12 flex flex-col justify-center bg-white transition-all duration-500 ease-in-out ${
             isLoginSuccess ? 'opacity-0 translate-x-14 pointer-events-none w-0 p-0 overflow-hidden' : 'opacity-100 translate-x-0'
           }`}>

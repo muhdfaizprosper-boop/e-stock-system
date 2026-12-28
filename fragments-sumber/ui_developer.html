@@ -1,7 +1,7 @@
 <script type="text/babel">
   // =========================================================================
   // PORTAL BERSEPADU TUNGGAL (ui_developer.html)
-  // Mengurus semua paparan: Developer, Admin, Estate User & Akaun Kustom
+  // Managing all view: Developer, Admin, Estate User & Account Kustom
   // =========================================================================
   function DeveloperConsole({
     currentUser, users, setUsers, availableRegions, systemBranding, publicBranding,
@@ -67,7 +67,7 @@
       return activeUser;
     }, [inspectingEstate, selectedEstateRegion?.prefix, monitoredEstates, activeUser]);
 
-    // Segerakkan kawasan ladang lalai apabila activeUser / senarai ladang berubah
+    // Segerakkan area estate default when activeUser / list estate berubah
     useEffect(() => {
       if (activeUser?.tabPrefix && activeUser.tabPrefix !== 'ALL') {
         setSelectedEstateRegion({ prefix: activeUser.tabPrefix, name: activeUser.kawasan || activeUser.name });
@@ -81,7 +81,7 @@
       }
     }, [activeUser?.id, monitoredEstates.length]);
 
-    // Auto pilih tab pertama yang dibenarkan (termasuk alih admin_approval -> admin_submissions)
+    // Auto select tab first dibenarkan (termasuk alih admin_approval -> admin_submissions)
     useEffect(() => {
       const isInspectingStock = inspectingEstate && activeTab.startsWith('stock_');
       if (activeTab === 'admin_approval' && canClosingHub) {
@@ -102,7 +102,7 @@
       }
     }, [effectivePerms, activeTab, inspectingEstate, canClosingHub]);
 
-    // Mula / Keluar Mod Pratonton dengan selamat tanpa menjejaskan sesi Developer
+    // Start / Exit Mode Preview with selamat tanpa menjejaskan sesi Developer
     const handleStartPreview = (targetUser) => {
       if (!targetUser) return;
       setInspectingEstate(null);
@@ -128,7 +128,7 @@
       setActiveTab('dev_master_setting');
     };
 
-    // Lindungi Developer daripada ter-log out jika komponen anak memanggil handleLogout semasa pratonton
+    // Lindungi Developer from ter-log out if komponen anak memanggil handleLogout during preview
     const safeChildLogout = () => {
       if (previewUser) {
         handleExitPreview();
@@ -178,7 +178,7 @@
     const [isAddUserModalOpen, setIsAddUserModalOpen] = useState(false);
     const [newUserForm, setNewUserForm] = useState({
       id: '', password: '', role: 'USER', name: '', email: '', tabPrefix: '', kawasan: '',
-      assignedRegions: [], driveFolderId: '', createStockSheet: true, createSettingsSheet: true,
+      assignedRegions: [],
       permissions: window.PERMISSION_TEMPLATES.ESTATE_USER.build()
     });
 
@@ -196,21 +196,21 @@
     const getModuleIcon = (key) => {
       switch (key) {
         case 'stock_dashboard': return <BarChart3 className="w-4 h-4" />;
-        case 'stock_transactions': return <ArrowRightLeft className="w-4 h-4" />;
-        case 'stock_repack': return <RefreshCw className="w-4 h-4" />;
-        case 'stock_payment': return <Activity className="w-4 h-4" />;
-        case 'stock_report': return <FileText className="w-4 h-4" />;
-        case 'stock_settings': return <SettingsIcon className="w-4 h-4" />;
-        case 'admin_monitoring': return <MapPin className="w-4 h-4" />;
-        case 'admin_approval': return <Unlock className="w-4 h-4" />;
-        case 'admin_submissions': return <CheckCircle2 className="w-4 h-4" />;
-        case 'mod_budget': return <TrendingUp className="w-4 h-4" />;
-        case 'mod_hr': return <Users className="w-4 h-4" />;
-        case 'mod_checkroll': return <Clock className="w-4 h-4" />;
-        case 'dev_users': return <UserCheck className="w-4 h-4" />;
-        case 'dev_master_setting': return <Shield className="w-4 h-4" />;
-        case 'dev_branding': return <Folder className="w-4 h-4" />;
-        default: return <Package className="w-4 h-4" />;
+ case 'stock_transactions': return <ArrowRightLeft className="w-4 h-4" />;
+ case 'stock_repack': return <RefreshCw className="w-4 h-4" />;
+ case 'stock_payment': return <Activity className="w-4 h-4" />;
+ case 'stock_report': return <FileText className="w-4 h-4" />;
+ case 'stock_settings': return <SettingsIcon className="w-4 h-4" />;
+ case 'admin_monitoring': return <MapPin className="w-4 h-4" />;
+ case 'admin_approval': return <Unlock className="w-4 h-4" />;
+ case 'admin_submissions': return <CheckCircle2 className="w-4 h-4" />;
+ case 'mode_budget': return <TrendingUp className="w-4 h-4" />;
+ case 'mode_hr': return <Users className="w-4 h-4" />;
+ case 'mode_checkroll': return <Clock className="w-4 h-4" />;
+ case 'dev_users': return <UserCheck className="w-4 h-4" />;
+ case 'dev_master_setting': return <Shield className="w-4 h-4" />;
+ case 'dev_branding': return <Folder className="w-4 h-4" />;
+ default: return <Package className="w-4 h-4" />;
       }
     };
 
@@ -259,7 +259,7 @@
       [monitoredEstates, monthlyCompletion, submitCheckMonth]
     );
 
-    // NOTIFIKASI LENCANA MERAH SIDEBAR UNTUK HR & LEAVE (PENDING)
+    // NOTIFICATION LENCANA MERAH SIDEBAR FOR HR & LEAVE (PENDING)
     const [hrPendingLeaves, setHrPendingLeaves] = useState([]);
 
     const fetchHrPendingCount = () => {
@@ -346,18 +346,18 @@
       const targetList = selectedUserIds.length > 0
         ? filteredUsers.filter(u => selectedUserIds.includes(u.id))
         : filteredUsers;
-      if (targetList.length === 0) return customAlert('Tiada rekod pengguna untuk dieksport.');
+      if (targetList.length === 0) return customAlert('No user record for dieksport.');
 
-      const headers = ['Full Name', 'Email', 'Username (ID)', 'Status', 'Role', 'Estate / Kawasan', 'Active Pages'];
+      const headers = ['Full Name', 'Email', 'Username (ID)', 'Status', 'Role', 'Estate / Area', 'Active Pages'];
       const rows = targetList.map(u => {
         const tabCount = Object.values(window.getEffectivePermissions(accountPermissions, u).pages || {}).filter(Boolean).length;
         return [
           `"${String(u.name || '').replace(/"/g, '""')}"`,
-          `"${String(u.email || '-').replace(/"/g, '""')}"`,
+ `"${String(u.email || '-').replace(/"/g, '""')}"`,
           `"${String(u.id || '').replace(/"/g, '""')}"`,
-          `"${String(u.status || 'ACTIVE')}"`,
-          `"${String(u.role || 'USER')}"`,
-          `"${String(u.kawasan || '-').replace(/"/g, '""')}"`,
+ `"${String(u.status || 'ACTIVE')}"`,
+ `"${String(u.role || 'USER')}"`,
+ `"${String(u.kawasan || '-').replace(/"/g, '""')}"`,
           tabCount
         ].join(',');
       });
@@ -386,33 +386,34 @@
 
     const handleCreateUser = (e) => {
       e.preventDefault();
-      if (!newUserForm.id.trim()) return customAlert("Sila masukkan User ID.");
-      if (!newUserForm.password || newUserForm.password.trim().length < 12) return customAlert("Kata laluan mestilah sekurang-kurangnya 12 aksara.");
-      if (!newUserForm.name.trim()) return customAlert("Sila masukkan Nama Penuh.");
-      if (!newUserForm.email.trim()) return customAlert("Sila masukkan Alamat E-mel.");
+      if (!newUserForm.id.trim()) return customAlert("Please enter User ID.");
+      if (!newUserForm.password || newUserForm.password.trim().length < 12) return customAlert("Word password mestilah at least 12 aksara.");
+      if (!newUserForm.name.trim()) return customAlert("Please enter Full Name.");
+      if (!newUserForm.email.trim()) return customAlert("Please enter Email Address.");
 
       const selectedPagesCount = Object.values(newUserForm.permissions?.pages || {}).filter(Boolean).length;
-      if (selectedPagesCount === 0) return customAlert("Sila pilih sekurang-kurangnya 1 halaman untuk akaun ini.");
+      if (selectedPagesCount === 0) return customAlert("Please select at least 1 page for account this.");
 
-      const wantsAnySheet = newUserForm.role === 'USER' && (newUserForm.createStockSheet || newUserForm.createSettingsSheet);
-      if (wantsAnySheet && !newUserForm.kawasan.trim()) {
-        return customAlert("Sila masukkan Nama Ladang / Kawasan untuk penamaan fail Google Sheet & folder akaun.");
+      const stockPageKeys = ['stock_dashboard', 'stock_transactions', 'stock_repack', 'stock_payment', 'stock_report', 'stock_settings'];
+      const hasStockPage = stockPageKeys.some((k) => newUserForm.permissions?.pages?.[k]);
+      if (newUserForm.role === 'USER' && hasStockPage && !newUserForm.kawasan.trim()) {
+        return customAlert("Please enter Estate / Area for file naming Google Sheet & account folder.");
       }
 
       if ((users || []).some(u => String(u.id).toLowerCase() === String(newUserForm.id).toLowerCase())) {
-        return customAlert("Ralat: User ID ini telah wujud.");
+        return customAlert("Error: User ID this already exists.");
       }
 
       setGlobalLoading({
         active: true,
-        title: 'Mendaftarkan Akaun & Membina Sheet...',
-        message: `Menyimpan akaun ${newUserForm.id} & menjana fail Google Sheet dalam folder akaun...`
+        title: 'Registering Account & Building Sheet...',
+        message: `Saving account ${newUserForm.id}& generating Google Sheet file in account folder...`
       });
 
       gsCall('createUser', currentUser.id, newUserForm, systemBranding?.driveFolderId || '')
         .then((res) => {
           setGlobalLoading({ active: false });
-          if (!res || !res.ok) return customAlert("Gagal mendaftar: " + ((res && res.message) || 'Ralat pelayan.'));
+          if (!res || !res.ok) return customAlert("Failed registering: " + ((res && res.message) || 'Server error.'));
 
           setUsers([...(users || []), res.user]);
           if (res.accountPermissions && typeof setAccountPermissions === 'function') {
@@ -420,19 +421,19 @@
           }
           setNewUserForm({
             id: '', password: '', role: 'USER', name: '', email: '', tabPrefix: '', kawasan: '',
-            assignedRegions: [], driveFolderId: '', createStockSheet: true, createSettingsSheet: true,
+            assignedRegions: [],
             permissions: window.PERMISSION_TEMPLATES.ESTATE_USER.build()
           });
           setIsAddUserModalOpen(false);
 
           const sheetSummary = [];
-          if (res.user?.sheetUrl) sheetSummary.push('1. Google Sheet Stok (Inventori)');
-          if (res.user?.settingsSheetUrl) sheetSummary.push('2. Google Sheet Estate Settings');
+          if (res.user?.sheetUrl) sheetSummary.push('1. Stock Google Sheet (Inventory)');
+          if (res.user?.settingsSheetUrl) sheetSummary.push('2. Google Estate Settings Sheet');
           const extraMsg = sheetSummary.length > 0
-            ? `\n\nFail terbina dalam folder akaun:\n${sheetSummary.join('\n')}`
+            ? `\n\nFail terbina in account folder:\n${sheetSummary.join('\n')}`
             : '';
 
-          customAlert(`Berjaya! Akaun ${res.user.name} (${res.user.id}) telah didaftarkan.${extraMsg}`);
+          customAlert(`Successfully! Account ${res.user.name}(${res.user.id}) has been registered.${extraMsg}`);
         })
         .catch((err) => {
           setGlobalLoading({ active: false });
@@ -444,14 +445,14 @@
       e.preventDefault();
       const { oldId, newId, newPassword } = passwordModal;
       const cleanNewId = String(newId || '').trim();
-      if (!cleanNewId) return customAlert("User ID baharu tidak boleh kosong.");
-      if (!newPassword || newPassword.length < 12) return customAlert("Kata laluan baharu minimum 12 aksara.");
+      if (!cleanNewId) return customAlert("New User ID cannot be empty.");
+      if (!newPassword || newPassword.length < 12) return customAlert("New password must be at least 12 characters.");
       if (cleanNewId.toLowerCase() !== String(oldId).toLowerCase() && (users || []).some(u => String(u.id).toLowerCase() === cleanNewId.toLowerCase())) {
-        return customAlert("Ralat: User ID baharu ini telah digunakan oleh akaun lain.");
+        return customAlert("Error: User ID new this is already in use by account other.");
       }
 
       setIsUpdatingPassword(true);
-      setGlobalLoading({ active: true, title: 'Menyimpan...', message: `Mengemas kini akaun ${oldId}...` });
+      setGlobalLoading({ active: true, title: 'Saving...', message: `Updating account ${oldId}...` });
       gsCall('updateUserPassword', currentUser.id, oldId, newPassword, cleanNewId)
         .then(res => {
           setGlobalLoading({ active: false });
@@ -467,9 +468,9 @@
               });
             }
             setPasswordModal({ isOpen: false, user: null, oldId: '', newId: '', newPassword: '' });
-            customAlert("Berjaya dikemas kini (kata laluan telah disulitkan di pelayan).");
+            customAlert("Successfully updated kini (password has been disulitkan di server).");
           } else {
-            customAlert('Gagal: ' + (res?.message || ''));
+            customAlert('Failed: ' + (res?.message || ''));
           }
         })
         .catch(err => {
@@ -499,18 +500,18 @@
     };
 
     const handleProcessApproval = (req, isApprove) => {
-      setGlobalLoading({ active: true, title: isApprove ? 'Meluluskan...' : 'Menolak...', message: 'Mengemas kini status permohonan di pelayan...' });
+      setGlobalLoading({ active: true, title: isApprove ? 'Meluluskan...' : 'Menolak...', message: 'Updating status request di server...' });
       const isSingleTxReq = req.requestType === 'UNLOCK_TX_SINGLE' || req.requestType === 'UNLOCK_TX_7D' || Boolean(req.targetTxId);
       const shouldUnlockMonth = isApprove && req.requestType !== 'UNLOCK_SETTINGS' && !isSingleTxReq && Boolean(req.month);
 
-      // Tahap 10 (K1): keputusan dibuat & disimpan SEPENUHNYA di server.
-      // Client hanya hantar requestId + approveflag; status/processedBy/unlockedMonths
-      // ditentukan oleh processEditRequest di Code.gs.
+      // Tahap 10 (K1): keputusan dibuat & saved FULLY di server.
+      // Client only submit requestId + approveflag; status/processedBy/unlockedMonths
+      // ditentukan by processEditRequest di Code.gs.
       gsCall('processEditRequest', currentUser.id, req.id, isApprove)
         .then((res) => {
           setGlobalLoading({ active: false });
           if (!res || !res.ok) {
-            customAlert('Gagal memproses permohonan: ' + ((res && res.message) || 'Ralat pelayan.'));
+            customAlert('Failed processing request: ' + ((res && res.message) || 'Server error.'));
             return;
           }
           if (Array.isArray(res.editRequests)) setEditRequests(res.editRequests);
@@ -521,27 +522,27 @@
           customAlert(
             isApprove
               ? (isSingleTxReq
-                  ? `Permohonan DILULUSKAN. Hanya transaksi "${req.targetItemName || req.targetTxId}" (${req.targetDate}) dibenarkan untuk diedit.`
+                  ? `Request APPROVED. Only transaction "${req.targetItemName || req.targetTxId}" (${req.targetDate}) dibenarkan for diedit.`
                   : shouldUnlockMonth
-                    ? `Permohonan DILULUSKAN & keseluruhan bulan ${req.month} telah dibuka.`
-                    : 'Permohonan akses tetapan telah DILULUSKAN.')
-              : 'Permohonan telah DITOLAK.'
+                    ? `Request APPROVED & overall month ${req.month}has been dibuka.`
+                    : 'Settings access request has been APPROVED.')
+              : 'Request has been REJECTED.'
           );
         })
         .catch(e => { setGlobalLoading({ active: false }); customAlert(e.message); });
     };
 
     const handleRevokeSubmission = (userId, estateName) => {
-      customConfirm(`Batalkan status 'SUBMITTED' untuk ${estateName} (${submitCheckMonth})?`, () => {
-        setGlobalLoading({ active: true, title: 'Membatalkan Status...', message: 'Mengemas kini...' });
+      customConfirm(`Cancel status 'SUBMITTED' for ${estateName}(${submitCheckMonth})?`, () => {
+        setGlobalLoading({ active: true, title: 'Cancel Status...', message: 'Updating...' });
         gsCall('adminRemoveSubmission', currentUser.id, userId, submitCheckMonth)
           .then((res) => {
             setGlobalLoading({ active: false });
             if (res && res.ok) {
               clearLocalSubmissionState(userId, submitCheckMonth, res.users);
-              customAlert(`Status penghantaran ${estateName} telah dibatalkan.`);
+              customAlert(`Status submission ${estateName}has been dibatalkan.`);
             } else {
-              customAlert('Gagal membatalkan status: ' + (res?.message || 'Ralat pelayan.'));
+              customAlert('Failed cancel status: ' + (res?.message || 'Server error.'));
             }
           })
           .catch(e => { setGlobalLoading({ active: false }); customAlert(e.message); });
@@ -554,17 +555,17 @@
       const isCurrentlyUnlocked = currentList.includes('ALL') || currentList.includes(userKey);
       const nextUnlockedState = !isCurrentlyUnlocked;
 
-      setGlobalLoading({ active: true, title: 'Mengubah Polisi...', message: `Mengemas kini ${user.kawasan}...` });
-      // Tahap 10 (K1): kunci bulan ditentukan di server (setMonthUnlock),
-      // termasuk pengembangan senarai 'ALL' dan semakan kawasan tugasan Admin.
+      setGlobalLoading({ active: true, title: 'Mengubah Policy...', message: `Updating ${user.kawasan}...` });
+      // Tahap 10 (K1): lock month ditentukan di server (setMonthUnlock),
+      // termasuk pengembangan list 'ALL' and semakan area tugasan Admin.
       gsCall('setMonthUnlock', currentUser.id, user.id, submitCheckMonth, nextUnlockedState)
         .then((res) => {
           setGlobalLoading({ active: false });
           if (res && res.ok) {
             if (res.unlockedMonths) setUnlockedMonths(res.unlockedMonths);
-            customAlert("Polisi lockdown berjaya dikemas kini.");
+            customAlert("Policy lockdown updated successfully.");
           } else {
-            customAlert('Gagal mengemas kini polisi: ' + ((res && res.message) || 'Ralat pelayan.'));
+            customAlert('Failed updating policy: ' + ((res && res.message) || 'Server error.'));
           }
         })
         .catch(e => { setGlobalLoading({ active: false }); customAlert(e.message); });
@@ -572,24 +573,24 @@
 
     const handleSendNotification = (e) => {
       e.preventDefault();
-      setGlobalLoading({ active: true, title: 'Menghantar Mesej...', message: 'Menghantar notifikasi ke tab akaun...' });
+      setGlobalLoading({ active: true, title: 'Sending Mesej...', message: 'Sending notification ke tab account...' });
       gsCall('sendNotification', emailDraftForm.recipientUserId, emailDraftForm.message, 'NOTIF')
         .then((res) => {
           setGlobalLoading({ active: false });
           if (res && res.ok) {
             if (Array.isArray(res.notifications)) setSystemNotifications(res.notifications);
             setIsBroadcastModalOpen(false);
-            customAlert(`Notifikasi berjaya dihantar (${res.count || 1} penerima).`);
+            customAlert(`Notification successfully submitted (${res.count || 1}penerima).`);
           } else {
-            customAlert('Gagal menghantar: ' + (res?.message || 'Ralat pelayan.'));
+            customAlert('Failed submitting: ' + (res?.message || 'Server error.'));
           }
         })
         .catch(err => { setGlobalLoading({ active: false }); customAlert(err.message); });
     };
 
     const handleClearMyNotifications = () => {
-      customConfirm('Kosongkan semua notifikasi dalam Inbox anda? (Rekod log transaksi tidak akan dipadam)', () => {
-        setGlobalLoading({ active: true, title: 'Mengosongkan Inbox...', message: 'Memadam notifikasi...' });
+      customConfirm('Kosongkan all notification in Inbox anda? (Record log transaction not will be deleted)', () => {
+        setGlobalLoading({ active: true, title: 'Clearing Inbox...', message: 'Deleting notification...' });
         gsCall('clearMyNotifications')
           .then((res) => {
             setGlobalLoading({ active: false });
@@ -602,9 +603,9 @@
               const now = Date.now();
               setLastReadTime(now);
               localStorage.setItem(`notif_time_${currentUser?.id}`, String(now));
-              customAlert('Semua notifikasi telah dikosongkan.');
+              customAlert('All notifications have been cleared.');
             } else {
-              customAlert('Gagal mengosongkan: ' + (res?.message || 'Ralat.'));
+              customAlert('Failed clearing: ' + (res?.message || 'Error.'));
             }
           })
           .catch(err => { setGlobalLoading({ active: false }); customAlert(err.message); });
@@ -613,16 +614,16 @@
 
     const handleAssignLogNotifSheet = () => {
       const url = String(systemBranding?.logNotifSheetUrl || '').trim();
-      if (!url) return customAlert('Sila masukkan Google Sheet URL untuk Log & Notifikasi dahulu.');
-      setGlobalLoading({ active: true, title: 'Menyelaraskan Sheet Log & Notifikasi...', message: 'Mencipta 1 tab bagi setiap akaun...' });
+      if (!url) return customAlert('Please enter Google Sheet URL for Log & Notification dahulu.');
+      setGlobalLoading({ active: true, title: 'Synchronising Sheet Log & Notification...', message: 'Mencipta 1 tab bagi each account...' });
       gsCall('assignLogNotifSheetUrl', currentUser.id, url)
         .then((res) => {
           setGlobalLoading({ active: false });
           if (res && res.ok) {
             if (res.branding) setSystemBranding(res.branding);
-            customAlert(`Berjaya! Google Sheet Log & Notifikasi telah dipautkan (${res.tabCount || 0} tab akaun tersedia).`);
+            customAlert(`Successfully! Google Sheet Log & Notification has been linked (${res.tabCount || 0}tab account tersedia).`);
           } else {
-            customAlert(res?.message || 'Gagal memautkan Google Sheet.');
+            customAlert(res?.message || 'Failed linking Google Sheet.');
           }
         })
         .catch(err => { setGlobalLoading({ active: false }); customAlert(err.message); });
@@ -630,30 +631,30 @@
 
     const handleSyncDatabase = () => {
       setIsSyncing(true);
-      setGlobalLoading({ active: true, title: 'Syncing Data...', message: 'Menyelaraskan pangkalan data utama...' });
+      setGlobalLoading({ active: true, title: 'Syncing Data...', message: 'Synchronising database data utama...' });
       gsCall('syncDatabase', currentUser.id, currentUser.role)
         .then((res) => {
           setGlobalLoading({ active: false });
           setIsSyncing(false);
-          if (!res || !res.ok) return customAlert("Gagal: " + (res?.message || ''));
+          if (!res || !res.ok) return customAlert("Failed: " + (res?.message || ''));
           if (res.notifications) setSystemNotifications(res.notifications);
           if (res.editRequests) setEditRequests(res.editRequests);
           if (res.unlockedMonths) setUnlockedMonths(res.unlockedMonths);
           if (res.users) setUsers(res.users);
           if (res.accountPermissions) setAccountPermissions(res.accountPermissions);
           if (res.monthlyCompletion) setMonthlyCompletion(JSON.parse(JSON.stringify(res.monthlyCompletion)));
-          // AMEND 2: paksa UserInterface reload inventory selepas sync,
-          // walaupun estateUser.id / currentRegion.prefix tidak berubah.
+          // AMEND 2: paksa UserInterface reload inventory after sync,
+          // walaupun estateUser.id / currentRegion.prefix not berubah.
           setDataRefreshTick(v => v + 1);
           fetchHrPendingCount();
-          customAlert("Berjaya! Pangkalan data & kebenaran UI telah diselaraskan.");
+          customAlert("Successfully! Database data & permission UI has been adjusted.");
         })
         .catch((err) => { setGlobalLoading({ active: false }); setIsSyncing(false); customAlert(err.message); });
     };
 
     const handleDeleteUser = (userId) => {
-      customConfirm(`Padam pengguna ${userId}? Google Sheet peribadi akan dipindahkan ke Trash.`, () => {
-        setGlobalLoading({ active: true, title: 'Memadam Akaun...', message: 'Sila tunggu...' });
+      customConfirm(`Delete user ${userId}? Google Sheet personal will dipindahkan ke Trash.`, () => {
+        setGlobalLoading({ active: true, title: 'Deleting Account...', message: 'Please wait...' });
         gsCall('deleteUser', currentUser.id, userId).then((res) => {
           setGlobalLoading({ active: false });
           if (res && res.ok) {
@@ -666,47 +667,47 @@
                 return next;
               });
             }
-            customAlert("Akaun berjaya dipadam.");
+            customAlert("Account deleted successfully.");
           } else {
-            customAlert(res?.message || 'Gagal.');
+            customAlert(res?.message || 'Failed.');
           }
         }).catch(err => { setGlobalLoading({ active: false }); customAlert(err.message); });
       });
     };
 
     const handleToggleBlockUser = (userId) => {
-      setGlobalLoading({ active: true, title: 'Mengubah Status...', message: 'Sila tunggu...' });
+      setGlobalLoading({ active: true, title: 'Mengubah Status...', message: 'Please wait...' });
       gsCall('toggleBlockUser', currentUser.id, userId).then((res) => {
         setGlobalLoading({ active: false });
         if (res && res.ok) {
           setUsers(users.map(x => x.id === userId ? { ...x, status: res.status } : x));
-          customAlert(`Status akaun ${userId}: ${res.status}`);
+          customAlert(`Status account ${userId}: ${res.status}`);
         }
       }).catch(err => { setGlobalLoading({ active: false }); customAlert(err.message); });
     };
 
     const handleSaveSystemSettings = (e) => {
       if (e && e.preventDefault) e.preventDefault();
-      setGlobalLoading({ active: true, title: 'Menyimpan...', message: 'Menyimpan konfigurasi sistem...' });
+      setGlobalLoading({ active: true, title: 'Saving...', message: 'Saving konfigurasi system...' });
       persist('systemBranding', systemBranding)
-        .then(() => { setGlobalLoading({ active: false }); customAlert("Tetapan sistem disimpan."); })
+        .then(() => { setGlobalLoading({ active: false }); customAlert("Settings system saved."); })
         .catch(err => { setGlobalLoading({ active: false }); customAlert(err.message); });
     };
 
     const handleLogoFileUpload = (e) => {
       const file = e.target.files[0]; if (!file) return;
-      setGlobalLoading({ active: true, title: 'Memuat Naik Logo...', message: 'Sila tunggu...' });
+      setGlobalLoading({ active: true, title: 'Memuat Up Logo...', message: 'Please wait...' });
       const reader = new FileReader();
       reader.onload = (evt) => {
         const base64 = evt.target.result.split(',')[1];
         gsCall('uploadLogo', base64, file.type, file.name).then((res) => {
-          if (!res || !res.ok) { setGlobalLoading({ active: false }); return customAlert('Muat naik gagal: ' + ((res && res.message) || 'Ralat pelayan.')); }
+          if (!res || !res.ok) { setGlobalLoading({ active: false }); return customAlert('Upload failed: ' + ((res && res.message) || 'Server error.')); }
           const updated = { ...systemBranding, logoUrl: res.url };
           return persist('systemBranding', updated).then(() => {
             setSystemBranding(updated);
             if (typeof setPublicBranding === 'function') setPublicBranding(updated);
             setGlobalLoading({ active: false });
-            customAlert("Logo sistem berjaya dikemas kini.");
+            customAlert("Logo system updated successfully.");
           });
         }).catch(err => { setGlobalLoading({ active: false }); customAlert(err.message); });
       };
@@ -720,7 +721,7 @@
     return (
       <div className="fixed inset-0 flex flex-col h-screen w-screen overflow-hidden bg-slate-50 text-slate-800 font-sans print:static print:h-auto print:overflow-visible">
         
-        {/* BANNER PRATONTON AKAUN (JIKA DEVELOPER MENGUJI AKAUN LAIN) */}
+        {/* BANNER PREVIEW ACCOUNT (IF DEVELOPER MENGUJI ACCOUNT OTHER) */}
         {previewUser && (
           <div className="bg-amber-600 text-white px-6 py-2 flex items-center justify-between text-xs z-50 shrink-0 print:hidden">
             <div className="flex items-center gap-2 font-bold">
@@ -732,12 +733,12 @@
               onClick={handleExitPreview}
               className="bg-white text-amber-900 font-bold px-4 py-1 rounded-full cursor-pointer hover:bg-amber-50"
             >
-              Keluar Pratonton
+              Exit Preview
             </button>
           </div>
         )}
 
-        {/* BANNER SEMAKAN LADANG (JIKA ADMIN BUKA LADANG DARI ESTATE MONITORING) */}
+        {/* BANNER SEMAKAN ESTATE (IF ADMIN OPEN ESTATE FROM ESTATE MONITORING) */}
         {inspectingEstate && isStockTab && (
           <div className="bg-emerald-900 text-white px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs z-40 shrink-0 print:hidden border-b border-emerald-800">
             <div className="flex items-center gap-2 flex-wrap">
@@ -760,18 +761,66 @@
               onClick={() => { setInspectingEstate(null); setActiveTab('admin_monitoring'); }}
               className="bg-white text-emerald-900 font-bold px-3.5 py-1 rounded-full cursor-pointer hover:bg-emerald-50"
             >
-              ← Kembali
+              ← Back
             </button>
           </div>
         )}
+
+        {/* NAVIGASI MOBILE (sidebar disembunyikan below md) */}
+        <div className="md:hidden shrink-0 bg-emerald-800 text-white shadow-md z-30 print:hidden">
+          <div className="flex items-center gap-2 px-3 py-2 overflow-x-auto custom-scrollbar">
+            {window.SYSTEM_MODULES.filter(m => {
+              if (m.key === 'admin_approval') return false;
+              if (m.key === 'admin_submissions') return canClosingHub;
+              return canPage(m.key);
+            }).map(mod => (
+              <button
+                key={mod.key}
+                type="button"
+                onClick={() => {
+                  if (!mod.key.startsWith('stock_')) setInspectingEstate(null);
+                  setActiveTab(mod.key);
+                }}
+                className={`shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-full text-[11px] font-bold cursor-pointer ${activeTab === mod.key ? 'bg-white text-emerald-900' : 'bg-white/10 text-emerald-100'}`}
+              >
+                {getModuleIcon(mod.key)}
+                <span>{mod.key === 'admin_submissions' ? 'Submissions & Unlock' : mod.label}</span>
+                {mod.key === 'admin_submissions' && pendingRequestsList.length > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full text-[9px] font-black bg-rose-500 text-white">{pendingRequestsList.length}</span>
+                )}
+                {mod.key === 'mod_hr' && visibleHrPendingCount > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full text-[9px] font-black bg-rose-500 text-white">{visibleHrPendingCount}</span>
+                )}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => { setIsNotifOpen(true); const now = Date.now(); setLastReadTime(now); localStorage.setItem(`notif_time_${currentUser?.id}`, String(now)); }}
+              title="Notifications"
+              className="shrink-0 relative p-2 bg-white/10 border border-emerald-600 text-emerald-100 rounded-full cursor-pointer"
+            >
+              <Bell className="w-4 h-4" />
+              {unreadNotifCount > 0 && <span className="absolute -top-1 -right-1 bg-rose-500 text-white text-[9px] font-black px-1.5 rounded-full animate-pulse">{unreadNotifCount}</span>}
+            </button>
+            <button
+              type="button"
+              onClick={async () => { setIsLoggingOut(true); await handleLogout(); }}
+              disabled={isLoggingOut}
+              title="Log Out"
+              className="shrink-0 p-2 bg-white/10 border border-emerald-600 text-emerald-100 rounded-full cursor-pointer disabled:opacity-50"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
 
         {/* BODY CONTAINER */}
         <div className="flex-1 flex flex-row min-h-0 overflow-hidden print:block print:overflow-visible">
           
           {/* SIDEBAR DINAMIK */}
-          <aside className="w-64 h-full shrink-0 bg-emerald-800 text-white flex flex-col justify-between shadow-xl z-20 overflow-hidden print:hidden">
+          <aside className="hidden md:flex md:w-56 lg:w-64 h-full shrink-0 bg-emerald-800 text-white flex-col justify-between shadow-xl z-20 overflow-hidden print:hidden">
             <div className="pt-4 pb-4 space-y-4 overflow-y-auto custom-scrollbar flex-1">
-              {/* ===== TITLE SISTEM DALAM SIDEBAR ===== */}
+              {/* ===== TITLE SYSTEM IN SIDEBAR ===== */}
               <div className="px-5 pb-4 border-b border-emerald-700/60">
                 <div className="flex items-center gap-3">
                   {(systemBranding?.logoUrl || publicBranding?.logoUrl) ? (
@@ -793,7 +842,7 @@
                 <div className="flex items-center gap-2 mt-3 text-xs text-emerald-200">
                   {isStockTab && monitoredEstates.length > 1 ? (
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[10px] font-bold text-emerald-300 uppercase">LADANG AKTIF:</span>
+                      <span className="text-[10px] font-bold text-emerald-300 uppercase">ACTIVE ESTATE:</span>
                       <select
                         value={selectedEstateRegion.prefix}
                         onChange={e => {
@@ -817,11 +866,11 @@
                   )}
                 </div>
               </div>
-              {/* ===== TAMAT TITLE SISTEM ===== */}
+              {/* ===== TAMAT TITLE SYSTEM ===== */}
               {sidebarGroups.map(groupName => {
                 const visibleModules = window.SYSTEM_MODULES.filter(m => {
                   if (m.group !== groupName) return false;
-                  if (m.key === 'admin_approval') return false; // Digabungkan ke dalam admin_submissions
+                  if (m.key === 'admin_approval') return false; // Digabungkan into admin_submissions
                   if (m.key === 'admin_submissions') return canClosingHub;
                   return canPage(m.key);
                 });
@@ -867,7 +916,7 @@
             </div>
 
             <div className="p-4 border-t border-emerald-700/60 bg-emerald-900/40 shrink-0 space-y-3">
-              {/* Butang tindakan (dipindahkan dari header lama) */}
+              {/* Butang tindakan (dipindahkan from header old) */}
               <div className="flex items-center gap-2.5">
                 <button type="button" onClick={handleSyncDatabase} disabled={isSyncing} title="Sync Database" className="p-2 bg-white/10 border border-emerald-600 hover:bg-white/20 text-emerald-100 rounded-full cursor-pointer shadow-xs disabled:opacity-50">
                   <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
@@ -912,10 +961,10 @@
             </div>
           </aside>
 
-          {/* KANDUNGAN UTAMA */}
+          {/* CONTENTS UTAMA */}
           <main className="flex-1 h-full min-h-0 overflow-hidden p-4 sm:p-5 flex flex-col w-full print:p-0 print:overflow-visible print:block">
             
-            {/* 1. SEMUA 6 TAB STOK */}
+            {/* 1. ALL 6 TAB STOCK */}
             {isStockTab && (
               <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar print:overflow-visible">
                 <UserInterface
@@ -972,7 +1021,7 @@
                   <h2 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
                     <MapPin className="w-5 h-5 text-emerald-700" /> Estate Monitoring
                   </h2>
-                  <p className="text-xs text-slate-500 mt-1">Pilih ladang di bawah untuk terus membuka data stok ladang tersebut.</p>
+                  <p className="text-xs text-slate-500 mt-1">Select estate below for directly opening data estate stock that.</p>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {monitoredEstates.map(u => (
@@ -992,13 +1041,13 @@
                         disabled={u.status === 'BLOCKED'}
                         className="w-full py-2.5 rounded-full text-xs font-bold bg-emerald-800 hover:bg-emerald-900 text-white disabled:bg-slate-200 disabled:text-slate-400 cursor-pointer flex items-center justify-center gap-2"
                       >
-                        <Eye className="w-4 h-4" /> Buka Rekod Stok Ladang
+                        <Eye className="w-4 h-4" /> Open Record Stock Estate
                       </button>
                     </div>
                   ))}
                   {monitoredEstates.length === 0 && (
                     <div className="col-span-full p-10 text-center text-xs text-slate-400 bg-white rounded-3xl border border-dashed border-slate-200">
-                      Tiada ladang berdaftar di bawah pemantauan anda.
+                      No estate registered below pemantauan anda.
                     </div>
                   )}
                 </div>
@@ -1009,7 +1058,7 @@
             {activeTab === 'admin_submissions' && (
               <div className="flex-1 flex flex-col min-h-0 overflow-hidden gap-3.5">
 
-                {/* BAR HEADER + RINGKASAN PANTAS + PEMILIH BULAN */}
+                {/* BAR HEADER + SUMMARY FAST + PEMILIH MONTH */}
                 <div className="bg-white px-5 py-4 rounded-3xl border border-slate-100 shadow-sm space-y-3 shrink-0">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
@@ -1018,12 +1067,12 @@
                         <span>Submissions, Lockdown Policy & Unlock Requests</span>
                       </h2>
                       <p className="text-xs text-slate-500 mt-0.5">
-                        Pantau penghantaran laporan bulanan, urus polisi kunci manual & luluskan permohonan buka kunci dalam satu tempat.
+                        Pantau submission report monthly, manage policy lock manual & luluskan request open lock in satu place.
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <div className="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-2xl">
-                        <span className="text-[10px] font-bold text-emerald-700 uppercase">Bulan:</span>
+                        <span className="text-[10px] font-bold text-emerald-700 uppercase">Month:</span>
                         <input
                           type="month"
                           value={submitCheckMonth}
@@ -1043,11 +1092,11 @@
                     </div>
                   </div>
 
-                  {/* JALUR RINGKASAN KPI PANTAS */}
+                  {/* JALUR SUMMARY KPI FAST */}
                   <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1">
                     <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl px-3.5 py-2.5 flex items-center justify-between">
                       <div>
-                        <div className="text-[10px] font-bold text-emerald-700 uppercase">Sudah Hantar</div>
+                        <div className="text-[10px] font-bold text-emerald-700 uppercase">Submitted</div>
                         <div className="text-lg font-black text-emerald-900 leading-tight mt-0.5">
                           {submittedEstatesCount} <span className="text-xs font-semibold text-emerald-600">/ {monitoredEstates.length}</span>
                         </div>
@@ -1057,7 +1106,7 @@
 
                     <div className="bg-rose-50/70 border border-rose-200 rounded-2xl px-3.5 py-2.5 flex items-center justify-between">
                       <div>
-                        <div className="text-[10px] font-bold text-rose-700 uppercase">Belum Hantar</div>
+                        <div className="text-[10px] font-bold text-rose-700 uppercase">Not Submitted</div>
                         <div className="text-lg font-black text-rose-900 leading-tight mt-0.5">
                           {Math.max(0, monitoredEstates.length - submittedEstatesCount)}
                         </div>
@@ -1087,7 +1136,7 @@
 
                     <div className="bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
                       <div>
-                        <div className="text-[10px] font-bold text-slate-500 uppercase">Polisi Auto-Lock</div>
+                        <div className="text-[10px] font-bold text-slate-500 uppercase">Policy Auto-Lock</div>
                         <div className="text-[11px] font-extrabold text-slate-800 mt-0.5 leading-snug">
                           Bulanan: Hari ke-{systemBranding?.lockdownDay || 5}
                         </div>
@@ -1101,7 +1150,7 @@
                           onClick={() => setActiveTab('dev_branding')}
                           className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-emerald-50 hover:text-emerald-800 text-[10px] font-bold text-slate-600 cursor-pointer shrink-0"
                         >
-                          Ubah
+                          Edit
                         </button>
                       ) : (
                         <Lock className="w-5 h-5 text-slate-400 shrink-0" />
@@ -1134,7 +1183,7 @@
                       }`}
                     >
                       <Unlock className="w-3.5 h-3.5" />
-                      <span>Permohonan Unlock</span>
+                      <span>Request Unlock</span>
                       {pendingRequestsList.length > 0 && (
                         <span className="px-2 py-0.2 rounded-full text-[10px] font-black bg-rose-500 text-white animate-pulse">
                           {pendingRequestsList.length}
@@ -1157,21 +1206,21 @@
                   </div>
                 </div>
 
-                {/* SUB-TAB 1: STATUS PENGHANTARAN & LOCKDOWN MANUAL */}
+                {/* SUB-TAB 1: SUBMISSION STATUS & LOCKDOWN MANUAL */}
                 {closingSubTab === 'SUBMISSIONS' && (
                   <div className="flex-1 flex flex-col min-h-0 rounded-3xl shadow-sm border bg-white border-slate-100 overflow-hidden">
                     {pendingRequestsList.length > 0 && (
                       <div className="px-5 py-2.5 bg-amber-50 border-b border-amber-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
                         <div className="text-xs font-bold text-amber-900 flex items-center gap-2">
                           <Unlock className="w-4 h-4 text-amber-600 shrink-0" />
-                          <span>Terdapat <strong>{pendingRequestsList.length}</strong> permohonan buka kunci (Unlock Request) sedang menunggu kelulusan.</span>
+                          <span>Terdapat <strong>{pendingRequestsList.length}</strong> request open lock (Unlock Request) currently menunggu kelulusan.</span>
                         </div>
                         <button
                           type="button"
                           onClick={() => setClosingSubTab('UNLOCK_REQUESTS')}
                           className="px-3.5 py-1 rounded-full text-[11px] font-bold bg-amber-600 hover:bg-amber-700 text-white cursor-pointer"
                         >
-                          Semak Permohonan →
+                          Check Request →
                         </button>
                       </div>
                     )}
@@ -1182,7 +1231,7 @@
                       </span>
                       <input
                         type="text"
-                        placeholder="Cari nama ladang, User ID atau prefix..."
+                        placeholder="Search estate Name, User ID or prefix..."
                         value={submissionSearch}
                         onChange={e => setSubmissionSearch(e.target.value)}
                         className="w-full sm:w-64 rounded-full px-3.5 py-1.5 text-xs border border-slate-200 bg-white outline-none focus:border-emerald-600"
@@ -1193,24 +1242,24 @@
                       <table className="w-full text-left text-xs border-collapse">
                         <thead className="sticky top-0 bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px]">
                           <tr>
-                            <th className="p-3.5">Ladang</th>
+                            <th className="p-3.5">Estate</th>
                             <th className="p-3.5 text-center">ID & Prefix</th>
-                            <th className="p-3.5 text-center">Status Laporan</th>
-                            <th className="p-3.5 text-center">Permohonan Unlock</th>
+                            <th className="p-3.5 text-center">Status Report</th>
+                            <th className="p-3.5 text-center">Request Unlock</th>
                             <th className="p-3.5 text-center">Lockdown Manual</th>
                             <th className="p-3.5 text-center">Tindakan</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                           {paginatedSubmissions.length === 0 ? (
-                            <tr><td colSpan="6" className="p-8 text-center text-slate-400 italic">Tiada ladang ditemui.</td></tr>
+                            <tr><td colSpan="6" className="p-8 text-center text-slate-400 italic">No estate found.</td></tr>
                           ) : paginatedSubmissions.map(u => {
                             const isSubmitted = isEstateSubmittedForMonth(u, submitCheckMonth);
                             const currentUnlocks = unlockedMonths?.[submitCheckMonth] || [];
                             const isUnlocked = currentUnlocks.includes('ALL') || currentUnlocks.includes(u.tabPrefix || u.id);
                             const userPendingReqs = pendingRequestsList.filter(r => String(r.userId) === String(u.id));
 
-                            return (
+ return (
                               <tr key={u.id} className="hover:bg-slate-50/80">
                                 <td className="p-3.5">
                                   <div className="font-bold text-slate-800">{u.kawasan}</div>
@@ -1251,7 +1300,7 @@
                                         : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
                                     }`}
                                   >
-                                    {isUnlocked ? 'UNLOCKED (Klik untuk Lock)' : 'LOCKED (Unlock Manual)'}
+                                    {isUnlocked ? 'UNLOCKED (Click for Lock)' : 'LOCKED (Unlock Manual)'}
                                   </button>
                                 </td>
                                 <td className="p-3.5 text-center whitespace-nowrap">
@@ -1262,7 +1311,7 @@
                                         onClick={() => handleJumpToEstateStock(u)}
                                         className="text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg hover:bg-emerald-100 cursor-pointer"
                                       >
-                                        Stok
+                                        Stock
                                       </button>
                                     )}
                                     {isSubmitted ? (
@@ -1274,7 +1323,7 @@
                                         Revoke
                                       </button>
                                     ) : (
-                                      !canPage('admin_monitoring') && <span className="text-slate-400">-</span>
+ !canPage('admin_monitoring') && <span className="text-slate-400">-</span>
                                     )}
                                   </div>
                                 </td>
@@ -1288,7 +1337,7 @@
                   </div>
                 )}
 
-                {/* SUB-TAB 2: PERMOHONAN UNLOCK (PENDING) */}
+                {/* SUB-TAB 2: REQUEST UNLOCK (PENDING) */}
                 {closingSubTab === 'UNLOCK_REQUESTS' && (
                   <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar bg-white rounded-3xl p-5 sm:p-6 border border-slate-100 shadow-sm space-y-3">
                     <div className="border-b border-slate-100 pb-3 flex flex-wrap items-center justify-between gap-2">
@@ -1296,21 +1345,21 @@
                         <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
                           <Unlock className="w-4 h-4 text-amber-600" /> Permohonan Buka Kunci Menunggu Tindakan ({pendingRequestsList.length})
                         </h3>
-                        <p className="text-xs text-slate-500 mt-0.5">Kelulusan akan membatalkan status penghantaran bulan terlibat supaya ladang boleh mengemas kini data.</p>
+                        <p className="text-xs text-slate-500 mt-0.5">Kelulusan will cancel submission status affected month so that estate can updating data.</p>
                       </div>
                     </div>
 
                     {pendingRequestsList.length === 0 ? (
                       <div className="p-10 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 space-y-2">
                         <CheckCircle2 className="w-9 h-9 text-emerald-500 mx-auto" />
-                        <div className="text-xs font-bold text-slate-700">Tiada Permohonan Unlock Menunggu</div>
-                        <div className="text-[11px] text-slate-400">Semua permohonan buka kunci telah diproses.</div>
+                        <div className="text-xs font-bold text-slate-700">No Request Unlock Menunggu</div>
+                        <div className="text-[11px] text-slate-400">All unlock requests have been processed.</div>
                       </div>
                     ) : (
                       pendingRequestsList.map(req => {
                         const reqOwner = (users || []).find(u => String(u.id) === String(req.userId));
-                        const reqSubmitted = reqOwner ? isEstateSubmittedForMonth(reqOwner, req.month) : false;
-                        return (
+ const reqSubmitted = reqOwner ? isEstateSubmittedForMonth(reqOwner, req.month) : false;
+ return (
                           <div key={req.id} className="p-4 rounded-2xl border border-amber-200 bg-amber-50/40 hover:bg-amber-50/70 transition-all flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
                             <div className="space-y-1.5 flex-1 min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
@@ -1326,14 +1375,14 @@
                                     : 'bg-white text-slate-700 border-slate-200'
                                 }`}>
                                   {req.requestType === 'UNLOCK_SETTINGS'
-                                    ? 'Buka Tetapan'
+                                    ? 'Open Settings'
                                     : (req.requestType === 'UNLOCK_TX_SINGLE' || req.requestType === 'UNLOCK_TX_7D' || req.targetTxId)
-                                      ? `Transaksi Tunggal: ${req.targetItemName || req.targetTxId} (${req.targetDate || req.month})`
-                                      : `Buka Bulan Penuh: ${req.month}`}
+                                      ? `Transaction Tunggal: ${req.targetItemName || req.targetTxId}(${req.targetDate || req.month})`
+                                      : `Open Month Full: ${req.month}`}
                                 </span>
                                 {req.requestType !== 'UNLOCK_SETTINGS' && !req.targetTxId && req.requestType !== 'UNLOCK_TX_SINGLE' && (
                                   <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${reqSubmitted ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>
-                                    {reqSubmitted ? 'Laporan: SUBMITTED' : 'Laporan: BELUM HANTAR'}
+                                    {reqSubmitted ? 'Report: SUBMITTED' : 'Report: NOT SUBMITTED'}
                                   </span>
                                 )}
                               </div>
@@ -1361,7 +1410,7 @@
                               </div>
                             ) : (
                               <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-3 py-1.5 rounded-full">
-                                Mod Semakan Sahaja
+                                Mode Semakan Only
                               </span>
                             )}
                           </div>
@@ -1371,26 +1420,26 @@
                   </div>
                 )}
 
-                {/* SUB-TAB 3: SEJARAH PERMOHONAN UNLOCK */}
+                {/* SUB-TAB 3: HISTORY REQUEST UNLOCK */}
                 {closingSubTab === 'HISTORY' && (
                   <div className="flex-1 flex flex-col min-h-0 rounded-3xl shadow-sm border bg-white border-slate-100 overflow-hidden">
                     <div className="flex-1 min-h-0 overflow-auto custom-scrollbar">
                       <table className="w-full text-left text-xs border-collapse">
                         <thead className="sticky top-0 bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px]">
                           <tr>
-                            <th className="p-3.5">Pemohon / Ladang</th>
-                            <th className="p-3.5 text-center">Bulan / Jenis</th>
-                            <th className="p-3.5">Sebab Permohonan</th>
+                            <th className="p-3.5">Applicant / Estate</th>
+                            <th className="p-3.5 text-center">Month / Type</th>
+                            <th className="p-3.5">Sebab Request</th>
                             <th className="p-3.5 text-center">Status</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                           {processedRequestsList.length === 0 ? (
-                            <tr><td colSpan="4" className="p-10 text-center text-slate-400 italic">Belum ada sejarah permohonan unlock yang telah diproses.</td></tr>
+                            <tr><td colSpan="4" className="p-10 text-center text-slate-400 italic">Not yet ada history request unlock has been processed.</td></tr>
                           ) : processedRequestsList.map((req, idx) => {
                             const reqOwner = (users || []).find(u => String(u.id) === String(req.userId));
-                            const isApproved = req.status === 'LULUS' || req.status === 'APPROVED';
-                            return (
+ const isApproved = req.status === 'LULUS' || req.status === 'APPROVED';
+ return (
                               <tr key={req.id || idx} className="hover:bg-slate-50/70">
                                 <td className="p-3.5">
                                   <div className="font-bold text-slate-800">{reqOwner?.kawasan || req.userName}</div>
@@ -1398,9 +1447,9 @@
                                 </td>
                                 <td className="p-3.5 text-center font-mono font-bold text-slate-700">
                                   {req.requestType === 'UNLOCK_SETTINGS'
-                                    ? 'Tetapan'
+                                    ? 'Settings'
                                     : (req.requestType === 'UNLOCK_TX_SINGLE' || req.requestType === 'UNLOCK_TX_7D' || req.targetTxId)
-                                      ? `Tx: ${req.targetItemName || req.targetTxId} (${req.targetDate || req.month})`
+                                      ? `Tx: ${req.targetItemName || req.targetTxId}(${req.targetDate || req.month})`
                                       : (req.month || '-')}
                                 </td>
                                 <td className="p-3.5 text-slate-600 italic">{req.reason || '-'}</td>
@@ -1507,18 +1556,18 @@
                 </svg>
               );
 
-              return (
+ return (
                 <div className="flex-1 flex flex-col min-h-0 overflow-hidden bg-white rounded-3xl border border-slate-200/80 shadow-xs">
                   
-                  {/* BACKDROP TUTUP DROPDOWN PENAPIS */}
+                  {/* BACKDROP CLOSE DROPDOWN FILTER */}
                   {activeUserDropdown && (
                     <div className="fixed inset-0 z-30" onClick={() => setActiveUserDropdown(null)} />
                   )}
 
-                  {/* TOOLBAR ATAS: SEARCH, ROLE, STATUS, ESTATE, EXPORT & + ADD USER */}
+                  {/* TOOLBAR ABOVE: SEARCH, ROLE, STATUS, ESTATE, EXPORT & + ADD USER */}
                   <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 shrink-0 bg-white">
                     
-                    {/* KIRI: KOTAK CARIAN & 3 PENAPIS PIL */}
+                    {/* LEFT: KOTAK CARIAN & 3 FILTER PIL */}
                     <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[260px]">
                       {/* SEARCH INPUT */}
                       <div className="relative w-full sm:w-60">
@@ -1624,7 +1673,7 @@
                         )}
                       </div>
 
-                      {/* FILTER 3: ESTATE / KAWASAN */}
+                      {/* FILTER 3: ESTATE / AREA */}
                       <div className="relative z-40">
                         <button
                           type="button"
@@ -1687,7 +1736,7 @@
                       )}
                     </div>
 
-                    {/* KANAN: BUTANG EXPORT & + ADD USER */}
+                    {/* RIGHT: BUTANG EXPORT & + ADD USER */}
                     <div className="flex items-center gap-2.5 shrink-0">
                       <button
                         type="button"
@@ -1695,7 +1744,7 @@
                         className="px-4 py-2 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer transition-colors"
                       >
                         <UploadCloud className="w-3.5 h-3.5 text-slate-500" />
-                        <span>Export{selectedUserIds.length > 0 ? ` (${selectedUserIds.length})` : ''}</span>
+                        <span>Export{selectedUserIds.length > 0 ? `(${selectedUserIds.length})` : ''}</span>
                       </button>
 
                       <button
@@ -1709,7 +1758,7 @@
                     </div>
                   </div>
 
-                  {/* JADUAL PENGGUNA DENGAN KEPALA GELAP */}
+                  {/* SCHEDULE USER WITH KEPALA GELAP */}
                   <div className="flex-1 min-h-0 overflow-auto custom-scrollbar">
                     <table className="w-full text-left text-xs border-collapse">
                       <thead className="sticky top-0 z-20 bg-emerald-900 text-white font-semibold text-[11px]">
@@ -1768,8 +1817,8 @@
                           <tr>
                             <td colSpan="9" className="py-14 px-6 text-center text-slate-400">
                               <Users className="w-8 h-8 mx-auto mb-2 text-slate-300" />
-                              <div className="text-xs font-bold text-slate-600">Tiada rekod pengguna ditemui</div>
-                              <div className="text-[11px] text-slate-400 mt-0.5">Cuba ubah carian atau penapis di bahagian atas.</div>
+                              <div className="text-xs font-bold text-slate-600">No user record found</div>
+                              <div className="text-[11px] text-slate-400 mt-0.5">Cuba edit carian or filter at the top.</div>
                             </td>
                           </tr>
                         ) : paginatedUsers.map(u => {
@@ -1783,13 +1832,13 @@
                             .filter(Boolean)
                             .slice(0, 2)
                             .map(w => w[0].toUpperCase())
-                            .join('');
+ .join('');
 
-                          const roleFormatted = u.role
-                            ? u.role.charAt(0).toUpperCase() + u.role.slice(1).toLowerCase()
-                            : 'User';
+ const roleFormatted = u.role
+ ? u.role.charAt(0).toUpperCase() + u.role.slice(1).toLowerCase()
+ : 'User';
 
-                          return (
+ return (
                             <tr
                               key={u.id}
                               className={`transition-colors ${
@@ -1838,7 +1887,7 @@
                                 {u.id}
                               </td>
 
-                              {/* STATUS PIL BERWARNA PENUH */}
+                              {/* STATUS PIL BERWARNA FULL */}
                               <td className="py-3 px-3 align-middle whitespace-nowrap">
                                 <span
                                   className={`inline-flex items-center justify-center px-3 py-0.5 rounded-full text-[10px] font-bold tracking-wide text-white shadow-2xs ${
@@ -1876,14 +1925,14 @@
                                 )}
                               </td>
 
-                              {/* PERMISSIONS (HALAMAN AKTIF) & DRIVE FOLDER */}
+                              {/* PERMISSIONS (PAGE ACTIVE) & DRIVE FOLDER */}
                               <td className="py-3 px-3 align-middle whitespace-nowrap">
                                 <div className="flex items-center gap-1.5">
                                   <button
                                     type="button"
                                     onClick={() => setActiveTab('dev_master_setting')}
                                     className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 cursor-pointer transition-colors"
-                                    title="Urus halaman di Master Setting"
+                                    title="Manage page di Master Setting"
                                   >
                                     {tabCount} Halaman
                                   </button>
@@ -1917,7 +1966,7 @@
                                         type="button"
                                         onClick={() => handleStartPreview(u)}
                                         className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-800 hover:bg-emerald-50 cursor-pointer transition-colors"
-                                        title="Uji Paparan Akaun Ini"
+                                        title="Uji View Account This"
                                       >
                                         <Eye className="w-4 h-4" />
                                       </button>
@@ -1978,7 +2027,7 @@
                     </table>
                   </div>
 
-                  {/* FOOTER PAGINATION: ROWS PER PAGE + NAVIGASI HALAMAN BULAT */}
+                  {/* FOOTER PAGINATION: ROWS PER PAGE + NAVIGASI PAGE BULAT */}
                   <div className="px-5 py-3 border-t border-slate-100 bg-white flex flex-wrap items-center justify-between gap-3 shrink-0">
                     <div className="flex items-center gap-2 text-xs text-slate-600">
                       <span>Rows per page</span>
@@ -2073,12 +2122,12 @@
               />
             )}
 
-            {/* 9. BRANDING, POLISI AUTO-LOCK & LOG/NOTIF SHEET */}
+            {/* 9. BRANDING, POLICY AUTO-LOCK & LOG/NOTIF SHEET */}
             {activeTab === 'dev_branding' && (
               <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar max-w-4xl w-full space-y-4">
                 <div className="rounded-3xl p-6 shadow-sm border bg-white border-slate-100">
                   <h3 className="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2 border-b border-slate-100 pb-3">
-                    <Folder className="w-5 h-5 text-emerald-800" /> Branding, Polisi Auto-Lock & Master Google Drive
+                    <Folder className="w-5 h-5 text-emerald-800" /> Branding, Policy Auto-Lock & Master Google Drive
                   </h3>
                   <form onSubmit={handleSaveSystemSettings} className="space-y-4">
                     <div>
@@ -2088,7 +2137,7 @@
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-emerald-50/50 p-4 rounded-2xl border border-emerald-100">
                       <div>
-                        <label className="block text-xs font-bold text-emerald-900 mb-1">Auto-Lock Bulanan (Hari ke-1 hingga 28)</label>
+                        <label className="block text-xs font-bold text-emerald-900 mb-1">Auto-Lock Monthly (Day ke-1 hingga 28)</label>
                         <input
                           type="number"
                           min="1"
@@ -2097,10 +2146,10 @@
                           value={systemBranding?.lockdownDay ?? 5}
                           onChange={e => setSystemBranding({ ...systemBranding, lockdownDay: Math.max(1, Math.min(28, parseInt(e.target.value, 10) || 5)) })}
                         />
-                        <p className="text-[10px] text-slate-500 mt-1">Bulan terdahulu dikunci automatik bermula hari ini setiap bulan.</p>
+                        <p className="text-[10px] text-slate-500 mt-1">Month terdahulu dikunci automatically bermula today each month.</p>
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-emerald-900 mb-1">Auto-Lock Transaksi Lepas (Bilangan Hari)</label>
+                        <label className="block text-xs font-bold text-emerald-900 mb-1">Auto-Lock Transaction Past (Bilangan Day)</label>
                         <input
                           type="number"
                           min="0"
@@ -2109,7 +2158,7 @@
                           value={systemBranding?.txLockDays ?? 7}
                           onChange={e => setSystemBranding({ ...systemBranding, txLockDays: Math.max(0, parseInt(e.target.value, 10) || 0) })}
                         />
-                        <p className="text-[10px] text-slate-500 mt-1">Lalai: <strong>7 hari</strong>. Transaksi melebihi had ini perlukan kelulusan Admin (0 = matikan).</p>
+                        <p className="text-[10px] text-slate-500 mt-1">Default: <strong>7 day</strong>. Transaction melebihi limit this perlukan kelulusan Admin (0 = disable).</p>
                       </div>
                     </div>
 
@@ -2127,28 +2176,28 @@
                         <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-700">
                           <UploadCloud className="w-4 h-4" /> Upload New Logo
                           <input type="file" accept="image/*" className="hidden" onChange={handleLogoFileUpload} />
-                        </label>
-                      </div>
-                    </div>
+ </label>
+ </div>
+ </div>
 
-                    <div className="pt-3 border-t border-slate-100 flex justify-end">
-                      <button type="submit" className="bg-emerald-800 hover:bg-emerald-900 text-white font-bold py-2.5 px-7 rounded-full text-xs cursor-pointer">Save Settings</button>
-                    </div>
-                  </form>
-                </div>
+ <div className="pt-3 border-t border-slate-100 flex justify-end">
+ <button type="submit" className="bg-emerald-800 hover:bg-emerald-900 text-white font-bold py-2.5 px-7 rounded-full text-xs cursor-pointer">Save Settings</button>
+ </div>
+ </form>
+ </div>
 
-                {/* PAUTAN GOOGLE SHEET KHAS LOG TRANSAKSI & NOTIFIKASI (1 AKAUN = 1 TAB) */}
+ {/* GOOGLE SHEET LINK SPECIAL LOG TRANSACTION & NOTIFICATION (1 ACCOUNT = 1 TAB) */}
                 <div className="rounded-3xl p-6 shadow-sm border bg-white border-slate-100 space-y-3">
                   <div className="border-b border-slate-100 pb-3">
                     <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
-                      <Bell className="w-5 h-5 text-emerald-800" /> Google Sheet Khas: Log Transaksi & Notifikasi (1 Akaun = 1 Sheet Tab)
+                      <Bell className="w-5 h-5 text-emerald-800" /> Google Sheet Special: Log Transaction & Notification (1 Account = 1 Sheet Tab)
                     </h3>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Asingkan log transaksi & notifikasi daripada Master Sheet. Setiap akaun akan mendapat 1 tab khas secara automatik di dalam fail ini.
+                      Separate log transaction & notification from Master Sheet. Each account will get 1 tab special automatically inside this file.
                     </p>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Google Sheet URL (Log & Notifikasi)</label>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Google Sheet URL (Log & Notification)</label>
                     <input
                       type="url"
                       placeholder="https://docs.google.com/spreadsheets/d/..."
@@ -2163,7 +2212,7 @@
                       onClick={handleAssignLogNotifSheet}
                       className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 px-6 rounded-full text-xs cursor-pointer shadow-xs"
                     >
-                      Assign URL & Inisialisasi Tab Akaun
+                      Assign URL & Inisialisasi Tab Account
                     </button>
                   </div>
                 </div>
@@ -2173,16 +2222,16 @@
           </main>
         </div>
 
-        {/* MODAL: ADD NEW USER + PILIHAN HALAMAN & UI TERUS */}
+        {/* MODAL: ADD NEW USER + OPTION PAGE & UI DIRECTLY */}
         {isAddUserModalOpen && (
           <div className="fixed inset-0 bg-slate-900/60 z-[99999] flex items-center justify-center p-4 backdrop-blur-sm">
             <div className="bg-white rounded-3xl p-6 max-w-4xl w-full shadow-2xl max-h-[92vh] flex flex-col">
               <div className="flex justify-between items-center border-b border-slate-100 pb-4 mb-4 shrink-0">
                 <div>
                   <h2 className="text-sm font-extrabold uppercase tracking-wider flex items-center gap-2 text-slate-900">
-                    <UserPlus className="w-4 h-4 text-emerald-800" /> Daftar Akaun Baharu & Tetapkan Kebenaran Halaman
+                    <UserPlus className="w-4 h-4 text-emerald-800" /> Register New Account & Set Page Permissions
                   </h2>
-                  <p className="text-[11px] text-slate-500 mt-0.5">Isi maklumat akaun dan pilih tab halaman yang dibenarkan untuk pengguna ini.</p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">Fill in information account and select tab page dibenarkan for user this.</p>
                 </div>
                 <button type="button" onClick={() => setIsAddUserModalOpen(false)} className="text-slate-400 hover:text-rose-500 p-1.5 cursor-pointer"><XIcon className="w-5 h-5" /></button>
               </div>
@@ -2199,11 +2248,11 @@
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">Full Name *</label>
-                    <input type="text" required placeholder="Nama Penuh..." className="w-full rounded-xl p-2.5 text-xs border border-slate-200" value={newUserForm.name} onChange={e => setNewUserForm({ ...newUserForm, name: e.target.value })} />
+                    <input type="text" required placeholder="Full Name..." className="w-full rounded-xl p-2.5 text-xs border border-slate-200" value={newUserForm.name} onChange={e => setNewUserForm({ ...newUserForm, name: e.target.value })} />
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">Email Address *</label>
-                    <input type="email" required placeholder="nama@email.com" className="w-full rounded-xl p-2.5 text-xs border border-slate-200" value={newUserForm.email} onChange={e => setNewUserForm({ ...newUserForm, email: e.target.value })} />
+                    <input type="email" required placeholder="name@email.com" className="w-full rounded-xl p-2.5 text-xs border border-slate-200" value={newUserForm.email} onChange={e => setNewUserForm({ ...newUserForm, email: e.target.value })} />
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-emerald-800 mb-1">Base Role *</label>
@@ -2224,46 +2273,19 @@
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">Estate / Department Name</label>
-                    <input type="text" placeholder="Nama Ladang atau Jabatan..." className="w-full rounded-xl p-2.5 text-xs border border-slate-200" value={newUserForm.kawasan} onChange={e => setNewUserForm({ ...newUserForm, kawasan: e.target.value })} />
+                    <input type="text" placeholder="Estate or Department Name..." className="w-full rounded-xl p-2.5 text-xs border border-slate-200" value={newUserForm.kawasan} onChange={e => setNewUserForm({ ...newUserForm, kawasan: e.target.value })} />
                   </div>
 
                   {newUserForm.role === 'USER' && (
-                    <div className="md:col-span-2 bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex flex-wrap items-center gap-4">
-                          <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
-                            <input
-                              type="checkbox"
-                              className="w-4 h-4 accent-emerald-700"
-                              checked={newUserForm.createStockSheet}
-                              onChange={e => setNewUserForm({ ...newUserForm, createStockSheet: e.target.checked })}
-                            />
-                            Jana Sheet Stok (Inventori)
-                          </label>
-
-                          <label className="flex items-center gap-2 text-xs font-bold text-emerald-900 cursor-pointer">
-                            <input
-                              type="checkbox"
-                              className="w-4 h-4 accent-emerald-700"
-                              checked={newUserForm.createSettingsSheet}
-                              onChange={e => setNewUserForm({ ...newUserForm, createSettingsSheet: e.target.checked })}
-                            />
-                            Jana Sheet Estate Settings
-                          </label>
-                        </div>
-
-                        {(newUserForm.createStockSheet || newUserForm.createSettingsSheet) && (
-                          <input
-                            type="text"
-                            placeholder="Drive Folder ID (Optional)"
-                            className="rounded-lg px-3 py-1.5 text-xs border border-slate-200 bg-white font-mono w-64"
-                            value={newUserForm.driveFolderId}
-                            onChange={e => setNewUserForm({ ...newUserForm, driveFolderId: e.target.value })}
-                          />
-                        )}
-                      </div>
-                      <p className="text-[10px] text-slate-500">
-                        Kedua-dua fail Google Sheet akan dibina serentak di dalam folder Google Drive akaun ini (jika Folder ID dikosongkan, folder baharu akan dicipta automatik di dalam Master Drive).
+                    <div className="md:col-span-2 bg-emerald-50 border border-emerald-200 p-3.5 rounded-xl">
+                      <p className="text-xs font-bold text-emerald-900">
+                        Created automatically — no option folder:
+                      </p>
+                      <p className="text-[11px] text-emerald-800 mt-1 leading-relaxed">
+                        A new account folder will be created in Master Drive, and both files
+                        <span className="font-bold"> Stock Sheet (Inventory)</span> and
+                        <span className="font-bold"> Estate Settings</span> will be created simultaneously inside that account folder.
+ Both files will not be created in Master Drive / root.
                       </p>
                     </div>
                   )}
@@ -2271,7 +2293,7 @@
 
                 <div className="border-t border-slate-200 pt-4">
                   <div className="text-xs font-extrabold text-emerald-900 uppercase tracking-wider mb-3 flex items-center gap-2">
-                    <Shield className="w-4 h-4" /> Pilih Halaman / Tab & Kawalan UI Akaun Ini
+                    <Shield className="w-4 h-4" /> Select Pages / Tabs & Kawalan UI Account This
                   </div>
                   <PermissionPicker
                     compact={true}
@@ -2281,9 +2303,9 @@
                 </div>
 
                 <div className="flex justify-end gap-3 pt-4 border-t border-slate-100 shrink-0">
-                  <button type="button" onClick={() => setIsAddUserModalOpen(false)} className="px-6 py-2.5 rounded-full text-xs font-bold bg-slate-100 hover:bg-slate-200 cursor-pointer">Batal</button>
+                  <button type="button" onClick={() => setIsAddUserModalOpen(false)} className="px-6 py-2.5 rounded-full text-xs font-bold bg-slate-100 hover:bg-slate-200 cursor-pointer">Cancel</button>
                   <button type="submit" className="text-white font-bold py-2.5 px-6 rounded-full text-xs bg-emerald-800 hover:bg-emerald-900 cursor-pointer shadow-sm">
-                    Daftar Akaun & Simpan Kebenaran
+                    Register Account & Save Permission
                   </button>
                 </div>
               </form>
@@ -2310,12 +2332,12 @@
                   <input type="text" required value={passwordModal.newId} onChange={e => setPasswordModal({ ...passwordModal, newId: e.target.value })} placeholder="New User ID" className="w-full rounded-xl p-2.5 text-xs border border-slate-200 font-mono" />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Kata Laluan Baharu (PBKDF2 Encrypted)</label>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">New Password (PBKDF2 Encrypted)</label>
                   <input type="text" required minLength={12} value={passwordModal.newPassword} onChange={e => setPasswordModal({ ...passwordModal, newPassword: e.target.value })} placeholder="Minimum 12 aksara..." className="w-full rounded-xl p-2.5 text-xs border border-slate-200 font-mono" />
                 </div>
                 <div className="flex justify-end gap-2 pt-3">
-                  <button type="button" onClick={() => setPasswordModal({ isOpen: false, user: null, oldId: '', newId: '', newPassword: '' })} className="px-4 py-2 rounded-full text-xs font-bold bg-slate-100 cursor-pointer">Batal</button>
-                  <button type="submit" disabled={isUpdatingPassword} className="px-5 py-2 rounded-full text-xs font-bold bg-emerald-800 text-white cursor-pointer">Simpan</button>
+                  <button type="button" onClick={() => setPasswordModal({ isOpen: false, user: null, oldId: '', newId: '', newPassword: '' })} className="px-4 py-2 rounded-full text-xs font-bold bg-slate-100 cursor-pointer">Cancel</button>
+                  <button type="submit" disabled={isUpdatingPassword} className="px-5 py-2 rounded-full text-xs font-bold bg-emerald-800 text-white cursor-pointer">Save</button>
                 </div>
               </form>
             </div>
@@ -2357,23 +2379,23 @@
                 })}
               </div>
               <div className="flex justify-end gap-2 pt-4">
-                <button type="button" onClick={() => setAssignModal({ ...assignModal, isOpen: false })} className="px-4 py-2 rounded-full text-xs font-bold bg-slate-100 cursor-pointer">Batal</button>
+                <button type="button" onClick={() => setAssignModal({ ...assignModal, isOpen: false })} className="px-4 py-2 rounded-full text-xs font-bold bg-slate-100 cursor-pointer">Cancel</button>
                 <button
                   type="button"
                   onClick={() => {
-                    setGlobalLoading({ active: true, title: 'Menyimpan...', message: 'Mengemas kini akses ladang...' });
+                    setGlobalLoading({ active: true, title: 'Saving...', message: 'Updating access estate...' });
                     gsCall('updateAdminRegions', currentUser.id, assignModal.adminId, assignModal.selectedRegions).then(res => {
                       setGlobalLoading({ active: false });
                       if (res && res.ok) {
                         setUsers(users.map(u => u.id === assignModal.adminId ? { ...u, assignedRegions: assignModal.selectedRegions } : u));
                         setAssignModal({ isOpen: false, adminId: '', adminName: '', selectedRegions: [] });
-                        customAlert("Akses ladang dikemas kini.");
+                        customAlert("Access estate updated kini.");
                       }
                     });
                   }}
                   className="px-5 py-2 rounded-full text-xs font-bold bg-emerald-800 text-white cursor-pointer"
                 >
-                  Simpan
+                  Save
                 </button>
               </div>
             </div>
@@ -2387,7 +2409,7 @@
               <h3 className="font-bold text-sm">Google Drive Sync — {folderModal.userName}</h3>
               <input type="text" className="w-full rounded-xl p-2.5 text-xs border font-mono" placeholder="Drive Folder ID..." value={folderModal.folderId} onChange={e => setFolderModal({ ...folderModal, folderId: e.target.value })} />
               <div className="flex justify-end gap-2">
-                <button type="button" onClick={() => setFolderModal({ ...folderModal, isOpen: false })} className="px-4 py-2 rounded-full text-xs font-bold bg-slate-100 cursor-pointer">Batal</button>
+                <button type="button" onClick={() => setFolderModal({ ...folderModal, isOpen: false })} className="px-4 py-2 rounded-full text-xs font-bold bg-slate-100 cursor-pointer">Cancel</button>
                 <button
                   type="button"
                   onClick={() => {
@@ -2397,8 +2419,8 @@
                       if (res && res.ok) {
                         setUsers(users.map(u => u.id === folderModal.userId ? { ...u, driveFolderId: res.newFolderId } : u));
                         setFolderModal({ isOpen: false, userId: '', userName: '', folderId: '' });
-                        customAlert("Folder Drive dikemas kini.");
-                      } else customAlert(res?.message || 'Gagal.');
+                        customAlert("Folder Drive updated kini.");
+                      } else customAlert(res?.message || 'Failed.');
                     });
                   }}
                   className="px-5 py-2 rounded-full text-xs font-bold bg-emerald-800 text-white cursor-pointer"
@@ -2415,25 +2437,25 @@
           <div className="fixed inset-0 bg-slate-900/60 z-[99999] flex items-center justify-center p-4 backdrop-blur-sm">
             <div className="bg-white rounded-3xl p-6 max-w-lg w-full shadow-2xl">
               <div className="flex justify-between items-center border-b pb-3 mb-4">
-                <h3 className="font-bold text-sm">Hantar Notifikasi / Amaran</h3>
+                <h3 className="font-bold text-sm">Submit Notification / Warning</h3>
                 <button type="button" onClick={() => setIsBroadcastModalOpen(false)}><XIcon className="w-5 h-5 text-slate-400" /></button>
               </div>
               <form onSubmit={handleSendNotification} className="space-y-3">
                 <select className="w-full rounded-xl p-2.5 text-xs border font-bold" value={emailDraftForm.recipientUserId} onChange={e => setEmailDraftForm({ ...emailDraftForm, recipientUserId: e.target.value })}>
-                  <option value="ALL_DATA_ENTRY">Semua Pengguna (Broadcast All)</option>
+                  <option value="ALL_DATA_ENTRY">All Users (Broadcast All)</option>
                   {(users || []).map(u => <option key={u.id} value={u.id}>{u.name} ({u.id})</option>)}
                 </select>
                 <textarea rows="4" required className="w-full rounded-xl p-3 text-xs border" value={emailDraftForm.message} onChange={e => setEmailDraftForm({ ...emailDraftForm, message: e.target.value })} />
                 <div className="flex justify-end gap-2">
-                  <button type="button" onClick={() => setIsBroadcastModalOpen(false)} className="px-4 py-2 rounded-full text-xs font-bold bg-slate-100 cursor-pointer">Batal</button>
-                  <button type="submit" className="px-5 py-2 rounded-full text-xs font-bold bg-emerald-800 text-white cursor-pointer">Hantar</button>
+                  <button type="button" onClick={() => setIsBroadcastModalOpen(false)} className="px-4 py-2 rounded-full text-xs font-bold bg-slate-100 cursor-pointer">Cancel</button>
+                  <button type="submit" className="px-5 py-2 rounded-full text-xs font-bold bg-emerald-800 text-white cursor-pointer">Submit</button>
                 </div>
               </form>
             </div>
           </div>
         )}
 
-        {/* MODAL: NOTIFIKASI INBOX */}
+        {/* MODAL: NOTIFICATION INBOX */}
         {isNotifOpen && (
           <div className="fixed inset-0 bg-slate-900/60 z-[99999] flex items-center justify-center p-4 backdrop-blur-sm">
             <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden max-h-[80vh] flex flex-col">
@@ -2448,7 +2470,7 @@
                       onClick={handleClearMyNotifications}
                       className="px-3 py-1 rounded-full text-[11px] font-bold bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 cursor-pointer flex items-center gap-1"
                     >
-                      <Trash2 className="w-3.5 h-3.5" /> Clear Notifikasi
+                      <Trash2 className="w-3.5 h-3.5" /> Clear Notification
                     </button>
                   )}
                   <button type="button" onClick={() => setIsNotifOpen(false)} className="cursor-pointer">
@@ -2458,7 +2480,7 @@
               </div>
               <div className="p-4 overflow-y-auto space-y-2.5 bg-slate-50 flex-1">
                 {myNotifications.length === 0 ? (
-                  <div className="text-center text-xs text-slate-400 py-10">Tiada notifikasi.</div>
+                  <div className="text-center text-xs text-slate-400 py-10">No notification.</div>
                 ) : (
                   [...myNotifications].reverse().map((n, i) => (
                     <div key={n.id || i} className="p-3.5 bg-white rounded-2xl border border-slate-200 text-xs">

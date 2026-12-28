@@ -49,7 +49,7 @@
     const allowEdit = canUI('canEditTx');
     const allowDelete = canUI('canDeleteTx');
 
-    // Pastikan jika state asal masih 'DASHBOARD', terus papar tab 'BALANCE'
+    // Pastikan if state asal still 'DASHBOARD', directly display tab 'BALANCE'
     const activeSubTab = !txSubTab || txSubTab === 'DASHBOARD' ? 'BALANCE' : txSubTab;
 
     // STATE ROWS PER PAGE & SORTING (IKUT GAYA TABLE USER MANAGEMENT)
@@ -57,7 +57,7 @@
     const [dashRowsPerPage, setDashRowsPerPage] = useState(10);
     const [dashSort, setDashSort] = useState({ key: null, dir: 'asc' });
 
-    // STATE CARIAN, FILTER KOLUM & POPUP ITEM PHYSICAL STOCK BALANCE
+    // STATE CARIAN, FILTER COLUMN & POPUP ITEM PHYSICAL STOCK BALANCE
     const [dashSearchQuery, setDashSearchQuery] = useState('');
     const [dashColFilters, setDashColFilters] = useState({
       code: '',
@@ -111,7 +111,7 @@
       Object.values(dashColFilters).some(v => String(v || '').trim() !== '');
 
     const handleOpenIssueOutFromBalance = (item) => {
-      // Jika item ialah item Repack, buka borang Issue Repack to Field (bukan KELUAR biasa)
+      // If item is item Repack, open borang Issue Repack to Field (bukan EXIT biasa)
       if (item.repackConfig && setRepackIssueForm && setIsRepackIssueModalOpen) {
         setRepackIssueForm(prev => ({
           ...prev,
@@ -192,18 +192,18 @@
       setPageTx(1);
     };
 
-    // PILIHAN DROPDOWN ITEM DINAMIK UNTUK STOCK BALANCE
+    // OPTION DROPDOWN ITEM DINAMIK FOR STOCK BALANCE
     const uniqueDashItems = useMemo(
       () => Array.from(new Set((filteredDashInventory || []).map(i => i.name))).filter(Boolean).sort(),
       [filteredDashInventory]
     );
 
-    // PENAPIS, CARIAN, SUSUNAN & PAGINATION UNTUK STOCK BALANCE
+    // FILTER, CARIAN, ORDER & PAGINATION FOR STOCK BALANCE
     const sortedDashInventory = useMemo(() => {
       const q = dashSearchQuery.trim().toLowerCase();
       const filtered = (filteredDashInventory || []).filter(item => {
         if (q) {
-          const haystack = `${item.code || ''} ${item.name || ''} ${item.category || ''}`.toLowerCase();
+          const haystack = `${item.code || ''}${item.name || ''}${item.category || ''}`.toLowerCase();
           if (!haystack.includes(q)) return false;
         }
         if (dashColFilters.code && !String(item.code || '').toLowerCase().includes(dashColFilters.code.trim().toLowerCase())) {
@@ -214,7 +214,7 @@
         }
         if (dashColFilters.balance) {
           const bSearch = dashColFilters.balance.trim().toLowerCase();
-          const bText = `${item.balance || 0} ${item.uom || ''}`.toLowerCase();
+          const bText = `${item.balance || 0}${item.uom || ''}`.toLowerCase();
           if (!bText.includes(bSearch)) return false;
         }
         if (dashColFilters.unitCost) {
@@ -259,7 +259,7 @@
       [sortedDashInventory, pageDash, dashRowsPerPage]
     );
 
-    // PARSE DATA TRANSACTION LOG UNTUK FILTER & PAPARAN
+    // PARSE DATA TRANSACTION LOG FOR FILTER & VIEW
     const parsedTxList = useMemo(() => {
       return (filteredTxList || []).map(tx => {
         const itm = (inventory || []).find(i => i.id === tx.itemId) || { name: 'Item', code: '-', uom: '' };
@@ -281,7 +281,7 @@
         let transactionNo = '-';
         if (tx.type === 'TAMBAH' || tx.type === 'OPENING_STOCK' || tx.type === 'REPACK_MASUK') {
           transactionNo = invNo || doNo || '-';
-        } else if (tx.type === 'KELUAR' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE' || tx.type === 'PINDAHAN') {
+        } else if (tx.type === 'KELUAR' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE' || tx.type === 'TRANSFER') {
           transactionNo = sinNo || '-';
         } else if (tx.type === 'PENYELARASAN') {
           transactionNo = dnNo || cnNo || sinNo || invNo || doNo || '-';
@@ -313,7 +313,7 @@
           case 'TAMBAH': typeLabel = 'INBOUND'; break;
           case 'KELUAR': typeLabel = 'OUTBOUND'; break;
           case 'PENYELARASAN': typeLabel = 'ADJUSTMENT'; break;
-          case 'PINDAHAN': typeLabel = 'TRANSFER'; break;
+          case 'TRANSFER': typeLabel = 'TRANSFER'; break;
           case 'OPENING_STOCK':
           case 'OPENING': typeLabel = 'OPENING'; break;
           case 'REPACK_MASUK': typeLabel = 'REPACK IN'; break;
@@ -324,7 +324,7 @@
 
         const qtySign = (
           tx.type === 'KELUAR' ||
-          tx.type === 'PINDAHAN' ||
+          tx.type === 'TRANSFER' ||
           tx.type.includes('KELUAR') ||
           tx.type === 'REPACK_ISSUE' ||
           (tx.type === 'PENYELARASAN' && rawNotes.includes('-'))
@@ -342,7 +342,7 @@
       });
     }, [filteredTxList, inventory]);
 
-    // PILIHAN DROPDOWN DINAMIK BERDASARKAN DATA SEMASA
+    // OPTION DROPDOWN DINAMIK BERDASARKAN DATA DURING
     const uniqueTxDates = useMemo(
       () => Array.from(new Set(parsedTxList.map(r => r.tx.date))).filter(Boolean),
       [parsedTxList]
@@ -364,7 +364,7 @@
       [parsedTxList]
     );
 
-    // TAPIS MENGIKUT HEADER COLUMN & SUSUNAN
+    // TAPIS MENGIKUT HEADER COLUMN & ORDER
     const colFilteredTxList = useMemo(() => {
       const filtered = parsedTxList.filter(row => {
         if (txColFilters.date && row.tx.date !== txColFilters.date) return false;
@@ -373,7 +373,7 @@
         if (txColFilters.type && row.typeLabel !== txColFilters.type) return false;
         if (txColFilters.qty) {
           const qSearch = txColFilters.qty.trim().toLowerCase();
-          const qText = `${row.qtySign}${row.tx.qty} ${row.itm.uom || ''}`.toLowerCase();
+          const qText = `${row.qtySign}${row.tx.qty}${row.itm.uom || ''}`.toLowerCase();
           if (!qText.includes(qSearch)) return false;
         }
         if (txColFilters.destination && row.destinationDisplay !== txColFilters.destination) return false;
@@ -389,7 +389,7 @@
       [colFilteredTxList, pageTx, txRowsPerPage]
     );
 
-    // KOMPONEN IKON ANAK PANAH SUSUNAN HEADER (⇅)
+    // KOMPONEN IKON ANAK PANAH ORDER HEADER (⇅)
     const SortArrows = ({ activeKey, colKey }) => (
       <svg
         className={`w-3 h-3 inline-block ml-1 transition-opacity ${
@@ -501,7 +501,7 @@
 
     return (
       <div className="space-y-5 w-full animate-in fade-in duration-300 max-w-7xl">
-        {/* TAJUK HALAMAN PENUH: STOCK TRANSACTION */}
+        {/* TAJUK PAGE FULL: STOCK TRANSACTION */}
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-2xl font-black text-slate-800 tracking-tight">Stock Transaction</h2>
@@ -514,9 +514,9 @@
           </span>
         </div>
 
-        {/* BARIS GABUNGAN: SUB-TAB DI KIRI & BUTANG IN/OUT DI KANAN */}
+        {/* ROW GABUNGAN: SUB-TAB DI LEFT & BUTANG IN/OUT DI RIGHT */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          {/* KIRI: SUIS TOGGLE SUB-TAB (STOCK BALANCE | TRANSACTION LOG) */}
+          {/* LEFT: SUIS TOGGLE SUB-TAB (STOCK BALANCE | TRANSACTION LOG) */}
           <div className="flex flex-wrap bg-slate-100/80 p-1 rounded-lg w-max max-w-full gap-1 border border-slate-200">
             <button
               type="button"
@@ -543,7 +543,7 @@
             </button>
           </div>
 
-          {/* KANAN: BUTANG AKSI TRANSAKSI (DIKAWAL TERUS DARI MASTER SETTING) */}
+          {/* RIGHT: BUTANG AKSI TRANSACTION (DIKAWAL DIRECTLY FROM MASTER SETTING) */}
           {(showMovements || showOpening) && (
             <div className="flex flex-wrap items-center gap-2 ml-auto">
               {showMovements && (
@@ -604,7 +604,7 @@
 
                   <button
                     type="button"
-                    onClick={() => { setTxForm({ ...txForm, type: 'PINDAHAN', selectedCategory: '' }); setIsTxModalOpen(true); }}
+                    onClick={() => { setTxForm({ ...txForm, type: 'TRANSFER', selectedCategory: '' }); setIsTxModalOpen(true); }}
                     className="bg-white border border-indigo-200 hover:bg-indigo-50 hover:border-indigo-300 text-indigo-700 font-semibold px-3.5 py-2 rounded-lg text-xs flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
                   >
                     <MapPin className="w-3.5 h-3.5" /> {t('btn_transfer')}
@@ -612,7 +612,7 @@
                 </>
               )}
 
-              {/* Butang Opening Balance — Terus Buka Borang Tanpa Password */}
+              {/* Butang Opening Balance — Directly Open Borang Tanpa Password */}
               {showOpening && (
                 <button
                   type="button"
@@ -629,13 +629,13 @@
           )}
         </div>
 
-        {/* PAPARAN SUB-TAB */}
+        {/* VIEW SUB-TAB */}
         <div className="items-start">
 
-          {/* SUB-TAB 1: BAKI STOK */}
+          {/* SUB-TAB 1: STOCK BALANCE */}
           {activeSubTab === 'BALANCE' && (
             <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col h-[700px] 2xl:h-[800px]">
-              {/* TOOLBAR ATAS */}
+              {/* TOOLBAR ABOVE */}
               <div className="px-5 py-4 border-b border-slate-100 flex flex-col xl:flex-row justify-between items-start xl:items-center bg-white gap-4 shrink-0">
                 <div>
                   <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2 flex-wrap">
@@ -650,7 +650,7 @@
                   </h3>
                   <span className="text-[11px] text-slate-500 font-medium">
                     {t('branch')}: {currentRegion?.name}
-                    {showMovements && ' • Click any item row to Issue Out'}
+                    {showMovements && '• Click any item row to Issue Out'}
                   </span>
                 </div>
 
@@ -677,7 +677,7 @@
                 </div>
               </div>
 
-              {/* JADUAL DENGAN HEADER GELAP & PENAPIS KOLUM */}
+              {/* SCHEDULE WITH HEADER GELAP & FILTER COLUMN */}
               <div className="overflow-auto flex-1 custom-scrollbar p-0">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead className="sticky top-0 z-20 shadow-xs">
@@ -686,7 +686,7 @@
                         Date
                       </th>
                       <th className="py-3 px-3 bg-emerald-900 whitespace-nowrap">
-                        Transaction No
+                        Transaction No.
                       </th>
                       <th className="py-3 px-3 bg-emerald-900 whitespace-nowrap">
                         Item
@@ -778,8 +778,8 @@
                       <tr>
                         <td colSpan="7" className="py-12 px-5 text-center text-slate-400 italic">
                           {hasActiveDashColFilter
-                            ? 'No stock items match the selected filters.'
-                            : 'No stock items found.'}
+                            ? 'No. stock items match the selected filters.'
+                            : 'No. stock items found.'}
                         </td>
                       </tr>
                     )}
@@ -791,10 +791,10 @@
             </div>
           )}
 
-          {/* SUB-TAB 2: TRANSAKSI LOG */}
+          {/* SUB-TAB 2: TRANSACTION LOG */}
           {activeSubTab === 'LOG' && (
             <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col h-[700px] 2xl:h-[800px]">
-              {/* TOOLBAR ATAS */}
+              {/* TOOLBAR ABOVE */}
               <div className="px-5 py-4 border-b border-slate-100 flex flex-col xl:flex-row justify-between items-start xl:items-center bg-white gap-4 shrink-0">
                 <div>
                   <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2 flex-wrap">
@@ -829,7 +829,7 @@
                     </svg>
                     <input
                       type="text"
-                      placeholder="Search Item or Transaction No..."
+                      placeholder="Search Item or Transaction No...."
                       className="w-full pl-9 pr-4 py-2 text-xs bg-white border border-slate-200 rounded-full outline-none focus:border-emerald-800 text-slate-800 placeholder:text-slate-400"
                       value={searchTxQuery}
                       onChange={e => { setSearchTxQuery(e.target.value); setPageTx(1); }}
@@ -838,11 +838,11 @@
                 </div>
               </div>
 
-              {/* JADUAL DENGAN HEADER GELAP (BG-EMERALD-900) */}
+              {/* SCHEDULE WITH HEADER GELAP (BG-EMERALD-900) */}
               <div className="overflow-auto flex-1 custom-scrollbar p-0">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead className="sticky top-0 z-20 shadow-xs">
-                    {/* BARIS 1: KEPALA JADUAL GELAP */}
+                    {/* ROW 1: KEPALA SCHEDULE GELAP */}
                     <tr className="bg-emerald-900 text-white font-semibold text-[11px]">
                       <th
                         onClick={() => handleToggleTxSort('date')}
@@ -854,7 +854,7 @@
                         onClick={() => handleToggleTxSort('txNo')}
                         className="py-3 px-3 bg-emerald-900 cursor-pointer select-none whitespace-nowrap hover:bg-emerald-800/70 transition-colors"
                       >
-                        Transaction No <SortArrows activeKey={txSort.key} colKey="txNo" />
+                        Transaction No. <SortArrows activeKey={txSort.key} colKey="txNo" />
                       </th>
                       <th
                         onClick={() => handleToggleTxSort('item')}
@@ -891,7 +891,7 @@
                       </th>
                     </tr>
 
-                    {/* BARIS 2: PENAPIS KOLUM */}
+                    {/* ROW 2: FILTER COLUMN */}
                     <tr className="border-b border-slate-200 bg-slate-50/95 backdrop-blur-xs">
                       <th className="py-2 pl-5 pr-2 font-normal bg-slate-50/95">
                         <select
@@ -906,7 +906,7 @@
                       <th className="p-2 font-normal bg-slate-50/95">
                         <input
                           type="text"
-                          placeholder="Filter No..."
+                          placeholder="Filter No...."
                           value={txColFilters.txNo}
                           onChange={e => updateTxColFilter('txNo', e.target.value)}
                           className="w-full min-w-[100px] border border-slate-200 rounded-full px-3 py-1 text-[11px] bg-white text-slate-700 outline-none focus:border-emerald-800"
@@ -1015,13 +1015,13 @@
                             <td className="py-3 px-3 text-center whitespace-nowrap">
                               <span
                                 className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wide text-white shadow-2xs ${
-                                  tx.type === 'TAMBAH' || tx.type.includes('MASUK')
+                                  tx.type === 'TAMBAH' || tx.type.includes('IN')
                                     ? 'bg-emerald-500'
                                     : tx.type === 'OPENING_STOCK' || tx.type === 'OPENING'
                                       ? 'bg-slate-500'
                                       : tx.type === 'PENYELARASAN'
                                         ? 'bg-amber-500'
-                                        : tx.type === 'PINDAHAN'
+                                        : tx.type === 'TRANSFER'
                                           ? 'bg-indigo-500'
                                           : 'bg-rose-500'
                                 }`}
@@ -1072,8 +1072,8 @@
                                     )}
                                   </>
                                 ) : (
-                                  (allowEdit || allowDelete) && (
-                                    isPendingApproval ? (
+ (allowEdit || allowDelete) && (
+ isPendingApproval ? (
                                       <span className="px-2.5 py-1 text-[10px] font-bold text-slate-500 bg-slate-100 border border-slate-200 rounded-full inline-flex items-center gap-1">
                                         <Clock className="w-3 h-3" /> Pending Admin
                                       </span>
@@ -1099,8 +1099,8 @@
                       <tr>
                         <td colSpan="8" className="py-12 px-5 text-center text-slate-400 italic">
                           {hasActiveColFilter
-                            ? 'No transactions match the selected column filters.'
-                            : 'No records found for the selected criteria.'}
+                            ? 'No. transactions match the selected column filters.'
+                            : 'No. records found for the selected criteria.'}
                         </td>
                       </tr>
                     )}
@@ -1113,7 +1113,7 @@
           )}
         </div>
 
-        {/* POPUP QUICK ISSUE OUT APABILA BARIS ITEM DITEKAN */}
+        {/* POPUP QUICK ISSUE OUT WHEN ROW ITEM DITEKAN */}
         {selectedBalanceItem && (
           <div
             className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-[1px] p-4"

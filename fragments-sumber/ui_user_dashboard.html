@@ -30,7 +30,7 @@
     const showSlowMoving   = canUI('dash_slow_moving');
     
     // -----------------------------------------------------------------------
-    // 1. STATE & DATABASE SYNC UNTUK MINIMUM STOCK QUANTITY (GOOGLE SHEET)
+    // 1. STATE & DATABASE SYNC FOR MINIMUM STOCK QUANTITY (GOOGLE SHEET)
     // -----------------------------------------------------------------------
     const targetPrefix =
       (typeof currentRegion === 'string' ? currentRegion : currentRegion?.prefix) ||
@@ -81,7 +81,7 @@
     const [tempCustomMins, setTempCustomMins] = useState(minQtyConfig.customMins || {});
     const [minModalSearch, setMinModalSearch] = useState('');
 
-    // Selaraskan state apabila data baharu dimuatkan daripada Google Sheet
+    // Selaraskan state when data new dimuatkan from Google Sheet
     useEffect(() => {
       if (propMinQtyConfig && typeof propMinQtyConfig === 'object') {
         const normalized = {
@@ -131,22 +131,31 @@
         } catch (e) {}
       };
 
+      const token = resolveSessionToken();
+
       setIsSavingMinQty(true);
-      gsCall('saveUserMinQtyConfig', currentUser?.id, targetPrefix, updated)
-        .then((res) => {
-          setIsSavingMinQty(false);
-          if (res && res.ok) {
-            const savedCfg = res.minQtyConfig || updated;
-            applyLocalState(savedCfg);
-            setIsMinModalOpen(false);
-          } else {
-            alert((res && res.message) || 'Gagal menyimpan tetapan minimum kuantiti ke database.');
-          }
-        })
-        .catch((err) => {
-          setIsSavingMinQty(false);
-          alert('Ralat pelayan: ' + (err?.message || err));
-        });
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler((res) => {
+            setIsSavingMinQty(false);
+            if (res && res.ok) {
+              const savedCfg = res.minQtyConfig || updated;
+              applyLocalState(savedCfg);
+              setIsMinModalOpen(false);
+            } else {
+              alert((res && res.message) || 'Failed saving settings minimum quantity to Database.');
+            }
+          })
+          .withFailureHandler((err) => {
+            setIsSavingMinQty(false);
+            alert('Server error: ' + (err?.message || err));
+          })
+          .saveUserMinQtyConfig(currentUser?.id, targetPrefix, updated, token);
+      } else {
+        setIsSavingMinQty(false);
+        applyLocalState(updated);
+        setIsMinModalOpen(false);
+      }
     };
 
     // -----------------------------------------------------------------------
@@ -204,7 +213,7 @@
     }, [stockByTypeData]);
 
     // -----------------------------------------------------------------------
-    // 3. DATA KALENDAR 1 BULAN (DIVISION CALENDAR)
+    // 3. DATA CALENDAR 1 MONTH (DIVISION CALENDAR)
     // -----------------------------------------------------------------------
     const activeCalMonth = selectedDashMonth || window.localMonthStr_();
     const [selectedCalDate, setSelectedCalDate] = useState(() => window.localTodayStr_());
@@ -219,7 +228,7 @@
       const startWeekday = firstDay.getDay(); // 0 = Sun
       const monthLabel = firstDay.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 
-      // Peta transaksi harian dalam bulan semasa
+      // Peta transaction daily in month during
       const txByDate = {};
       (transactions || []).forEach(tx => {
         if (!tx.date || !tx.date.startsWith(activeCalMonth)) return;
@@ -261,7 +270,7 @@
     const selectedDayActivity = calendarMeta.txByDate[selectedCalDate] || null;
 
     // -----------------------------------------------------------------------
-    // 4. GRAPH ITEM MENCAPAI MINIMUM KUANTITI (USER-CONFIGURABLE)
+    // 4. GRAPH ITEM MENCAPAI MINIMUM QUANTITY (USER-CONFIGURABLE)
     // -----------------------------------------------------------------------
     const lowStockItems = useMemo(() => {
       const defaultMin = parseFloat(minQtyConfig.defaultMin) || 0;
@@ -295,7 +304,7 @@
     }, [inventory, minQtyConfig]);
 
     // -----------------------------------------------------------------------
-    // 5. SLOW MOVING STOCK (>= 6 BULAN DARI TARIKH MULA MASUK - FIFO)
+    // 5. SLOW MOVING STOCK (>= 6 MONTH FROM START DATE IN - FIFO)
     // -----------------------------------------------------------------------
     const slowMovingStocks = useMemo(() => {
       const today = new Date();
@@ -386,7 +395,7 @@
     return (
       <div className="space-y-6 w-full animate-in fade-in duration-300 max-w-7xl">
         {/* ================================================================= */}
-        {/* HEADER HALAMAN DASHBOARD                                          */}
+        {/* HEADER PAGE DASHBOARD */}
         {/* ================================================================= */}
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -406,13 +415,13 @@
         </div>
 
         {/* ================================================================= */}
-        {/* BARIS 1: MONTHLY RECORD ACCESS STATUS + DIVISION CALENDAR (1 BLN) */}
+        {/* ROW 1: MONTHLY RECORD ACCESS STATUS + DIVISION CALENDAR (1 BLN) */}
         {/* ================================================================= */}
         {(showRecordAccess || showCalendar) && (
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
             {/* DIVISION 1: MONTHLY RECORD ACCESS STATUS */}
             {showRecordAccess && (
-              <div className={`${showCalendar ? 'xl:col-span-7' : 'xl:col-span-12'} bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden flex flex-col justify-between`}>
+              <div className={`${showCalendar ? 'xl:col-span-7' : 'xl:col-span-12'}bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden flex flex-col justify-between`}>
                 <div>
                   <div className="p-6 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center bg-slate-50/50 gap-4">
                     <div>
@@ -493,7 +502,7 @@
                             ) : (
                               <div className="w-full sm:w-auto py-2.5 px-5 bg-white border border-slate-200 rounded-full text-[11px] font-bold text-slate-400 flex items-center justify-center gap-2 cursor-not-allowed">
                                 {m.status.includes('Awaiting') ? <Activity className="w-3.5 h-3.5 animate-pulse" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
-                                {m.status.includes('Awaiting') ? 'Awaiting Admin' : 'No Action Needed'}
+                                {m.status.includes('Awaiting') ? 'Awaiting Admin' : 'No. Action Needed'}
                               </div>
                             )}
                           </div>
@@ -503,8 +512,8 @@
                   </div>
                 </div>
 
-                {/* RINGKASAN PANTAS NILAI & SKU DI BAHAGIAN BAWAH KAD ACCESS */}
-                <div className={`px-6 pb-6 pt-1 grid ${canShowValue ? 'grid-cols-2' : 'grid-cols-1'} gap-3`}>
+                {/* SUMMARY FAST VALUE & SKU DI SECTION BOTTOM CARD ACCESS */}
+                <div className={`px-6 pb-6 pt-1 grid ${canShowValue ? 'grid-cols-2' : 'grid-cols-1'}gap-3`}>
                   {canShowValue && (
                     <div className="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-100 flex items-center justify-between">
                       <div>
@@ -529,9 +538,9 @@
               </div>
             )}
 
-            {/* DIVISION 2: KALENDAR SEBULAN */}
+            {/* DIVISION 2: CALENDAR SEBULAN */}
             {showCalendar && (
-              <div className={`${showRecordAccess ? 'xl:col-span-5' : 'xl:col-span-12'} bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden flex flex-col justify-between`}>
+              <div className={`${showRecordAccess ? 'xl:col-span-5' : 'xl:col-span-12'}bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden flex flex-col justify-between`}>
                 <div>
                   <div className="p-5 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between gap-2">
                     <div>
@@ -559,7 +568,7 @@
                   </div>
 
                   <div className="p-4">
-                    {/* Header Hari */}
+                    {/* Header Day */}
                     <div className="grid grid-cols-7 text-center text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-2">
                       <div>Sun</div>
                       <div>Mon</div>
@@ -570,14 +579,14 @@
                       <div>Sat</div>
                     </div>
 
-                    {/* Grid Tarikh */}
+                    {/* Grid Date */}
                     <div className="grid grid-cols-7 gap-1">
                       {calendarMeta.cells.map((cell, idx) => {
                         if (!cell) return <div key={`empty-${idx}`} className="h-9"></div>;
-                        const isToday = cell.dateStr === todayStr;
-                        const isSelected = cell.dateStr === selectedCalDate;
+ const isToday = cell.dateStr === todayStr;
+ const isSelected = cell.dateStr === selectedCalDate;
 
-                        return (
+ return (
                           <button
                             key={cell.dateStr}
                             type="button"
@@ -611,17 +620,17 @@
                   </div>
                 </div>
 
-                {/* Footer Info Tarikh Dipilih & Legend */}
+                {/* Footer Info Date Dipilih & Legend */}
                 <div className="px-4 pb-4 pt-2 border-t border-slate-100 bg-slate-50/40 flex flex-wrap items-center justify-between gap-2 text-[11px]">
                   <div className="font-semibold text-slate-700">
                     <span className="font-mono font-bold text-emerald-800">{selectedCalDate.split('-').reverse().join('/')}</span>:{' '}
                     {selectedDayActivity ? (
                       <span>
                         {selectedDayActivity.inCount} In, {selectedDayActivity.outCount} Out
-                        {selectedDayActivity.otherCount > 0 ? `, ${selectedDayActivity.otherCount} Adj/Repack` : ''}
+                        {selectedDayActivity.otherCount > 0 ? `, ${selectedDayActivity.otherCount}Adj/Repack` : ''}
                       </span>
                     ) : (
-                      <span className="text-slate-400 italic">No transactions</span>
+                      <span className="text-slate-400 italic">No. transactions</span>
                     )}
                   </div>
                   <div className="flex items-center gap-2.5 text-[10px] font-bold text-slate-500">
@@ -636,7 +645,7 @@
         )}
 
         {/* ================================================================= */}
-        {/* BARIS 2: BAR CHART (AMOUNT & QTY BY TYPE) + MIN QUANTITY GRAPH    */}
+        {/* ROW 2: BAR CHART (AMOUNT & QTY BY TYPE) + MIN QUANTITY GRAPH */}
         {/* ================================================================= */}
         {(showStockChart || showMinQty) && (() => {
           const effectiveChartMode = canShowValue ? chartMetricMode : 'QTY';
@@ -644,7 +653,7 @@
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
               {/* DIVISION 3: BAR CHART AMOUNT & QUANTITY STOCK BY TYPES */}
               {showStockChart && (
-                <div className={`${showMinQty ? 'xl:col-span-7' : 'xl:col-span-12'} bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden flex flex-col justify-between`}>
+                <div className={`${showMinQty ? 'xl:col-span-7' : 'xl:col-span-12'}bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden flex flex-col justify-between`}>
                   <div className="p-6 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                     <div>
                       <h3 className="font-black text-base text-slate-800 flex items-center gap-2 tracking-tight">
@@ -684,7 +693,7 @@
                   </div>
 
                   <div className="p-6 flex-1 flex flex-col justify-between">
-                    {/* Ringkasan Angka Atas Graf */}
+                    {/* Summary Angka Above Chart */}
                     <div className="flex flex-wrap items-center justify-between gap-4 mb-5 pb-4 border-b border-slate-100">
                       <div className="flex items-center gap-6">
                         {canShowValue && (
@@ -706,7 +715,7 @@
                         </div>
                       </div>
 
-                      {/* Tooltip Dinamik Apabila Hover Bar */}
+                      {/* Tooltip Dinamik When Hover Bar */}
                       {hoveredBarType ? (
                         <div className="px-3.5 py-2 rounded-2xl bg-slate-900 text-white text-[11px] shadow-md animate-in fade-in duration-150">
                           <div className="font-extrabold text-emerald-300">{hoveredBarType.type} ({hoveredBarType.skuCount} SKUs)</div>
@@ -727,7 +736,7 @@
                       )}
                     </div>
 
-                    {/* Kawasan Bar Chart Menegak */}
+                    {/* Area Bar Chart Menegak */}
                     {isLoadingData ? (
                       <div className="h-56 flex items-end justify-around gap-4 px-4 animate-pulse">
                         {[65, 85, 45, 70, 55].map((h, i) => (
@@ -736,7 +745,7 @@
                       </div>
                     ) : stockByTypeData.length === 0 ? (
                       <div className="h-56 flex items-center justify-center text-xs text-slate-400 italic">
-                        No stock records available to plot.
+                        No. stock records available to plot.
                       </div>
                     ) : (
                       <div className="overflow-x-auto pb-2">
@@ -756,7 +765,7 @@
                               const amountHeightPct = item.totalAmount > 0 ? Math.max(8, Math.round((item.totalAmount / maxChartAmount) * 100)) : 2;
                               const qtyHeightPct = item.totalQty > 0 ? Math.max(8, Math.round((item.totalQty / maxChartQty) * 100)) : 2;
 
-                              return (
+ return (
                                 <div
                                   key={item.type}
                                   onMouseEnter={() => setHoveredBarType(item)}
@@ -768,14 +777,14 @@
                                       <div
                                         style={{ height: `${amountHeightPct}%` }}
                                         className="w-3.5 sm:w-4 bg-emerald-600 group-hover:bg-emerald-700 rounded-t-lg transition-all duration-300 shadow-xs"
-                                        title={`${item.type} Amount: RM ${item.totalAmount.toLocaleString('en-MY', { minimumFractionDigits: 2 })}`}
+                                        title={`${item.type}Amount: RM ${item.totalAmount.toLocaleString('en-MY', { minimumFractionDigits: 2 })}`}
                                       ></div>
                                     )}
                                     {(effectiveChartMode === 'BOTH' || effectiveChartMode === 'QTY') && (
                                       <div
                                         style={{ height: `${qtyHeightPct}%` }}
                                         className="w-3.5 sm:w-4 bg-amber-400 group-hover:bg-amber-500 rounded-t-lg transition-all duration-300 shadow-xs"
-                                        title={`${item.type} Qty: ${item.totalQty}`}
+                                        title={`${item.type}Qty: ${item.totalQty}`}
                                       ></div>
                                     )}
                                   </div>
@@ -784,7 +793,7 @@
                             })}
                           </div>
 
-                          {/* Label Kategori X-Axis */}
+                          {/* Label Category X-Axis */}
                           <div className="flex items-start justify-around gap-3 pl-7 pr-2 pt-2 border-t border-slate-200">
                             {stockByTypeData.map(item => (
                               <div
@@ -817,9 +826,9 @@
                 </div>
               )}
 
-              {/* DIVISION 4: GRAPH ITEM MENCAPAI MINIMUM KUANTITI */}
+              {/* DIVISION 4: GRAPH ITEM MENCAPAI MINIMUM QUANTITY */}
               {showMinQty && (
-                <div className={`${showStockChart ? 'xl:col-span-5' : 'xl:col-span-12'} bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden flex flex-col justify-between`}>
+                <div className={`${showStockChart ? 'xl:col-span-5' : 'xl:col-span-12'}bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden flex flex-col justify-between`}>
                   <div>
                     <div className="p-6 border-b border-slate-100 flex items-start justify-between gap-3">
                       <div>
@@ -852,7 +861,7 @@
                       </span>
                     </div>
 
-                    {/* Graf Bar Mendatar Threshold */}
+                    {/* Chart Bar Mendatar Threshold */}
                     <div className="p-6 pt-3 space-y-3.5 max-h-[340px] overflow-y-auto custom-scrollbar">
                       {isLoadingData ? (
                         <div className="space-y-3 animate-pulse">
@@ -865,7 +874,7 @@
                           </div>
                           <div className="text-xs font-bold text-slate-700">All Stock Levels Healthy</div>
                           <p className="text-[11px] text-slate-400 mt-1">
-                            No items have reached the configured minimum threshold.
+                            No. items have reached the configured minimum threshold.
                           </p>
                         </div>
                       ) : (
@@ -898,7 +907,7 @@
                               </span>
                             </div>
 
-                            {/* Bar Graf Perbandingan Semasa vs Minimum */}
+                            {/* Bar Chart Perbandingan During vs Minimum */}
                             <div className="w-full h-2.5 bg-slate-200/80 rounded-full overflow-hidden relative">
                               <div
                                 style={{ width: `${item.pct}%` }}
@@ -942,7 +951,7 @@
         })()}
 
         {/* ================================================================= */}
-        {/* BARIS 3: DIVISION SLOW MOVING STOCK (≥ 6 BULAN)                   */}
+        {/* ROW 3: DIVISION SLOW MOVING STOCK (≥ 6 MONTH) */}
         {/* ================================================================= */}
         {showSlowMoving && (
           <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
@@ -974,7 +983,7 @@
                 </div>
               ) : slowMovingStocks.length === 0 ? (
                 <div className="p-8 text-center text-xs text-slate-400 italic">
-                  No slow moving stock detected. All remaining inventory is under 6 months old.
+                  No. slow moving stock detected. All remaining inventory is under 6 months old.
                 </div>
               ) : (
                 <table className="w-full text-left text-xs border-collapse">
@@ -1035,7 +1044,7 @@
         )}
 
         {/* ================================================================= */}
-        {/* MODAL SETTING MINIMUM KUANTITI (USER CONFIGURABLE)                */}
+        {/* MODAL SETTING MINIMUM QUANTITY (USER CONFIGURABLE) */}
         {/* ================================================================= */}
         {isMinModalOpen && (
           <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
@@ -1077,7 +1086,7 @@
                   />
                 </div>
 
-                {/* Carian & Senarai Custom Minimum Per Item */}
+                {/* Carian & List Custom Minimum Per Item */}
                 <div>
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
                     <label className="text-xs font-extrabold text-slate-700">
@@ -1105,7 +1114,7 @@
                         {filteredModalInventory.length === 0 ? (
                           <tr>
                             <td colSpan="3" className="p-6 text-center text-slate-400 italic">
-                              No matching items found.
+                              No. matching items found.
                             </td>
                           </tr>
                         ) : (

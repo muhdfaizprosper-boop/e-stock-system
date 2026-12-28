@@ -16,7 +16,7 @@
     const isDeveloper = !currentUser || String(currentUser.role || '').toUpperCase() === 'DEVELOPER';
     const getUserInfo = (uid) => (users || []).find(u => String(u.id) === String(uid)) || null;
 
-    // KEBENARAN DARI MASTER SETTING
+    // PERMISSION FROM MASTER SETTING
     const canViewHrTab      = Boolean(canUI('hr_tab_dashboard'));
     const canUserListTab    = Boolean(canUI('hr_tab_users'));
     const canManageLinks    = Boolean(canUI('hr_manage_links'));
@@ -37,7 +37,7 @@
 
     const [inspectingFromList, setInspectingFromList] = useState(false);
 
-    // TAB UTAMA: 'VIEW_HR' (Tab 1) atau 'USER_LIST' (Tab 2)
+    // TAB UTAMA: 'VIEW_HR' (Tab 1) or 'USER_LIST' (Tab 2)
     const [activeSubPage, setActiveSubPage] = useState(() => {
       if (canViewHrTab) return 'VIEW_HR';
       if (canUserListTab) return 'USER_LIST';
@@ -62,10 +62,10 @@
     // SUB-TAB DALAMAN HR
     const allowedInnerTabs = useMemo(() => {
       const tabs = [];
-      if (canSubStaff)      tabs.push({ id: 'STAFF',          label: 'Senarai Pekerja' });
-      if (canSubLeaveTypes) tabs.push({ id: 'LEAVE_TYPES',    label: 'Tetapan Jenis Cuti' });
-      if (canSubRequests)   tabs.push({ id: 'LEAVE_REQUESTS', label: 'Permohonan & Baki Cuti' });
-      if (canSubCalendar)   tabs.push({ id: 'CALENDAR',       label: 'Kalendar Cuti' });
+      if (canSubStaff)      tabs.push({ id: 'STAFF',          label: 'Worker List' });
+      if (canSubLeaveTypes) tabs.push({ id: 'LEAVE_TYPES',    label: 'Leave Type Settings' });
+      if (canSubRequests)   tabs.push({ id: 'LEAVE_REQUESTS', label: 'Request & Balance Leave' });
+      if (canSubCalendar)   tabs.push({ id: 'CALENDAR',       label: 'Calendar Leave' });
       if (canSubReport)     tabs.push({ id: 'REPORT',         label: 'Report' });
       return tabs;
     }, [canSubStaff, canSubLeaveTypes, canSubRequests, canSubCalendar, canSubReport]);
@@ -77,7 +77,7 @@
       }
     }, [allowedInnerTabs, hrTab]);
 
-    // STATE DATA AKAUN & REKOD HR
+    // STATE DATA ACCOUNT & RECORD HR
     const [accounts, setAccounts] = useState([]);
     const [activeAccount, setActiveAccount] = useState(() => {
       const saved = sessionStorage.getItem('hr_activeAccount');
@@ -89,7 +89,7 @@
     const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
     const [isProcessing, setIsProcessing] = useState(false);
 
-    // STATE NOTIFIKASI KELULUSAN CUTI (PENDING)
+    // STATE NOTIFICATION KELULUSAN LEAVE (PENDING)
     const [pendingLeaves, setPendingLeaves] = useState(initialPendingLeaves || []);
     const [isLoadingPending, setIsLoadingPending] = useState(false);
     const [notifAccountFilter, setNotifAccountFilter] = useState('ALL');
@@ -98,7 +98,7 @@
       if (!canNotifTab) return;
       setIsLoadingPending(true);
       if (showLoader) {
-        setGlobalLoading({ active: true, title: 'Menyemak Notifikasi...', message: 'Mengimbas cuti PENDING daripada semua Google Sheet HR...' });
+        setGlobalLoading({ active: true, title: 'Checking Notification...', message: 'Scanning PENDING leave from all Google Sheet HR...' });
       }
       gsCall('getPendingHrLeaves')
         .then(res => {
@@ -144,8 +144,8 @@
 
     const handleQuickLeaveAction = (item, nextStatus) => {
       const label = nextStatus === 'APPROVED' ? 'MELULUSKAN' : 'MENOLAK';
-      customConfirm(`Sahkan untuk ${label} permohonan cuti ${item.staffName} (${item.leaveTypeName}: ${item.days} hari)?`, () => {
-        setGlobalLoading({ active: true, title: 'Mengemas Kini Status...', message: `Menyimpan status ${nextStatus} terus ke Google Sheet...` });
+      customConfirm(`Sahkan for ${label}leave application ${item.staffName}(${item.leaveTypeName}: ${item.days}day)?`, () => {
+        setGlobalLoading({ active: true, title: 'Updating Status...', message: `Saving status ${nextStatus}directly ke Google Sheet...` });
         gsCall('updateHrLeaveStatus', item.sheetUrl, item.id, nextStatus)
           .then(res => {
             setGlobalLoading({ active: false });
@@ -158,9 +158,9 @@
               if (activeAccount && activeAccount.sheetUrl === item.sheetUrl) {
                 setLeaveRequests(prev => prev.map(r => r.id === item.id ? { ...r, status: nextStatus } : r));
               }
-              customAlert(`Berjaya! Permohonan cuti ${item.staffName} telah ${nextStatus === 'APPROVED' ? 'DILULUSKAN' : 'DITOLAK'}.`);
+              customAlert(`Successfully! Request leave ${item.staffName}has been ${nextStatus === 'APPROVED' ? 'APPROVED' : 'REJECTED'}.`);
             } else {
-              customAlert('Gagal mengemas kini: ' + (res?.message || 'Ralat pelayan.'));
+              customAlert('Failed updating: ' + (res?.message || 'Server error.'));
             }
           })
           .catch(err => {
@@ -170,7 +170,7 @@
       });
     };
 
-    // STATE CARIAN & MODAL PAUTAN AKAUN
+    // STATE CARIAN & MODAL LINK ACCOUNT
     const [userSearchQuery, setUserSearchQuery] = useState('');
     const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
     const [lockModalUser, setLockModalUser] = useState(false);
@@ -191,10 +191,10 @@
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     });
-    const [reportCalcMethod, setReportCalcMethod] = useState('DAYS'); // 'DAYS' (Hari/365) | 'MONTHS' (Bulan/12)
+    const [reportCalcMethod, setReportCalcMethod] = useState('DAYS'); // 'DAYS' (Day/365) | 'MONTHS' (Month/12)
     const [reportLeaveTypeFilter, setReportLeaveTypeFilter] = useState('');
 
-    // Auto pilih pekerja pertama di Tab Report jika belum dipilih
+    // Auto select Worker first di Tab Report if not yet dipilih
     useEffect(() => {
       if (hrTab === 'REPORT' && !reportStaffId && staffList.length > 0) {
         setReportStaffId(staffList[0].id);
@@ -202,7 +202,7 @@
     }, [hrTab, reportStaffId, staffList]);
 
     // =========================================================================
-    // HELPER METADATA PEKERJA (CONFIRM DATE & CUSTOM ENTITLEMENTS)
+    // HELPER METADATA WORKER (CONFIRM DATE & CUSTOM ENTITLEMENTS)
     // =========================================================================
     const getStaffMeta = (staff) => {
       if (!staff || !staff.sheetUrl) return { entitlements: {}, confirmDate: '' };
@@ -229,7 +229,7 @@
     const getStaffConfirmDate = (staff) => getStaffMeta(staff).confirmDate;
 
     // =========================================================================
-    // HELPER TARIKH & PENGIRAAN PRORATE LEAVE BERMULA SETELAH CONFIRM DATE
+    // HELPER DATE & PENGIRAAN PRORATE LEAVE BERMULA SETELAH CONFIRM DATE
     // =========================================================================
     const parseYMD = (str) => {
       if (!str || !/^\d{4}-\d{2}-\d{2}$/.test(String(str).trim())) return null;
@@ -248,9 +248,9 @@
 
     const countCompletedMonths = (startDate, endDate) => {
       if (!startDate || !endDate || startDate > endDate) return 0;
-      const endPlusOne = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate() + 1);
-      let months = 0;
-      while (months < 12) {
+ const endPlusOne = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate() + 1);
+ let months = 0;
+ while (months < 12) {
         const targetYear = startDate.getFullYear();
         const targetMonth = startDate.getMonth() + months + 1;
         const lastDayOfTargetMonth = new Date(targetYear, targetMonth + 1, 0).getDate();
@@ -272,7 +272,7 @@
       if (!confirmDate) {
         return {
           isConfirmed: false,
-          statusLabel: 'Belum Disahkan (Tiada Confirm Date)',
+          statusLabel: 'Not yet Disahkan (No Confirm Date)',
           confirmDateStr: '',
           effectiveStartStr: '-',
           effectiveEndStr: '-',
@@ -280,18 +280,18 @@
           eligibleMonths: 0,
           totalDaysInYear,
           ratio: 0,
-          formulaText: '0 (Belum Disahkan)'
+          formulaText: '0 (Not yet Disahkan)'
         };
       }
 
       const cutOffDate = prorateMode === 'AS_OF_DATE' ? (parseYMD(cutOffStr) || yearEnd) : yearEnd;
       const effectiveEnd = cutOffDate < yearEnd ? cutOffDate : yearEnd;
 
-      // Jika tarikh pengesahan melepasi tarikh akhir semakan / tahun laporan
+      // If date confirmation melepasi date akhir semakan / year report
       if (confirmDate > effectiveEnd) {
         return {
           isConfirmed: false,
-          statusLabel: `Belum Disahkan pada tempoh ini (Confirm: ${formatDateMY(confirmDateStr)})`,
+          statusLabel: `Not yet Disahkan on period this (Confirm: ${formatDateMY(confirmDateStr)})`,
           confirmDateStr,
           effectiveStartStr: '-',
           effectiveEndStr: '-',
@@ -299,11 +299,11 @@
           eligibleMonths: 0,
           totalDaysInYear,
           ratio: 0,
-          formulaText: '0 (Sebelum Confirm Date)'
+          formulaText: '0 (Before Confirm Date)'
         };
       }
 
-      // Mula kelayakan dalam tahun laporan: maksimum antara 1 Jan tahun laporan & Confirm Date
+      // Start kelayakan in year report: maksimum between 1 Jan year report & Confirm Date
       const effectiveStart = confirmDate > yearStart ? confirmDate : yearStart;
       const msPerDay = 1000 * 60 * 60 * 24;
       const eligibleDays = Math.floor((effectiveEnd - effectiveStart) / msPerDay) + 1;
@@ -317,7 +317,7 @@
 
       return {
         isConfirmed: true,
-        statusLabel: confirmDate <= yearStart ? 'Disahkan (Kelayakan Penuh Tahun)' : 'Disahkan (Prorate Selepas Confirm Date)',
+        statusLabel: confirmDate <= yearStart ? 'Disahkan (Kelayakan Full Year)' : 'Disahkan (Prorate After Confirm Date)',
         confirmDateStr,
         effectiveStartStr: formatDateMY(toYMD(effectiveStart)),
         effectiveEndStr: formatDateMY(toYMD(effectiveEnd)),
@@ -326,13 +326,13 @@
         totalDaysInYear,
         ratio,
         formulaText: calcMethod === 'MONTHS'
-          ? `${eligibleMonths} / 12 bulan`
-          : `${eligibleDays} / ${totalDaysInYear} hari`
+          ? `${eligibleMonths}/ 12 month`
+          : `${eligibleDays}/ ${totalDaysInYear}day`
       };
     };
 
     // =========================================================================
-    // KALENDAR CUTI
+    // CALENDAR LEAVE
     // =========================================================================
     const [currentCalDate, setCurrentCalDate] = useState(new Date());
 
@@ -376,7 +376,7 @@
 
     useEffect(() => { sessionStorage.setItem('hr_activeAccount', JSON.stringify(activeAccount)); }, [activeAccount]);
 
-    // SENARAI AKAUN USER UNTUK TAB 2
+    // ACCOUNT LIST USER FOR TAB 2
     const visibleUsersList = useMemo(() => {
       let base = (users || []).filter(u => String(u.role || '').toUpperCase() !== 'DEVELOPER');
       if (!isDeveloper && currentUser) {
@@ -426,7 +426,7 @@
     }, [currentUser?.id]);
 
     // =========================================================================
-    // 1. AMBIL & URUS PAUTAN AKAUN HR
+    // 1. AMBIL & MANAGE LINK ACCOUNT HR
     // =========================================================================
     const fetchAccounts = (autoOpenFirst = false) => {
       setIsAccountsLoading(true);
@@ -502,14 +502,14 @@
 
     const handleSaveAccount = (e) => {
       e.preventDefault();
-      if (!accForm.userId) return customAlert("Sila pilih akaun pengguna terlebih dahulu.");
-      if (!accForm.name.trim()) return customAlert("Sila lengkapkan Nama Fail HR.");
-      if (editingAccId && !accForm.sheetUrl) return customAlert("Sila lengkapkan Google Sheet URL.");
+      if (!accForm.userId) return customAlert("Please select a user account first.");
+      if (!accForm.name.trim()) return customAlert("Please complete File Name HR.");
+      if (editingAccId && !accForm.sheetUrl) return customAlert("Please complete Google Sheet URL.");
 
       setGlobalLoading({
         active: true,
-        title: editingAccId ? 'Mengemas Kini...' : 'Mencipta Google Sheet HR...',
-        message: editingAccId ? 'Mengemas kini rekod HR...' : 'Mencipta fail Google Sheet HR di dalam folder Drive akaun...'
+        title: editingAccId ? 'Updating...' : 'Mencipta Google Sheet HR...',
+        message: editingAccId ? 'Updating record HR...' : 'Mencipta Google Sheet file HR inside account Drive folder...'
       });
       setIsProcessing(true);
 
@@ -522,22 +522,22 @@
         setGlobalLoading({ active: false });
         if (res && res.ok) {
           customAlert(editingAccId
-            ? 'Rekod HR berjaya dikemas kini.'
-            : 'Berjaya! Google Sheet HR baharu telah dicipta terus di dalam folder Drive akaun.'
+            ? 'Record HR updated successfully.'
+            : 'Successfully! new HR Google Sheet has been created directly inside account Drive folder.'
           );
           setAccForm({ userId: '', name: '', sheetUrl: '', folderId: '' });
           setEditingAccId(null);
           setIsAccountModalOpen(false);
           fetchAccounts(false);
         } else {
-          customAlert("Gagal memproses: " + (res?.message || 'Ralat.'));
+          customAlert("Failed processing: " + (res?.message || 'Error.'));
         }
       }).catch(err => { setIsProcessing(false); setGlobalLoading({ active: false }); customAlert(err.message); });
     };
 
     const handleDeleteAccount = (acc) => {
-      customConfirm(`Adakah anda pasti mahu memadamkan pautan HR "${acc.name}"?`, () => {
-        setGlobalLoading({ active: true, title: 'Memadam...', message: 'Memadamkan pautan...' });
+      customConfirm(`Adakah anda pasti mahu memadamkan link HR "${acc.name}"?`, () => {
+        setGlobalLoading({ active: true, title: 'Deleting...', message: 'Memadamkan link...' });
         gsCall('deleteHrAccount', acc.id).then(res => {
           setGlobalLoading({ active: false });
           if (res && res.ok) {
@@ -547,15 +547,15 @@
               setLeaveTypes([]);
               setLeaveRequests([]);
             }
-            customAlert("Pautan berjaya dipadam.");
+            customAlert("Link deleted successfully.");
             fetchAccounts(false);
-          } else customAlert("Gagal memadam: " + res?.message);
+          } else customAlert("Failed deleting: " + res?.message);
         }).catch(err => { setGlobalLoading({ active: false }); customAlert(err.message); });
       });
     };
 
     const handleViewHr = (account, silent = false, switchTab = true, fromUserList = false) => {
-      if (!account || !account.sheetUrl) return customAlert("Pautan Google Sheet HR tidak sah.");
+      if (!account || !account.sheetUrl) return customAlert("Google Sheet link HR is invalid.");
       const reqId = ++hrReqIdRef.current;
       setIsProcessing(true);
       setIsHrDataLoading(true);
@@ -578,7 +578,7 @@
             setStaffList([]);
             setLeaveTypes([]);
             setLeaveRequests([]);
-            customAlert("Gagal membaca Google Sheet HR: " + (res?.message || 'Ralat pelayan.'));
+            customAlert("Failed membaca Google Sheet HR: " + (res?.message || 'Server error.'));
           }
           setIsHrDataLoading(false);
         })
@@ -591,23 +591,23 @@
     };
 
     // =========================================================================
-    // 2. SIMPAN PERUBAHAN KE GOOGLE SHEET
+    // 2. SAVE CHANGES KE GOOGLE SHEET
     // =========================================================================
     const handleSaveChangesToSheet = () => {
       if (!activeAccount) return;
-      setGlobalLoading({ active: true, title: 'Menyimpan Data HR...', message: 'Menyelaraskan semua rekod ke Google Sheet...' });
+      setGlobalLoading({ active: true, title: 'Saving Data HR...', message: 'Synchronising all records ke Google Sheet...' });
       gsCall('saveHrData', activeAccount.sheetUrl, staffList, leaveTypes, leaveRequests).then(res => {
         setGlobalLoading({ active: false });
         if (res && res.ok) {
           setHasUnsavedChanges(false);
           fetchPendingLeaves(false);
-          customAlert("Berjaya! Semua data HR telah disimpan ke dalam Google Sheet.");
-        } else customAlert("Gagal menyimpan: " + res.message);
+          customAlert("Successfully! All data HR has been saved into Google Sheet.");
+        } else customAlert("Failed saving: " + res.message);
       }).catch(err => { setGlobalLoading({ active: false }); customAlert(err.message); });
     };
 
     // =========================================================================
-    // 3. LOGIK KELAYAKAN & BAKI CUTI (TERMASUK PRORATE SELEPAS CONFIRM DATE)
+    // 3. LOGIK KELAYAKAN & LEAVE BALANCE (TERMASUK PRORATE AFTER CONFIRM DATE)
     // =========================================================================
     const getLeaveBalances = (staffId, targetYear = null, prorateCfg = null) => {
       const staff = staffList.find(s => s.id === staffId);
@@ -662,8 +662,8 @@
     const StatusBadge = ({ status }) => {
       switch (status) {
         case 'APPROVED': return <span className="bg-emerald-100 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full text-[10px] font-bold">LULUS</span>;
-        case 'REJECTED': return <span className="bg-rose-100 text-rose-800 border border-rose-200 px-2 py-0.5 rounded-full text-[10px] font-bold">DITOLAK</span>;
-        default: return <span className="bg-amber-100 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full text-[10px] font-bold">PENDING</span>;
+ case 'REJECTED': return <span className="bg-rose-100 text-rose-800 border border-rose-200 px-2 py-0.5 rounded-full text-[10px] font-bold">REJECTED</span>;
+ default: return <span className="bg-amber-100 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full text-[10px] font-bold">PENDING</span>;
       }
     };
 
@@ -676,7 +676,7 @@
       return balances.find(b => b.id === leaveReqModal.data.leaveTypeId) || null;
     }, [leaveReqModal, staffList, leaveTypes, leaveRequests]);
 
-    // DATA LAPORAN INDIVIDU (TAB REPORT)
+    // DATA REPORT INDIVIDU (TAB REPORT)
     const reportSelectedStaff = useMemo(
       () => staffList.find(s => s.id === reportStaffId) || null,
       [staffList, reportStaffId]
@@ -719,8 +719,8 @@
       return (
         <div className="bg-white rounded-3xl p-10 text-center border border-slate-200 max-w-xl mx-auto mt-10">
           <Lock className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-          <h3 className="font-bold text-slate-800 text-sm">Akses Sub-Halaman HR Belum Diaktifkan</h3>
-          <p className="text-xs text-slate-500 mt-1">Sila aktifkan Tab 1 atau Tab 2 HR & Leave pada Master Setting.</p>
+          <h3 className="font-bold text-slate-800 text-sm">Access Sub-Halaman HR Not yet Diaktifkan</h3>
+          <p className="text-xs text-slate-500 mt-1">Please enable Tab 1 or Tab 2 HR & Leave on Master Setting.</p>
         </div>
       );
     }
@@ -729,7 +729,7 @@
       <div className="w-full mx-auto space-y-4 animate-in fade-in duration-300">
 
         {/* ===================================================================== */}
-        {/* BAR NAVIGASI MULTIPAGE (DISEMBUNYIKAN SEMASA PRINT)                   */}
+        {/* BAR NAVIGASI MULTIPAGE (DISEMBUNYIKAN DURING PRINT) */}
         {/* ===================================================================== */}
         <div className="bg-white px-5 py-3.5 rounded-3xl border border-slate-100 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3 print:hidden">
           <div className="flex items-center gap-2 flex-wrap">
@@ -774,7 +774,7 @@
                 }`}
               >
                 <Bell className="w-3.5 h-3.5" />
-                <span>Notifikasi Kelulusan</span>
+                <span>Notification Kelulusan</span>
                 {visiblePendingLeaves.length > 0 && (
                   <span className="px-2 py-0.2 rounded-full text-[10px] font-black bg-rose-500 text-white animate-pulse">
                     {visiblePendingLeaves.length}
@@ -789,7 +789,7 @@
                 onClick={() => { setInspectingFromList(false); setActiveSubPage('USER_LIST'); }}
                 className="px-4 py-2 rounded-full text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 cursor-pointer flex items-center gap-1.5"
               >
-                <span>← Kembali ke Senarai Akaun</span>
+                <span>← Back ke Account List</span>
               </button>
             )}
           </div>
@@ -821,14 +821,14 @@
                 onClick={() => handleOpenAddLinkForUser(null)}
                 className="bg-indigo-800 hover:bg-indigo-900 text-white font-bold py-2 px-4 rounded-full text-xs shadow-sm flex items-center gap-1.5 cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5" /> Pautkan Database HR Baharu
+                <Plus className="w-3.5 h-3.5" /> Link Database HR New
               </button>
             )}
           </div>
         </div>
 
         {/* ===================================================================== */}
-        {/* TAB 1 / MOD SEMAKAN: VIEW HR DASHBOARD                                */}
+        {/* TAB 1 / MODE SEMAKAN: VIEW HR DASHBOARD */}
         {/* ===================================================================== */}
         {activeSubPage === 'VIEW_HR' && (canViewHrTab || inspectingFromList) && (
           isHrDataLoading ? (
@@ -838,11 +838,11 @@
               <div className="w-14 h-14 bg-indigo-50 text-indigo-700 rounded-2xl flex items-center justify-center mx-auto border border-indigo-100">
                 <Users className="w-7 h-7" />
               </div>
-              <h3 className="font-extrabold text-sm text-slate-800">Tiada Database HR Dipilih / Didaftarkan</h3>
+              <h3 className="font-extrabold text-sm text-slate-800">No Database HR Dipilih / Registered</h3>
               <p className="text-xs text-slate-500 max-w-md mx-auto">
                 {canUserListTab
-                  ? 'Sila buka Senarai Akaun User untuk memilih akaun ladang atau memautkan Google Sheet HR baharu.'
-                  : 'Database HR bagi akaun anda belum dipautkan lagi. Sila hubungi Developer.'}
+                  ? 'Please open Account List User for memilih account estate or linking new HR Google Sheet.'
+                  : 'Database HR bagi account anda not linked yet more. Please contact Developer.'}
               </p>
               {canUserListTab && (
                 <button
@@ -850,25 +850,25 @@
                   onClick={() => { setInspectingFromList(false); setActiveSubPage('USER_LIST'); }}
                   className="bg-indigo-800 hover:bg-indigo-900 text-white font-bold px-5 py-2.5 rounded-full text-xs cursor-pointer shadow-sm"
                 >
-                  Pergi ke Senarai Akaun User →
+                  Go ke Account List User →
                 </button>
               )}
             </div>
           ) : (
             <div className="bg-white rounded-3xl border border-slate-100 shadow-sm flex flex-col overflow-hidden w-full h-[80vh] print:h-auto print:border-0 print:shadow-none print:overflow-visible">
-              {/* Header Dashboard (Sembunyi semasa print) */}
+              {/* Header Dashboard (Hide during print) */}
               <div className="p-4 border-b border-slate-100 bg-slate-50 flex flex-col md:flex-row justify-between items-start md:items-center gap-3 shrink-0 print:hidden">
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
                     <h3 className="font-extrabold text-sm text-slate-900">HR Dashboard: {activeAccount.name}</h3>
                     {activeOwner && (
                       <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200">
-                        👤 {activeOwner.name} ({activeOwner.id}){activeOwner.kawasan ? ` • ${activeOwner.kawasan}` : ''}
+                        👤 {activeOwner.name} ({activeOwner.id}){activeOwner.kawasan ? `• ${activeOwner.kawasan}` : ''}
                       </span>
                     )}
                     {hasUnsavedChanges && (
                       <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 animate-pulse">
-                        ● Perubahan Belum Disimpan
+                        ● Perubahan Not yet Saved
                       </span>
                     )}
                   </div>
@@ -883,7 +883,7 @@
                     onClick={() => handleViewHr(activeAccount, false, false, inspectingFromList)}
                     className="px-4 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-full text-[10px] font-bold cursor-pointer"
                   >
-                    Muat Semula (Refresh)
+                    Refresh (Refresh)
                   </button>
                   {canModifyAnyData && (
                     <button
@@ -895,7 +895,7 @@
                           : 'bg-indigo-700 hover:bg-indigo-800'
                       }`}
                     >
-                      {hasUnsavedChanges ? 'Simpan *' : 'Simpan'}
+                      {hasUnsavedChanges ? 'Save *' : 'Save'}
                     </button>
                   )}
                 </div>
@@ -905,8 +905,8 @@
               {allowedInnerTabs.length === 0 ? (
                 <div className="flex-1 flex flex-col items-center justify-center p-10 text-center text-slate-400">
                   <Lock className="w-8 h-8 mb-2 opacity-40" />
-                  <p className="text-xs font-bold text-slate-600">Tiada Sub-Tab HR Diaktifkan</p>
-                  <p className="text-[11px] mt-1">Sila aktifkan sekurang-kurangnya satu sub-tab HR pada Master Setting.</p>
+                  <p className="text-xs font-bold text-slate-600">No Sub-Tab HR Diaktifkan</p>
+                  <p className="text-[11px] mt-1">Please enable at least satu sub-tab HR on Master Setting.</p>
                 </div>
               ) : (
                 <>
@@ -928,11 +928,11 @@
                     ))}
                   </div>
 
-                  {/* Kandungan Sub-Tab */}
+                  {/* Contents Sub-Tab */}
                   <div className="flex-1 overflow-y-auto custom-scrollbar bg-slate-50/30 p-5 print:p-0 print:bg-white print:overflow-visible">
 
                     {/* ============================================================= */}
-                    {/* SUB-TAB 1: SENARAI PEKERJA (DENGAN KOLUM CONFIRM DATE)        */}
+                    {/* SUB-TAB 1: WORKER LIST (WITH COLUMN CONFIRM DATE) */}
                     {/* ============================================================= */}
                     {hrTab === 'STAFF' && canSubStaff && (
                       <div className="space-y-4">
@@ -944,7 +944,7 @@
                               onClick={() => setStaffModal({ isOpen: true, mode: 'ADD', data: { id: 'EMP-' + Date.now(), staffId: '', name: '', joinDate: '', confirmDate: '', status: 'ACTIVE', sheetUrl: '' } })}
                               className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-1.5 rounded-full text-[10px] font-bold cursor-pointer"
                             >
-                              + Tambah Pekerja
+                              + Add Worker
                             </button>
                           )}
                         </div>
@@ -953,16 +953,16 @@
                             <thead className="bg-slate-100 border-b border-slate-200 text-slate-600">
                               <tr>
                                 <th className="p-3">Staff ID</th>
-                                <th className="p-3">Nama Pekerja</th>
-                                <th className="p-3">Tarikh Mula (Join)</th>
-                                <th className="p-3">Tarikh Sah (Confirm Date)</th>
+                                <th className="p-3">Worker Name</th>
+                                <th className="p-3">Start Date (Join)</th>
+                                <th className="p-3">Date Valid (Confirm Date)</th>
                                 <th className="p-3 text-center">Status</th>
                                 <th className="p-3 text-center">Tindakan</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
                               {staffList.length === 0 ? (
-                                <tr><td colSpan="6" className="p-6 text-center text-slate-400">Tiada rekod pekerja.</td></tr>
+                                <tr><td colSpan="6" className="p-6 text-center text-slate-400">No worker record.</td></tr>
                               ) : staffList.map(staff => {
                                 const cDate = getStaffConfirmDate(staff);
                                 return (
@@ -977,7 +977,7 @@
                                         </span>
                                       ) : (
                                         <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 font-semibold text-[10px]">
-                                          Belum Disahkan
+                                          Not yet Disahkan
                                         </span>
                                       )}
                                     </td>
@@ -992,7 +992,7 @@
                                           type="button"
                                           onClick={() => { setReportStaffId(staff.id); setHrTab('REPORT'); }}
                                           className="text-indigo-700 hover:bg-indigo-50 px-2 py-1 rounded border border-indigo-200 bg-white text-[10px] font-bold cursor-pointer"
-                                          title="Lihat Individual Report"
+                                          title="View Individual Report"
                                         >
                                           Report
                                         </button>
@@ -1000,7 +1000,7 @@
                                       {canManageStaff && (
                                         <>
                                           <button type="button" onClick={() => setStaffModal({ isOpen: true, mode: 'EDIT', data: { ...staff, confirmDate: cDate } })} className="text-amber-600 hover:bg-amber-50 px-2 py-1 rounded cursor-pointer">✏️</button>
-                                          <button type="button" onClick={() => customConfirm(`Padam pekerja "${staff.name}"?`, () => { setStaffList(staffList.filter(s => s.id !== staff.id)); setHasUnsavedChanges(true); })} className="text-rose-600 hover:bg-rose-50 px-2 py-1 rounded cursor-pointer">🗑️</button>
+                                          <button type="button" onClick={() => customConfirm(`Delete worker "${staff.name}"?`, () => { setStaffList(staffList.filter(s => s.id !== staff.id)); setHasUnsavedChanges(true); })} className="text-rose-600 hover:bg-rose-50 px-2 py-1 rounded cursor-pointer">🗑️</button>
                                         </>
                                       )}
                                     </td>
@@ -1014,39 +1014,39 @@
                     )}
 
                     {/* ============================================================= */}
-                    {/* SUB-TAB 2: TETAPAN JENIS CUTI                                 */}
+                    {/* SUB-TAB 2: LEAVE TYPE SETTINGS */}
                     {/* ============================================================= */}
                     {hrTab === 'LEAVE_TYPES' && canSubLeaveTypes && (
                       <div className="space-y-4">
                         <div className="flex justify-between items-center">
-                          <h4 className="font-bold text-slate-800 text-sm">Tetapan Jenis Cuti ({leaveTypes.length})</h4>
+                          <h4 className="font-bold text-slate-800 text-sm">Leave Type Settings ({leaveTypes.length})</h4>
                           <button
                             type="button"
                             onClick={() => setLeaveTypeModal({ isOpen: true, mode: 'ADD', data: { id: 'LT-' + Date.now(), name: '', defaultDays: 0 } })}
                             className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-1.5 rounded-full text-[10px] font-bold cursor-pointer"
                           >
-                            + Tambah Jenis
+                            + Add Type
                           </button>
                         </div>
                         <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden max-w-2xl">
                           <table className="w-full text-left text-xs">
                             <thead className="bg-slate-100 border-b border-slate-200 text-slate-600">
                               <tr>
-                                <th className="p-3">Nama Cuti (Leave Type)</th>
+                                <th className="p-3">Name Leave (Leave Type)</th>
                                 <th className="p-3 text-center">Kelayakan Asas (Default Days)</th>
                                 <th className="p-3 text-center">Tindakan</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
                               {leaveTypes.length === 0 ? (
-                                <tr><td colSpan="3" className="p-6 text-center text-slate-400">Tiada jenis cuti ditetapkan.</td></tr>
+                                <tr><td colSpan="3" className="p-6 text-center text-slate-400">No leave type ditetapkan.</td></tr>
                               ) : leaveTypes.map(lt => (
                                 <tr key={lt.id} className="hover:bg-slate-50">
                                   <td className="p-3 font-bold text-slate-800">{lt.name}</td>
                                   <td className="p-3 text-center font-bold text-indigo-700">{lt.defaultDays} Hari</td>
                                   <td className="p-3 text-center space-x-2">
                                     <button type="button" onClick={() => setLeaveTypeModal({ isOpen: true, mode: 'EDIT', data: { ...lt } })} className="text-amber-600 hover:bg-amber-50 px-2 py-1 rounded cursor-pointer">✏️</button>
-                                    <button type="button" onClick={() => customConfirm(`Padam jenis cuti "${lt.name}"?`, () => { setLeaveTypes(leaveTypes.filter(l => l.id !== lt.id)); setHasUnsavedChanges(true); })} className="text-rose-600 hover:bg-rose-50 px-2 py-1 rounded cursor-pointer">🗑️</button>
+                                    <button type="button" onClick={() => customConfirm(`Delete leave type "${lt.name}"?`, () => { setLeaveTypes(leaveTypes.filter(l => l.id !== lt.id)); setHasUnsavedChanges(true); })} className="text-rose-600 hover:bg-rose-50 px-2 py-1 rounded cursor-pointer">🗑️</button>
                                   </td>
                                 </tr>
                               ))}
@@ -1057,15 +1057,15 @@
                     )}
 
                     {/* ============================================================= */}
-                    {/* SUB-TAB 3: PERMOHONAN & BAKI CUTI                             */}
+                    {/* SUB-TAB 3: REQUEST & LEAVE BALANCE */}
                     {/* ============================================================= */}
                     {hrTab === 'LEAVE_REQUESTS' && canSubRequests && (
                       <div className="space-y-6">
                         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row gap-5 items-start">
                           <div className="w-full md:w-1/3">
-                            <label className="block text-xs font-bold text-slate-700 mb-2">Semak Baki & Mohon Cuti Pekerja:</label>
+                            <label className="block text-xs font-bold text-slate-700 mb-2">Check Balance & Mohon Leave Worker:</label>
                             <select className="w-full border border-slate-200 rounded-xl p-2.5 text-xs bg-slate-50 outline-none focus:border-indigo-500 font-bold text-slate-800 cursor-pointer" value={selectedStaffForBalance} onChange={e => setSelectedStaffForBalance(e.target.value)}>
-                              <option value="">-- Pilih Pekerja --</option>
+                              <option value="">-- Select Worker --</option>
                               {staffList.map(s => <option key={s.id} value={s.id}>{s.name} ({s.staffId})</option>)}
                             </select>
                             {selectedStaffForBalance && (
@@ -1074,7 +1074,7 @@
                                 onClick={() => setLeaveReqModal({ isOpen: true, mode: 'ADD', data: { id: 'REQ-' + Date.now(), staffId: selectedStaffForBalance, leaveTypeId: '', startDate: '', endDate: '', days: 0, reason: '', status: 'PENDING' } })}
                                 className="mt-4 w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl text-xs font-bold shadow-sm cursor-pointer transition-colors"
                               >
-                                Buat Permohonan Cuti
+                                Buat Request Leave
                               </button>
                             )}
                           </div>
@@ -1082,14 +1082,14 @@
                           <div className="w-full md:w-2/3">
                             {selectedStaffForBalance ? (() => {
                               const stObj = staffList.find(s => s.id === selectedStaffForBalance);
-                              const curY = String(new Date().getFullYear());
-                              const cDate = getStaffConfirmDate(stObj);
-                              return (
+ const curY = String(new Date().getFullYear());
+ const cDate = getStaffConfirmDate(stObj);
+ return (
                                 <div>
                                   <div className="flex items-center justify-between flex-wrap gap-2 mb-2">
                                     <h5 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Ringkasan Baki Cuti Terkini ({curY})</h5>
                                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${cDate ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'}`}>
-                                      {cDate ? `Confirm Date: ${formatDateMY(cDate)}` : 'Confirm Date Belum Ditetapkan'}
+                                      {cDate ? `Confirm Date: ${formatDateMY(cDate)}` : 'Confirm Date Not yet Ditetapkan'}
                                     </span>
                                   </div>
                                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -1098,7 +1098,7 @@
                                         <div className="text-[10px] font-bold text-slate-500 mb-1 truncate">{bal.name}</div>
                                         <div className="flex items-end justify-between">
                                           <div className={`text-xl font-black leading-none ${bal.balance <= 0 ? 'text-rose-600' : 'text-indigo-700'}`}>
-                                            {bal.balance} <span className="text-[10px] text-slate-400 font-normal">baki</span>
+                                            {bal.balance} <span className="text-[10px] text-slate-400 font-normal">balance</span>
                                           </div>
                                           <div className="text-right">
                                             <div className="text-[9px] text-slate-400">
@@ -1115,7 +1115,7 @@
                               );
                             })() : (
                               <div className="h-full flex items-center justify-center text-slate-400 text-xs italic bg-slate-50 rounded-xl border border-dashed border-slate-200 min-h-[100px]">
-                                Sila pilih pekerja di sebelah untuk melihat baki cuti.
+                                Please select Worker on the side to view leave balance.
                               </div>
                             )}
                           </div>
@@ -1123,10 +1123,10 @@
 
                         <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
                           <div className="p-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
-                            <h4 className="font-bold text-slate-800 text-sm">Rekod Permohonan Cuti Keseluruhan</h4>
+                            <h4 className="font-bold text-slate-800 text-sm">Record Request Leave Overall</h4>
                             {!canApproveLeave && (
                               <span className="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">
-                                Mod Permohonan Sahaja (Kelulusan oleh Admin/HR)
+                                Mode Request Only (Kelulusan by Admin/HR)
                               </span>
                             )}
                           </div>
@@ -1134,10 +1134,10 @@
                             <table className="w-full text-left text-xs">
                               <thead className="bg-slate-100 border-b border-slate-200 text-slate-600">
                                 <tr>
-                                  <th className="p-3">Nama Pekerja</th>
-                                  <th className="p-3">Jenis Cuti</th>
-                                  <th className="p-3 text-center">Tarikh Mula - Tamat</th>
-                                  <th className="p-3 text-center">Jumlah Hari</th>
+                                  <th className="p-3">Worker Name</th>
+                                  <th className="p-3">Leave Type</th>
+                                  <th className="p-3 text-center">Start Date - Tamat</th>
+                                  <th className="p-3 text-center">Total Days</th>
                                   <th className="p-3">Sebab</th>
                                   <th className="p-3 text-center">Status</th>
                                   <th className="p-3 text-center">Tindakan</th>
@@ -1145,14 +1145,14 @@
                               </thead>
                               <tbody className="divide-y divide-slate-100">
                                 {leaveRequests.length === 0 ? (
-                                  <tr><td colSpan="7" className="p-6 text-center text-slate-400">Tiada permohonan direkodkan.</td></tr>
+                                  <tr><td colSpan="7" className="p-6 text-center text-slate-400">No request recorded.</td></tr>
                                 ) : leaveRequests.map(req => {
                                   const staff = staffList.find(s => s.id === req.staffId);
                                   const lType = leaveTypes.find(l => l.id === req.leaveTypeId);
-                                  const isPending = req.status === 'PENDING' || !req.status;
-                                  const canEditThisReq = canApproveLeave || isPending;
+ const isPending = req.status === 'PENDING' || !req.status;
+ const canEditThisReq = canApproveLeave || isPending;
 
-                                  return (
+ return (
                                     <tr key={req.id} className="hover:bg-slate-50">
                                       <td className="p-3 font-bold text-slate-800">{staff ? staff.name : 'Unknown'}</td>
                                       <td className="p-3 text-slate-600 font-medium">{lType ? lType.name : 'Unknown'}</td>
@@ -1172,10 +1172,10 @@
                                             </button>
                                             <button
                                               type="button"
-                                              onClick={() => customConfirm("Padam rekod cuti ini?", () => { setLeaveRequests(leaveRequests.filter(r => r.id !== req.id)); setHasUnsavedChanges(true); })}
+                                              onClick={() => customConfirm("Delete record leave this?", () => { setLeaveRequests(leaveRequests.filter(r => r.id !== req.id)); setHasUnsavedChanges(true); })}
                                               className="text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded border border-rose-200 bg-white shadow-xs cursor-pointer font-bold text-[10px]"
                                             >
-                                              Padam
+                                              Delete
                                             </button>
                                           </>
                                         ) : (
@@ -1195,12 +1195,12 @@
                     )}
 
                     {/* ============================================================= */}
-                    {/* SUB-TAB 4: KALENDAR CUTI                                      */}
+                    {/* SUB-TAB 4: CALENDAR LEAVE */}
                     {/* ============================================================= */}
                     {hrTab === 'CALENDAR' && canSubCalendar && (
                       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col">
                         <div className="flex justify-between items-center px-6 py-4 border-b border-slate-200">
-                          <h4 className="font-bold text-slate-800 text-lg tracking-tight">Kalendar Permohonan Cuti (Absence Requests)</h4>
+                          <h4 className="font-bold text-slate-800 text-lg tracking-tight">Calendar Request Leave (Absence Requests)</h4>
                           <div className="flex items-center gap-3">
                             <button type="button" onClick={prevMonth} className="p-2 bg-slate-50 hover:bg-slate-200 border border-slate-200 rounded-full text-slate-600 cursor-pointer">
                               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
@@ -1236,7 +1236,7 @@
                                   .filter(req => req.status === 'APPROVED' && req.startDate <= cell.dateStr && req.endDate >= cell.dateStr)
                                   .sort((a, b) => String(a.staffId).localeCompare(String(b.staffId)));
 
-                                return (
+ return (
                                   <div key={`${cell.dateStr}-${idx}`} className={`min-h-[110px] relative flex flex-col bg-white ${!cell.isCurrentMonth ? 'opacity-60 bg-slate-50' : ''}`}>
                                     <div className={`p-1.5 text-xs font-semibold ${cell.isCurrentMonth ? (isWeekend ? 'text-rose-500' : 'text-slate-700') : 'text-slate-400'}`}>
                                       {cell.day}
@@ -1244,18 +1244,18 @@
                                     <div className="flex-1 flex flex-col gap-0.5 pb-2 overflow-hidden">
                                       {dayRequests.map(req => {
                                         const staff = staffList.find(s => s.id === req.staffId);
-                                        const bgColor = getColorForStaff(req.staffId);
-                                        const isStart = req.startDate === cell.dateStr;
-                                        const isEnd = req.endDate === cell.dateStr;
-                                        let rClass = '';
-                                        if (isStart || isMonday) rClass += ' rounded-l-md ml-1 ';
-                                        if (isEnd || isSunday) rClass += ' rounded-r-md mr-1 ';
+ const bgColor = getColorForStaff(req.staffId);
+ const isStart = req.startDate === cell.dateStr;
+ const isEnd = req.endDate === cell.dateStr;
+ let rClass = '';
+ if (isStart || isMonday) rClass += ' rounded-l-md ml-1 ';
+ if (isEnd || isSunday) rClass += ' rounded-r-md mr-1 ';
 
-                                        return (
-                                          <div key={req.id} className={`px-0 ${isStart ? 'pl-1' : ''} ${isEnd ? 'pr-1' : ''}`}>
+ return (
+                                          <div key={req.id} className={`px-0 ${isStart ? 'pl-1' : ''}${isEnd ? 'pr-1' : ''}`}>
                                             <div
-                                              className={`${bgColor} text-white text-[9.5px] font-bold px-2 py-1 truncate leading-tight ${canApproveLeave ? 'cursor-pointer' : 'cursor-default'} ${rClass || 'rounded-none'} min-h-[22px] border-b border-black/10`}
-                                              title={`${staff?.name || 'Staff'}: ${req.reason || 'Cuti Diluluskan'} (${req.startDate} hingga ${req.endDate})`}
+                                              className={`${bgColor}text-white text-[9.5px] font-bold px-2 py-1 truncate leading-tight ${canApproveLeave ? 'cursor-pointer' : 'cursor-default'}${rClass || 'rounded-none'}min-h-[22px] border-b border-black/10`}
+                                              title={`${staff?.name || 'Staff'}: ${req.reason || 'Leave Approved'}(${req.startDate}hingga ${req.endDate})`}
                                               onClick={() => { if (canApproveLeave) setLeaveReqModal({ isOpen: true, mode: 'EDIT', data: { ...req } }); }}
                                             >
                                               {(isStart || isMonday) ? staff?.name : <>&nbsp;</>}
@@ -1274,31 +1274,31 @@
                     )}
 
                     {/* ============================================================= */}
-                    {/* SUB-TAB 5: INDIVIDUAL LEAVE & PRORATE REPORT                  */}
+                    {/* SUB-TAB 5: INDIVIDUAL LEAVE & PRORATE REPORT */}
                     {/* ============================================================= */}
                     {hrTab === 'REPORT' && canSubReport && (
                       <div className="space-y-5">
-                        {/* BAR PENAPIS LAPORAN (TERSEMBUNYI SEMASA CETAK) */}
+                        {/* BAR FILTER REPORT (TERSEMBUNYI DURING PRINT) */}
                         <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3 print:hidden">
                           <div className="flex flex-wrap items-end gap-3">
                             <div className="min-w-[210px] flex-1">
-                              <label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Pilih Pekerja (Individu)</label>
+                              <label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Select Worker (Individu)</label>
                               <select
                                 className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-slate-50 font-bold text-slate-800 outline-none focus:border-indigo-600 cursor-pointer"
                                 value={reportStaffId}
                                 onChange={e => setReportStaffId(e.target.value)}
                               >
-                                <option value="">-- Pilih Pekerja --</option>
+                                <option value="">-- Select Worker --</option>
                                 {staffList.map(s => (
                                   <option key={s.id} value={s.id}>
-                                    {s.name} ({s.staffId}) {getStaffConfirmDate(s) ? `• Sah: ${formatDateMY(getStaffConfirmDate(s))}` : '• Belum Sah'}
+                                    {s.name} ({s.staffId}) {getStaffConfirmDate(s) ? `• Valid: ${formatDateMY(getStaffConfirmDate(s))}` : '• Not yet Valid'}
                                   </option>
                                 ))}
                               </select>
                             </div>
 
                             <div className="w-28">
-                              <label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Tahun</label>
+                              <label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Year</label>
                               <select
                                 className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-slate-50 font-bold text-slate-800 outline-none focus:border-indigo-600 cursor-pointer"
                                 value={reportYear}
@@ -1309,20 +1309,20 @@
                             </div>
 
                             <div className="min-w-[180px]">
-                              <label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Tempoh Prorate</label>
+                              <label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Period Prorate</label>
                               <select
                                 className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-slate-50 font-bold text-slate-800 outline-none focus:border-indigo-600 cursor-pointer"
                                 value={reportProrateMode}
                                 onChange={e => setReportProrateMode(e.target.value)}
                               >
                                 <option value="FULL_YEAR">Prorate Tahunan (Hingga 31 Dis)</option>
-                                <option value="AS_OF_DATE">Setakat Tarikh Semakan (Earned)</option>
+                                <option value="AS_OF_DATE">Setakat Date Semakan (Earned)</option>
                               </select>
                             </div>
 
                             {reportProrateMode === 'AS_OF_DATE' && (
                               <div className="w-40">
-                                <label className="block text-[10px] font-bold text-indigo-700 uppercase mb-1">Tarikh Semakan</label>
+                                <label className="block text-[10px] font-bold text-indigo-700 uppercase mb-1">Date Semakan</label>
                                 <input
                                   type="date"
                                   className="w-full border border-indigo-200 rounded-xl px-3 py-2 text-xs bg-indigo-50/40 font-mono font-bold text-slate-800 outline-none focus:border-indigo-600"
@@ -1339,19 +1339,19 @@
                                 value={reportCalcMethod}
                                 onChange={e => setReportCalcMethod(e.target.value)}
                               >
-                                <option value="DAYS">Ikut Hari (Hari / 365)</option>
-                                <option value="MONTHS">Ikut Bulan Penuh (Bulan / 12)</option>
+                                <option value="DAYS">Ikut Day (Day / 365)</option>
+                                <option value="MONTHS">Ikut Month Full (Month / 12)</option>
                               </select>
                             </div>
 
                             <div className="min-w-[150px]">
-                              <label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Tapis Jenis Cuti</label>
+                              <label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Tapis Leave Type</label>
                               <select
                                 className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-slate-50 font-bold text-slate-800 outline-none focus:border-indigo-600 cursor-pointer"
                                 value={reportLeaveTypeFilter}
                                 onChange={e => setReportLeaveTypeFilter(e.target.value)}
                               >
-                                <option value="">Semua Jenis Cuti</option>
+                                <option value="">All Leave Types</option>
                                 {leaveTypes.map(lt => <option key={lt.id} value={lt.id}>{lt.name}</option>)}
                               </select>
                             </div>
@@ -1362,16 +1362,16 @@
                                 onClick={() => window.print()}
                                 className="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-sm ml-auto"
                               >
-                                <Printer className="w-3.5 h-3.5" /> Cetak Laporan
+                                <Printer className="w-3.5 h-3.5" /> Print Report
                               </button>
                             )}
                           </div>
                         </div>
 
-                        {/* KANDUNGAN LAPORAN INDIVIDU (BOLEH DICETAK) */}
+                        {/* CONTENTS REPORT INDIVIDU (CAN DICETAK) */}
                         {!reportSelectedStaff ? (
                           <div className="bg-white rounded-2xl p-10 border border-dashed border-slate-200 text-center text-xs text-slate-400 italic">
-                            Sila pilih seorang pekerja di atas untuk menjana Individual Leave & Prorate Report.
+                            Please select one worker above for generating Individual Leave & Prorate Report.
                           </div>
                         ) : (
                           <div className="print-range-area bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-6 print:p-0 print:border-0 print:shadow-none">
@@ -1382,7 +1382,7 @@
                                   INDIVIDUAL LEAVE & PRORATE ENTITLEMENT REPORT
                                 </h2>
                                 <div className="text-xs font-bold text-slate-600 uppercase mt-0.5">
-                                  {activeAccount.name}{activeOwner?.kawasan ? ` — ${activeOwner.kawasan}` : ''}
+                                  {activeAccount.name}{activeOwner?.kawasan ? `— ${activeOwner.kawasan}` : ''}
                                 </div>
                               </div>
                               <div className="text-right text-[11px] font-mono text-slate-600">
@@ -1390,26 +1390,26 @@
                                 <div>
                                   {reportProrateMode === 'AS_OF_DATE'
                                     ? `Setakat: ${formatDateMY(reportCutOffDate)}`
-                                    : `Tempoh: 01/01/${reportYear} – 31/12/${reportYear}`}
+                                    : `Period: 01/01/${reportYear}– 31/12/${reportYear}`}
                                 </div>
                               </div>
                             </div>
 
-                            {/* MAKLUMAT PEKERJA & STATUS PRORATE CONFIRM DATE */}
+                            {/* WORKER INFORMATION & STATUS PRORATE CONFIRM DATE */}
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200 print:bg-white print:border-black">
                               <div>
-                                <div className="text-[10px] font-bold text-slate-400 uppercase">Nama Pekerja & ID</div>
+                                <div className="text-[10px] font-bold text-slate-400 uppercase">Worker Name & ID</div>
                                 <div className="text-xs font-extrabold text-slate-900 mt-0.5">{reportSelectedStaff.name}</div>
                                 <div className="text-[10px] font-mono text-slate-500">{reportSelectedStaff.staffId} • {reportSelectedStaff.status || 'ACTIVE'}</div>
                               </div>
                               <div>
-                                <div className="text-[10px] font-bold text-slate-400 uppercase">Tarikh Mula (Join Date)</div>
+                                <div className="text-[10px] font-bold text-slate-400 uppercase">Start Date (Join Date)</div>
                                 <div className="text-xs font-bold font-mono text-slate-800 mt-0.5">{formatDateMY(reportSelectedStaff.joinDate)}</div>
                               </div>
                               <div>
-                                <div className="text-[10px] font-bold text-indigo-700 uppercase">Tarikh Sah (Confirm Date)</div>
+                                <div className="text-[10px] font-bold text-indigo-700 uppercase">Date Valid (Confirm Date)</div>
                                 <div className="text-xs font-black font-mono text-indigo-900 mt-0.5">
-                                  {reportProrateInfo?.confirmDateStr ? formatDateMY(reportProrateInfo.confirmDateStr) : 'Belum Ditetapkan'}
+                                  {reportProrateInfo?.confirmDateStr ? formatDateMY(reportProrateInfo.confirmDateStr) : 'Not yet Ditetapkan'}
                                 </div>
                                 {!reportProrateInfo?.confirmDateStr && canManageStaff && (
                                   <button
@@ -1417,16 +1417,16 @@
                                     onClick={() => setStaffModal({ isOpen: true, mode: 'EDIT', data: { ...reportSelectedStaff, confirmDate: '' } })}
                                     className="text-[10px] font-bold text-indigo-600 hover:underline mt-0.5 cursor-pointer print:hidden"
                                   >
-                                    + Tetapkan Confirm Date
+                                    + Set Confirm Date
                                   </button>
                                 )}
                               </div>
                               <div>
-                                <div className="text-[10px] font-bold text-emerald-700 uppercase">Tempoh Kelayakan Prorate</div>
+                                <div className="text-[10px] font-bold text-emerald-700 uppercase">Period Kelayakan Prorate</div>
                                 <div className="text-xs font-bold text-emerald-900 mt-0.5">
                                   {reportProrateInfo?.isConfirmed
-                                    ? `${reportProrateInfo.effectiveStartStr} – ${reportProrateInfo.effectiveEndStr}`
-                                    : 'Belum Layak (0 Hari)'}
+                                    ? `${reportProrateInfo.effectiveStartStr}– ${reportProrateInfo.effectiveEndStr}`
+                                    : 'Not yet Layak (0 Day)'}
                                 </div>
                                 <div className="text-[10px] text-slate-500 font-semibold">
                                   Kiraan: {reportProrateInfo?.formulaText} ({Math.round((reportProrateInfo?.ratio || 0) * 100)}%)
@@ -1438,32 +1438,32 @@
                               <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900 flex items-center gap-2 print:hidden">
                                 <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
                                 <span>
-                                  <strong>Nota Prorate:</strong> Pekerja ini belum mempunyai <strong>Confirm Date</strong>. Kelayakan prorate dipaparkan sebagai <strong>0 hari</strong> sehingga tarikh pengesahan diisi di tab <em>Senarai Pekerja</em>.
+                                  <strong>Notes Prorate:</strong> Worker this does not yet have <strong>Confirm Date</strong>. Kelayakan prorate dipaparkan as <strong>0 day</strong> sehingga date confirmation diisi di tab <em>Worker List</em>.
                                 </span>
                               </div>
                             )}
 
-                            {/* JADUAL 1: KELAYAKAN, PRORATE & BAKI CUTI MENGIKUT JENIS CUTI */}
+                            {/* SCHEDULE 1: KELAYAKAN, PRORATE & LEAVE BALANCE MENGIKUT LEAVE TYPE */}
                             <div>
                               <h4 className="text-xs font-extrabold text-slate-800 uppercase tracking-wider mb-2">
-                                1. Ringkasan Kelayakan, Prorate (Selepas Confirm Date) & Baki Cuti
+                                1. Summary Kelayakan, Prorate (After Confirm Date) & Balance Leave
                               </h4>
                               <div className="overflow-x-auto">
                                 <table className="w-full text-left text-xs border-collapse border border-slate-300 print:border-black">
                                   <thead>
                                     <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-300 print:border-black text-[11px]">
-                                      <th className="p-2.5 border border-slate-300 print:border-black">Jenis Cuti (Leave Type)</th>
-                                      <th className="p-2.5 border border-slate-300 print:border-black text-center">Kelayakan Penuh<br /><span className="text-[9px] font-normal">(Hari/Tahun)</span></th>
+                                      <th className="p-2.5 border border-slate-300 print:border-black">Leave Type (Leave Type)</th>
+                                      <th className="p-2.5 border border-slate-300 print:border-black text-center">Kelayakan Full<br /><span className="text-[9px] font-normal">(Day/Year)</span></th>
                                       <th className="p-2.5 border border-slate-300 print:border-black text-center">Nisbah Prorate</th>
-                                      <th className="p-2.5 border border-slate-300 print:border-black text-center bg-indigo-50 text-indigo-900 print:bg-transparent">Kelayakan Prorate<br /><span className="text-[9px] font-normal">(Selepas Confirm)</span></th>
+                                      <th className="p-2.5 border border-slate-300 print:border-black text-center bg-indigo-50 text-indigo-900 print:bg-transparent">Kelayakan Prorate<br /><span className="text-[9px] font-normal">(After Confirm)</span></th>
                                       <th className="p-2.5 border border-slate-300 print:border-black text-center">Diambil<br /><span className="text-[9px] font-normal">(Approved)</span></th>
                                       <th className="p-2.5 border border-slate-300 print:border-black text-center">Pending</th>
-                                      <th className="p-2.5 border border-slate-300 print:border-black text-center bg-emerald-50 text-emerald-900 print:bg-transparent">Baki Cuti<br /><span className="text-[9px] font-normal">(Prorate - Diambil)</span></th>
+                                      <th className="p-2.5 border border-slate-300 print:border-black text-center bg-emerald-50 text-emerald-900 print:bg-transparent">Balance Leave<br /><span className="text-[9px] font-normal">(Prorate - Diambil)</span></th>
                                     </tr>
                                   </thead>
                                   <tbody>
                                     {reportEntitlementRows.length === 0 ? (
-                                      <tr><td colSpan="7" className="p-6 text-center text-slate-400 italic border border-slate-300">Tiada jenis cuti didaftarkan.</td></tr>
+                                      <tr><td colSpan="7" className="p-6 text-center text-slate-400 italic border border-slate-300">No leave type registered.</td></tr>
                                     ) : reportEntitlementRows.map(row => (
                                       <tr key={row.id} className="hover:bg-slate-50">
                                         <td className="p-2.5 border border-slate-300 print:border-black font-bold text-slate-800">{row.name}</td>
@@ -1481,7 +1481,7 @@
                                   {reportEntitlementRows.length > 0 && (
                                     <tfoot>
                                       <tr className="bg-slate-100 font-black text-slate-900 border-t-2 border-slate-400 print:border-black">
-                                        <td className="p-2.5 border border-slate-300 print:border-black text-right uppercase">Jumlah Keseluruhan</td>
+                                        <td className="p-2.5 border border-slate-300 print:border-black text-right uppercase">Overall Total</td>
                                         <td className="p-2.5 border border-slate-300 print:border-black text-center font-mono">
                                           {Number(reportEntitlementRows.reduce((s, r) => s + r.allocated, 0).toFixed(2))}
                                         </td>
@@ -1505,7 +1505,7 @@
                               </div>
                             </div>
 
-                            {/* JADUAL 2: SENARAI TERPERINCI TARIKH & JENIS CUTI DIAMBIL */}
+                            {/* SCHEDULE 2: LIST DETAILED DATE & LEAVE TYPE DIAMBIL */}
                             <div>
                               <h4 className="text-xs font-extrabold text-slate-800 uppercase tracking-wider mb-2">
                                 2. Rekod Terperinci Tarikh & Jenis Cuti ({reportYear})
@@ -1514,12 +1514,12 @@
                                 <table className="w-full text-left text-xs border-collapse border border-slate-300 print:border-black">
                                   <thead>
                                     <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-300 print:border-black text-[11px]">
-                                      <th className="p-2.5 border border-slate-300 print:border-black w-10 text-center">Bil</th>
-                                      <th className="p-2.5 border border-slate-300 print:border-black text-center">Tarikh Mula</th>
-                                      <th className="p-2.5 border border-slate-300 print:border-black text-center">Tarikh Tamat</th>
-                                      <th className="p-2.5 border border-slate-300 print:border-black">Jenis Cuti</th>
-                                      <th className="p-2.5 border border-slate-300 print:border-black text-center">Bil. Hari</th>
-                                      <th className="p-2.5 border border-slate-300 print:border-black">Sebab / Catatan</th>
+                                      <th className="p-2.5 border border-slate-300 print:border-black w-10 text-center">No.</th>
+                                      <th className="p-2.5 border border-slate-300 print:border-black text-center">Start Date</th>
+                                      <th className="p-2.5 border border-slate-300 print:border-black text-center">End Date</th>
+                                      <th className="p-2.5 border border-slate-300 print:border-black">Leave Type</th>
+                                      <th className="p-2.5 border border-slate-300 print:border-black text-center">No.. Day</th>
+                                      <th className="p-2.5 border border-slate-300 print:border-black">Sebab / Notes</th>
                                       <th className="p-2.5 border border-slate-300 print:border-black text-center">Status</th>
                                     </tr>
                                   </thead>
@@ -1532,7 +1532,7 @@
                                       </tr>
                                     ) : reportHistoryRows.map((req, idx) => {
                                       const lType = leaveTypes.find(l => l.id === req.leaveTypeId);
-                                      return (
+ return (
                                         <tr key={req.id || idx} className="hover:bg-slate-50">
                                           <td className="p-2.5 border border-slate-300 print:border-black text-center font-mono text-slate-500">{idx + 1}</td>
                                           <td className="p-2.5 border border-slate-300 print:border-black text-center font-mono">{formatDateMY(req.startDate)}</td>
@@ -1549,7 +1549,7 @@
                                     <tfoot>
                                       <tr className="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-400 print:border-black">
                                         <td colSpan="4" className="p-2.5 border border-slate-300 print:border-black text-right uppercase">
-                                          Jumlah Hari Diluluskan (Approved)
+                                          Approved Days (Approved)
                                         </td>
                                         <td className="p-2.5 border border-slate-300 print:border-black text-center font-black font-mono text-emerald-800">
                                           {reportHistoryRows.filter(r => r.status === 'APPROVED').reduce((s, r) => s + Number(r.days || 0), 0)}
@@ -1564,20 +1564,20 @@
                               </div>
                             </div>
 
-                            {/* RUANGAN TANDATANGAN (KHAS UNTUK CETAKAN) */}
+                            {/* RUANGAN TANDATANGAN (SPECIAL FOR CETAKAN) */}
                             <div className="hidden print:grid grid-cols-3 gap-6 pt-10 text-center text-xs font-bold text-black">
                               <div className="space-y-10">
-                                <div>Disediakan Oleh:</div>
+                                <div>Prepared By:</div>
                                 <div className="border-b border-black w-40 mx-auto"></div>
                                 <div className="text-[10px] font-normal">Kerani / HR</div>
                               </div>
                               <div className="space-y-10">
-                                <div>Disemak & Disahkan Oleh:</div>
+                                <div>Disemak & Disahkan By:</div>
                                 <div className="border-b border-black w-40 mx-auto"></div>
-                                <div className="text-[10px] font-normal">Pengurus Ladang</div>
+                                <div className="text-[10px] font-normal">Manager Estate</div>
                               </div>
                               <div className="space-y-10">
-                                <div>Diakui Oleh Pekerja:</div>
+                                <div>Acknowledged By Worker:</div>
                                 <div className="border-b border-black w-40 mx-auto"></div>
                                 <div className="text-[10px] font-normal">{reportSelectedStaff.name}</div>
                               </div>
@@ -1595,7 +1595,7 @@
         )}
 
         {/* ===================================================================== */}
-        {/* TAB 2: TABLE SENARAI AKAUN USER (PILIH HR ATAU PAUTKAN SHEET BAHARU)  */}
+        {/* TAB 2: TABLE ACCOUNT LIST USER (SELECT HR OR LINK SHEET NEW) */}
         {/* ===================================================================== */}
         {activeSubPage === 'USER_LIST' && canUserListTab && (
           <div className="space-y-4">
@@ -1603,13 +1603,13 @@
               <div className="p-5 border-b border-slate-100 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h3 className="font-extrabold text-sm text-slate-900 flex items-center gap-2">
-                    <Users className="w-4 h-4 text-indigo-700" /> Senarai Akaun Pengguna & Pautan Database HR
+                    <Users className="w-4 h-4 text-indigo-700" /> List User Account & Link Database HR
                   </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">Pilih mana-mana akaun di bawah untuk membuka Dashboard HR atau pautkan Google Sheet HR baharu.</p>
+                  <p className="text-xs text-slate-500 mt-0.5">Select any account below to open Dashboard HR or link new HR Google Sheet.</p>
                 </div>
                 <input
                   type="text"
-                  placeholder="Cari nama, User ID atau ladang..."
+                  placeholder="Search name, User ID or estate..."
                   value={userSearchQuery}
                   onChange={e => setUserSearchQuery(e.target.value)}
                   className="w-full sm:w-64 rounded-full px-4 py-2 text-xs border border-slate-200 bg-white outline-none focus:border-indigo-600"
@@ -1623,22 +1623,22 @@
                   <table className="w-full text-left text-xs border-collapse">
                     <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px]">
                       <tr>
-                        <th className="p-3.5 w-10 text-center">No</th>
-                        <th className="p-3.5">Akaun Pengguna</th>
-                        <th className="p-3.5">Ladang / Kawasan</th>
-                        <th className="p-3.5">Pautan HR Berdaftar</th>
+                        <th className="p-3.5 w-10 text-center">No.</th>
+                        <th className="p-3.5">User Account</th>
+                        <th className="p-3.5">Estate / Area</th>
+                        <th className="p-3.5">Link HR Registered</th>
                         <th className="p-3.5 text-center">Tindakan</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 bg-white">
                       {visibleUsersList.length === 0 ? (
-                        <tr><td colSpan="5" className="p-8 text-center text-slate-400 italic">Tiada akaun pengguna ditemui.</td></tr>
+                        <tr><td colSpan="5" className="p-8 text-center text-slate-400 italic">No. user account found.</td></tr>
                       ) : (
                         visibleUsersList.map((u, idx) => {
                           const userHrs = (accounts || []).filter(acc =>
                             String(acc.userId) === String(u.id)
-                          );
-                          return (
+ );
+ return (
                             <tr key={u.id} className="hover:bg-slate-50/80 align-middle">
                               <td className="p-3.5 text-center font-mono text-slate-400">{idx + 1}</td>
                               <td className="p-3.5">
@@ -1657,7 +1657,7 @@
                               <td className="p-3.5">
                                 {userHrs.length === 0 ? (
                                   <span className="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full">
-                                    Belum Dipautkan
+                                    Not yet Dilink
                                   </span>
                                 ) : (
                                   <div className="space-y-1.5">
@@ -1667,7 +1667,7 @@
                                           type="button"
                                           onClick={() => handleViewHr(acc, false, true, true)}
                                           className="text-left min-w-0 flex-1 cursor-pointer group"
-                                          title="Klik untuk buka Dashboard HR ini"
+                                          title="Click for open Dashboard HR this"
                                         >
                                           <div className="font-bold text-indigo-900 group-hover:underline truncate">{acc.name}</div>
                                           {isDeveloper && (
@@ -1677,7 +1677,7 @@
                                         {canManageLinks && (
                                           <div className="flex items-center gap-1 shrink-0">
                                             <button type="button" onClick={() => handleEditAccount(acc)} className="p-1 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded cursor-pointer" title="Edit Link"><Edit className="w-3.5 h-3.5" /></button>
-                                            <button type="button" onClick={() => handleDeleteAccount(acc)} className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded cursor-pointer" title="Padam Link"><Trash2 className="w-3.5 h-3.5" /></button>
+                                            <button type="button" onClick={() => handleDeleteAccount(acc)} className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded cursor-pointer" title="Delete Link"><Trash2 className="w-3.5 h-3.5" /></button>
                                           </div>
                                         )}
                                       </div>
@@ -1697,7 +1697,7 @@
                                         : 'bg-indigo-800 hover:bg-indigo-900 text-white cursor-pointer shadow-xs'
                                     }`}
                                   >
-                                    <Eye className="w-3.5 h-3.5" /> Buka HR
+                                    <Eye className="w-3.5 h-3.5" /> Open HR
                                   </button>
 
                                   {canManageLinks && (
@@ -1706,7 +1706,7 @@
                                       onClick={() => handleOpenAddLinkForUser(u)}
                                       className="px-3.5 py-1.5 rounded-full text-[11px] font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 flex items-center gap-1 cursor-pointer transition-colors"
                                     >
-                                      <Plus className="w-3.5 h-3.5" /> Tambah Link
+                                      <Plus className="w-3.5 h-3.5" /> Add Link
                                     </button>
                                   )}
                                 </div>
@@ -1735,9 +1735,9 @@
                         <div className="text-[10px] text-slate-400 font-mono truncate">{acc.sheetUrl}</div>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
-                        <button type="button" onClick={() => handleViewHr(acc, false, true, true)} className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 text-[10px] font-bold cursor-pointer">Buka</button>
+                        <button type="button" onClick={() => handleViewHr(acc, false, true, true)} className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 text-[10px] font-bold cursor-pointer">Open</button>
                         {canManageLinks && (
-                          <button type="button" onClick={() => handleEditAccount(acc)} className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-[10px] font-bold cursor-pointer">Pilih User</button>
+                          <button type="button" onClick={() => handleEditAccount(acc)} className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-[10px] font-bold cursor-pointer">Select User</button>
                         )}
                       </div>
                     </div>
@@ -1749,7 +1749,7 @@
         )}
 
         {/* ===================================================================== */}
-        {/* TAB 3: NOTIFIKASI KELULUSAN CUTI (SEMUA PERMOHONAN PENDING)           */}
+        {/* TAB 3: NOTIFICATION KELULUSAN LEAVE (ALL REQUESTS PENDING) */}
         {/* ===================================================================== */}
         {activeSubPage === 'PENDING_NOTIF' && canNotifTab && (
           <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
@@ -1757,10 +1757,10 @@
               <div>
                 <h3 className="font-extrabold text-sm text-slate-900 flex items-center gap-2">
                   <Bell className="w-4 h-4 text-rose-600" />
-                  <span>Notifikasi Kelulusan Cuti (Menunggu Tindakan)</span>
+                  <span>Notification Kelulusan Leave (Menunggu Tindakan)</span>
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Senarai semua permohonan cuti berstatus PENDING merentas database HR yang memerlukan kelulusan segera.
+                  List all Requests leave berstatus PENDING across database HR requiring kelulusan urgently.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -1770,7 +1770,7 @@
                     onChange={e => setNotifAccountFilter(e.target.value)}
                     className="border border-slate-200 rounded-full px-3.5 py-1.5 text-xs font-bold text-slate-700 bg-white outline-none focus:border-indigo-600 cursor-pointer"
                   >
-                    <option value="ALL">Semua Database HR</option>
+                    <option value="ALL">All Databases HR</option>
                     {allowedHrAccounts.map(acc => (
                       <option key={acc.id} value={acc.id}>{acc.name}</option>
                     ))}
@@ -1783,7 +1783,7 @@
                   className="px-4 py-1.5 rounded-full text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 flex items-center gap-1.5 cursor-pointer"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isLoadingPending ? 'animate-spin' : ''}`} />
-                  <span>Semak Semula</span>
+                  <span>Check Again</span>
                 </button>
               </div>
             </div>
@@ -1794,19 +1794,19 @@
               ) : visiblePendingLeaves.length === 0 ? (
                 <div className="p-10 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 space-y-2">
                   <CheckCircle2 className="w-9 h-9 text-emerald-500 mx-auto" />
-                  <div className="text-xs font-bold text-slate-700">Semua Permohonan Cuti Telah Diproses</div>
-                  <div className="text-[11px] text-slate-400">Tiada permohonan cuti berstatus PENDING buat masa ini.</div>
+                  <div className="text-xs font-bold text-slate-700">All Requests Leave Has been Processed</div>
+                  <div className="text-[11px] text-slate-400">No leave application berstatus PENDING buat time this.</div>
                 </div>
               ) : (
                 visiblePendingLeaves.map((item, idx) => {
                   const owner = getUserInfo(item.userId);
                   const matchedAcc = accounts.find(a => a.id === item.accountId);
-                  return (
+ return (
                     <div key={`${item.accountId}-${item.id}-${idx}`} className="p-4 rounded-2xl border border-amber-200 bg-amber-50/40 hover:bg-amber-50/70 transition-all flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
                       <div className="space-y-1.5 flex-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-900 border border-indigo-200">
-                            {item.accountName}{owner?.kawasan ? ` • ${owner.kawasan}` : ''}
+                            {item.accountName}{owner?.kawasan ? `• ${owner.kawasan}` : ''}
                           </span>
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
                             PENDING
@@ -1846,7 +1846,7 @@
                             }}
                             className="px-3.5 py-2 rounded-full text-[11px] font-bold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer"
                           >
-                            Lihat Baki / HR
+                            View Balance / HR
                           </button>
                         )}
                         {canApproveLeave && (
@@ -1877,19 +1877,19 @@
         )}
 
         {/* ===================================================================== */}
-        {/* MODAL: PAUTKAN / EDIT LINK HR                                         */}
+        {/* MODAL: LINK / EDIT LINK HR */}
         {/* ===================================================================== */}
         {/* MODAL: ADD / EDIT HR SHEET */}
         {isAccountModalOpen && (
           <div className="fixed inset-0 bg-slate-900/60 z-[99999] flex items-center justify-center p-4 backdrop-blur-sm">
             <div className="bg-white rounded-3xl p-6 max-w-xl w-full shadow-2xl animate-in zoom-in-95">
               <div className="flex justify-between items-center border-b border-slate-100 pb-3 mb-4">
-                <h3 className="text-sm font-bold text-slate-900">{editingAccId ? 'Edit Maklumat Sheet HR' : 'Add New HR Sheet'}</h3>
+                <h3 className="text-sm font-bold text-slate-900">{editingAccId ? 'Edit Information Sheet HR' : 'Add New HR Sheet'}</h3>
                 <button type="button" onClick={() => setIsAccountModalOpen(false)} className="text-slate-400 hover:text-rose-500 p-1 cursor-pointer"><XIcon className="w-5 h-5" /></button>
               </div>
               <form onSubmit={handleSaveAccount} className="space-y-4">
                 <div className="bg-indigo-50/70 p-4 rounded-2xl border border-indigo-200">
-                  <label className="block text-xs font-extrabold text-indigo-900 mb-1.5">1. Akaun Pengguna (Pemilik HR) *</label>
+                  <label className="block text-xs font-extrabold text-indigo-900 mb-1.5">1. User Account (Pemilik HR) *</label>
                   <select
                     required
                     disabled={lockModalUser}
@@ -1910,7 +1910,7 @@
                       }
                     }}
                   >
-                    <option value="">-- Sila Pilih Akaun Pengguna (Ladang) --</option>
+                    <option value="">-- Please Select User Account (Estate) --</option>
                     {visibleUsersList.map(u => (
                       <option key={u.id} value={u.id}>{u.name} - {u.kawasan || u.role} ({u.id})</option>
                     ))}
@@ -1919,7 +1919,7 @@
 
                 <div className={`space-y-4 transition-opacity ${!accForm.userId ? 'opacity-45 pointer-events-none select-none' : ''}`}>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">2. Nama Fail Google Sheet HR *</label>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">2. Name Google Sheet file HR *</label>
                     <input type="text" required disabled={!accForm.userId} className="w-full rounded-xl p-3 text-xs border border-slate-200 outline-none focus:border-indigo-600 bg-white font-bold" value={accForm.name} onChange={e => setAccForm({ ...accForm, name: e.target.value })} />
                   </div>
 
@@ -1930,21 +1930,21 @@
                     </div>
                   ) : (
                     <div className="bg-indigo-50/60 border border-indigo-200 rounded-2xl p-3.5 text-xs text-indigo-950 space-y-1">
-                      <div className="font-extrabold">3. Lokasi Penciptaan Automatik (Google Drive)</div>
+                      <div className="font-extrabold">3. Location Penciptaan Automatically (Google Drive)</div>
                       <p className="text-[11px] text-indigo-800">
-                        Fail Google Sheet HR baharu akan dijana terus di dalam folder Drive akaun ini.
+                        File new HR Google Sheet will generated directly inside account Drive folder this.
                       </p>
                       <div className="text-[10px] font-mono bg-white px-2.5 py-1.5 rounded-lg border border-indigo-200 text-slate-700">
-                        Folder ID: <strong>{accForm.folderId || 'Auto-kesan dari Master Sheet / Induk'}</strong>
+                        Folder ID: <strong>{accForm.folderId || 'Auto-kesan from Master Sheet / Induk'}</strong>
                       </div>
                     </div>
                   )}
                 </div>
 
                 <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
-                  <button type="button" onClick={() => setIsAccountModalOpen(false)} className="px-5 py-2.5 rounded-full text-xs font-bold bg-slate-100 hover:bg-slate-200 cursor-pointer">Batal</button>
+                  <button type="button" onClick={() => setIsAccountModalOpen(false)} className="px-5 py-2.5 rounded-full text-xs font-bold bg-slate-100 hover:bg-slate-200 cursor-pointer">Cancel</button>
                   <button type="submit" disabled={!accForm.userId || isProcessing} className={`px-6 py-2.5 rounded-full text-xs font-bold text-white shadow-sm ${(!accForm.userId || isProcessing) ? 'bg-slate-400 opacity-50 cursor-not-allowed' : 'bg-indigo-700 hover:bg-indigo-800 cursor-pointer'}`}>
-                    {editingAccId ? 'Simpan Perubahan' : '+ Add Sheet'}
+                    {editingAccId ? 'Save Changes' : '+ Add Sheet'}
                   </button>
                 </div>
               </form>
@@ -1952,11 +1952,11 @@
           </div>
         )}
 
-        {/* MODAL: BORANG PEKERJA (TERMASUK CONFIRM DATE & CUSTOM ENTITLEMENT) */}
+        {/* MODAL: BORANG WORKER (TERMASUK CONFIRM DATE & CUSTOM ENTITLEMENT) */}
         {staffModal.isOpen && canManageStaff && (
           <div className="fixed inset-0 bg-slate-900/60 z-[99999] flex items-center justify-center p-4 backdrop-blur-sm">
             <div className="bg-white rounded-3xl p-6 max-w-lg w-full shadow-2xl animate-in zoom-in-95">
-              <h3 className="text-sm font-bold mb-4 border-b border-slate-100 pb-3">{staffModal.mode === 'ADD' ? 'Daftar Pekerja Baru' : 'Kemas Kini Pekerja'}</h3>
+              <h3 className="text-sm font-bold mb-4 border-b border-slate-100 pb-3">{staffModal.mode === 'ADD' ? 'Register Worker New' : 'Update Kini Worker'}</h3>
               <form onSubmit={e => {
                 e.preventDefault();
                 const customEnt = {};
@@ -1989,20 +1989,20 @@
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Nama Penuh *</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Full Name *</label>
                   <input type="text" required className="w-full rounded-xl p-2.5 text-xs border border-slate-200 font-bold" value={staffModal.data.name || ''} onChange={e => setStaffModal({ ...staffModal, data: { ...staffModal.data, name: e.target.value } })} />
                 </div>
                 <div className="grid grid-cols-2 gap-3 bg-indigo-50/50 p-3 rounded-2xl border border-indigo-100">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Tarikh Mula (Join Date)</label>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Start Date (Join Date)</label>
                     <input type="date" className="w-full rounded-xl p-2.5 text-xs border border-slate-200 bg-white font-mono" value={staffModal.data.joinDate || ''} onChange={e => setStaffModal({ ...staffModal, data: { ...staffModal.data, joinDate: e.target.value } })} />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-indigo-800 mb-1">Tarikh Sah (Confirm Date)</label>
+                    <label className="block text-xs font-bold text-indigo-800 mb-1">Date Valid (Confirm Date)</label>
                     <input type="date" className="w-full rounded-xl p-2.5 text-xs border border-indigo-300 bg-white font-mono font-bold text-indigo-900" value={staffModal.data.confirmDate || ''} onChange={e => setStaffModal({ ...staffModal, data: { ...staffModal.data, confirmDate: e.target.value } })} />
                   </div>
                   <div className="col-span-2 text-[10px] text-indigo-700">
-                    * Pengiraan <strong>Prorate Leave</strong> dalam Individual Report bermula secara automatik selepas Confirm Date ini.
+                    * Pengiraan <strong>Prorate Leave</strong> in Individual Report bermula automatically after Confirm Date this.
                   </div>
                 </div>
 
@@ -2018,24 +2018,24 @@
                         </div>
                       );
                     })}
-                    {leaveTypes.length === 0 && <div className="text-[10px] text-slate-400 italic">Tiada jenis cuti didaftarkan lagi.</div>}
+                    {leaveTypes.length === 0 && <div className="text-[10px] text-slate-400 italic">No leave type registered more.</div>}
                   </div>
                 </div>
 
                 <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
-                  <button type="button" onClick={() => setStaffModal({ isOpen: false, mode: 'ADD', data: {} })} className="px-5 py-2 rounded-full text-xs font-bold bg-slate-100 cursor-pointer">Batal</button>
-                  <button type="submit" className="px-6 py-2 rounded-full text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 cursor-pointer">Simpan Pekerja</button>
+                  <button type="button" onClick={() => setStaffModal({ isOpen: false, mode: 'ADD', data: {} })} className="px-5 py-2 rounded-full text-xs font-bold bg-slate-100 cursor-pointer">Cancel</button>
+                  <button type="submit" className="px-6 py-2 rounded-full text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 cursor-pointer">Save Worker</button>
                 </div>
               </form>
             </div>
           </div>
         )}
 
-        {/* MODAL: BORANG JENIS CUTI */}
+        {/* MODAL: BORANG LEAVE TYPE */}
         {leaveTypeModal.isOpen && canSubLeaveTypes && (
           <div className="fixed inset-0 bg-slate-900/60 z-[99999] flex items-center justify-center p-4 backdrop-blur-sm">
             <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl animate-in zoom-in-95">
-              <h3 className="text-sm font-bold mb-4 border-b border-slate-100 pb-3">{leaveTypeModal.mode === 'ADD' ? 'Tambah Jenis Cuti' : 'Kemas Kini Cuti'}</h3>
+              <h3 className="text-sm font-bold mb-4 border-b border-slate-100 pb-3">{leaveTypeModal.mode === 'ADD' ? 'Add Leave Type' : 'Update Kini Leave'}</h3>
               <form onSubmit={e => {
                 e.preventDefault();
                 if (leaveTypeModal.mode === 'ADD') setLeaveTypes([...leaveTypes, leaveTypeModal.data]);
@@ -2044,31 +2044,31 @@
                 setLeaveTypeModal({ isOpen: false, mode: 'ADD', data: {} });
               }} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Nama Cuti (Cth: Annual Leave) *</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Name Leave (Cth: Annual Leave) *</label>
                   <input type="text" required className="w-full rounded-xl p-3 text-xs border border-slate-200 font-bold" value={leaveTypeModal.data.name} onChange={e => setLeaveTypeModal({ ...leaveTypeModal, data: { ...leaveTypeModal.data, name: e.target.value } })} />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Kelayakan Asas (Hari Setahun) *</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Kelayakan Asas (Day Setahun) *</label>
                   <input type="number" required min="0" className="w-full rounded-xl p-3 text-xs border border-slate-200 font-mono text-center" value={leaveTypeModal.data.defaultDays} onChange={e => setLeaveTypeModal({ ...leaveTypeModal, data: { ...leaveTypeModal.data, defaultDays: e.target.value } })} />
                 </div>
                 <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
-                  <button type="button" onClick={() => setLeaveTypeModal({ isOpen: false, mode: 'ADD', data: {} })} className="px-5 py-2 rounded-full text-xs font-bold bg-slate-100 cursor-pointer">Batal</button>
-                  <button type="submit" className="px-6 py-2 rounded-full text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 cursor-pointer">Simpan Jenis</button>
+                  <button type="button" onClick={() => setLeaveTypeModal({ isOpen: false, mode: 'ADD', data: {} })} className="px-5 py-2 rounded-full text-xs font-bold bg-slate-100 cursor-pointer">Cancel</button>
+                  <button type="submit" className="px-6 py-2 rounded-full text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 cursor-pointer">Save Type</button>
                 </div>
               </form>
             </div>
           </div>
         )}
 
-        {/* MODAL: BORANG PERMOHONAN CUTI */}
+        {/* MODAL: BORANG LEAVE APPLICATION */}
         {leaveReqModal.isOpen && (
           <div className="fixed inset-0 bg-slate-900/60 z-[99999] flex items-center justify-center p-4 backdrop-blur-sm">
             <div className="bg-white rounded-3xl p-6 max-w-lg w-full shadow-2xl animate-in zoom-in-95">
-              <h3 className="text-sm font-bold mb-4 border-b border-slate-100 pb-3">Borang Permohonan Cuti</h3>
+              <h3 className="text-sm font-bold mb-4 border-b border-slate-100 pb-3">Borang Request Leave</h3>
               <form onSubmit={e => {
                 e.preventDefault();
-                if (!leaveReqModal.data.staffId || !leaveReqModal.data.leaveTypeId) return customAlert("Sila pilih Pekerja dan Jenis Cuti.");
-                if (leaveReqModal.data.endDate < leaveReqModal.data.startDate) return customAlert("Tarikh tamat tidak boleh sebelum tarikh mula.");
+                if (!leaveReqModal.data.staffId || !leaveReqModal.data.leaveTypeId) return customAlert("Please select Worker and Leave Type.");
+                if (leaveReqModal.data.endDate < leaveReqModal.data.startDate) return customAlert("Date tamat cannot before start Date.");
 
                 const finalPayload = {
                   ...leaveReqModal.data,
@@ -2083,16 +2083,16 @@
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Pekerja *</label>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Worker *</label>
                     <select required className="w-full rounded-xl p-2.5 text-xs border border-slate-200 bg-slate-50" value={leaveReqModal.data.staffId} onChange={e => setLeaveReqModal({ ...leaveReqModal, data: { ...leaveReqModal.data, staffId: e.target.value } })}>
-                      <option value="">-- Pilih --</option>
+                      <option value="">-- Select --</option>
                       {staffList.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Jenis Cuti *</label>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Leave Type *</label>
                     <select required className="w-full rounded-xl p-2.5 text-xs border border-slate-200 bg-slate-50" value={leaveReqModal.data.leaveTypeId} onChange={e => setLeaveReqModal({ ...leaveReqModal, data: { ...leaveReqModal.data, leaveTypeId: e.target.value } })}>
-                      <option value="">-- Pilih --</option>
+                      <option value="">-- Select --</option>
                       {leaveTypes.map(lt => <option key={lt.id} value={lt.id}>{lt.name}</option>)}
                     </select>
                   </div>
@@ -2106,14 +2106,14 @@
                   }`}>
                     <span className="font-bold">Baki {modalSelectedBalance.name}: {modalSelectedBalance.balance} Hari</span>
                     {Number(leaveReqModal.data.days || 0) > modalSelectedBalance.balance && (
-                      <span className="text-[10px] font-extrabold text-rose-700">⚠️ Melebihi Baki!</span>
+                      <span className="text-[10px] font-extrabold text-rose-700">⚠️ Melebihi Balance!</span>
                     )}
                   </div>
                 )}
 
                 <div className="grid grid-cols-2 gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Tarikh Mula *</label>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Start Date *</label>
                     <input type="date" required className="w-full rounded-xl p-2 text-xs border border-slate-200 font-mono" value={leaveReqModal.data.startDate} onChange={e => {
                       const start = e.target.value;
                       const end = leaveReqModal.data.endDate || start;
@@ -2121,21 +2121,21 @@
                     }} />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Tarikh Tamat *</label>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">End Date *</label>
                     <input type="date" required className="w-full rounded-xl p-2 text-xs border border-slate-200 font-mono" value={leaveReqModal.data.endDate} min={leaveReqModal.data.startDate} onChange={e => {
                       const end = e.target.value;
                       setLeaveReqModal({ ...leaveReqModal, data: { ...leaveReqModal.data, endDate: end, days: calculateDays(leaveReqModal.data.startDate, end) } });
                     }} />
                   </div>
                   <div className="col-span-2 flex justify-between items-center pt-2">
-                    <span className="text-[11px] font-bold text-slate-500">Jumlah Hari Dipohon:</span>
+                    <span className="text-[11px] font-bold text-slate-500">Requested Days:</span>
                     <span className="text-sm font-black text-indigo-700">{leaveReqModal.data.days} Hari</span>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Sebab / Catatan</label>
-                  <textarea rows="2" className="w-full rounded-xl p-2.5 text-xs border border-slate-200" placeholder="Contoh: Balik kampung..." value={leaveReqModal.data.reason} onChange={e => setLeaveReqModal({ ...leaveReqModal, data: { ...leaveReqModal.data, reason: e.target.value } })}></textarea>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Sebab / Notes</label>
+                  <textarea rows="2" className="w-full rounded-xl p-2.5 text-xs border border-slate-200" placeholder="Sample: Balik kampung..." value={leaveReqModal.data.reason} onChange={e => setLeaveReqModal({ ...leaveReqModal, data: { ...leaveReqModal.data, reason: e.target.value } })}></textarea>
                 </div>
 
                 <div>
@@ -2144,7 +2144,7 @@
                     <select className="w-full rounded-xl p-3 text-xs border border-slate-200 bg-white font-bold" value={leaveReqModal.data.status} onChange={e => setLeaveReqModal({ ...leaveReqModal, data: { ...leaveReqModal.data, status: e.target.value } })}>
                       <option value="PENDING">PENDING (Menunggu Kelulusan)</option>
                       <option value="APPROVED">APPROVED (Lulus)</option>
-                      <option value="REJECTED">REJECTED (Ditolak)</option>
+                      <option value="REJECTED">REJECTED (Rejected)</option>
                     </select>
                   ) : (
                     <div className="w-full rounded-xl p-3 text-xs border border-amber-200 bg-amber-50 font-bold text-amber-800 flex items-center justify-between">
@@ -2155,8 +2155,8 @@
                 </div>
 
                 <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
-                  <button type="button" onClick={() => setLeaveReqModal({ isOpen: false, mode: 'ADD', data: {} })} className="px-5 py-2.5 rounded-full text-xs font-bold bg-slate-100 cursor-pointer">Batal</button>
-                  <button type="submit" className="px-6 py-2.5 rounded-full text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 cursor-pointer">Simpan Rekod Cuti</button>
+                  <button type="button" onClick={() => setLeaveReqModal({ isOpen: false, mode: 'ADD', data: {} })} className="px-5 py-2.5 rounded-full text-xs font-bold bg-slate-100 cursor-pointer">Cancel</button>
+                  <button type="submit" className="px-6 py-2.5 rounded-full text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 cursor-pointer">Save Record Leave</button>
                 </div>
               </form>
             </div>

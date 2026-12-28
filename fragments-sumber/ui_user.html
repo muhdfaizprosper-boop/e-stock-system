@@ -29,7 +29,7 @@
   }
 
   // =========================================================================
-  // MODUL: USER INTERFACE / ENJIN STOK (ui_user.html)
+  // MODUL: USER INTERFACE / ENJIN STOCK (ui_user.html)
   // =========================================================================
   function UserInterface({
     embeddedMode = false, externalTab = null, canUI = () => true,
@@ -75,7 +75,7 @@
     const [unlockTxTarget, setUnlockTxTarget] = useState(null);
     const txLockDays = (systemBranding?.txLockDays !== undefined && systemBranding?.txLockDays !== '') ? parseInt(systemBranding.txLockDays, 10) : 7;
 
-    // FORMAT MATA WANG (RM): Sentiasa tepat 2 tempat perpuluhan (Sen)
+    // FORMAT MATA WANG (RM): Sentiasa tepat 2 place perpuluhan (Sen)
     const formatRM = (val) => {
       const num = parseFloat(val) || 0;
       return num.toLocaleString('en-MY', {
@@ -98,7 +98,7 @@
     if (t.type === 'REPACK_MASUK') return 3;
     if (t.type === 'PENYELARASAN') return isAdjPlus(t) ? 4 : 5;
     if (t.type === 'KELUAR' || t.type === 'REPACK_ISSUE') return 6;
-    if (t.type === 'PINDAHAN') return 7;
+    if (t.type === 'TRANSFER') return 7;
     return 99;
 };
 
@@ -114,7 +114,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     .map(x => x.tx);
 
     // ====================================================================
-    // FUNGSI PENGIRAAN KRONOLOGI SEMULA (RECALCULATE CHRONOLOGICALLY)
+    // FUNGSI PENGIRAAN KRONOLOGI AGAIN (RECALCULATE CHRONOLOGICALLY)
     // ====================================================================
     const recalculateInventoryChronologically = (invList, txList) => {
         let items = JSON.parse(JSON.stringify(invList));
@@ -152,9 +152,9 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             } else if (tx.type === 'PENYELARASAN') {
                 isAdd = isAdjPlus(tx);
                 valChange = parseFloat(tx.appliedTotalCost || 0);
-            } else if (tx.type === 'KELUAR' || tx.type === 'PINDAHAN' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE') {
+            } else if (tx.type === 'KELUAR' || tx.type === 'TRANSFER' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE') {
                 isAdd = false;
-                if (tx.type === 'PINDAHAN') {
+                if (tx.type === 'TRANSFER') {
                     valChange = parseFloat(tx.appliedTotalCost || tx.baseCost || 0);
                 } else {
                     let currentAvg = item.balance > 0 ? (item.totalValue / item.balance) : 0;
@@ -259,25 +259,17 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     }, [currentRegion?.prefix, estateUser?.id, dataRefreshTick]);
 
     const handleRefreshData = () => {
-      const loadingText = {
-        ms: { title: 'Menyegerakkan Pangkalan Data...', msg: 'Menarik semua konfigurasi sistem, rekod buka kunci & inventori terkini...' },
-        en: { title: 'Syncing Database...', msg: 'Fetching all system settings, unlock status & latest inventory...' },
-        zh: { title: '正在同步数据库...', msg: '正在获取所有系统设置、解锁状态与最新库存数据...' }
-      }[lang] || { title: 'Sync Data...', msg: 'Loading...' };
+      const loadingText = { title: 'Syncing Database...', msg: 'Fetching all system settings, unlock status & latest inventory...' };
 
-      const successText = {
-        ms: 'Success! All system data and databases have been fully synchronized..',
-        en: 'Success! All system data have been completely synced.',
-        zh: '成功！所有系统数据和数据库已完整同步（如同重新登录）。'
-      }[lang] || 'Success!';
+      const successText = 'All system data have been completely synced.';
 
       setIsLoadingData(true);
       setGlobalLoading({ active: true, title: loadingText.title, message: loadingText.msg });
 
-      // 1) Bootstrap DAHULU supaya senarai user/akaun ladang terkini diperoleh.
+      // 1) Bootstrap DAHULU so that list user/account estate latest diperoleh.
       gsCall('bootstrap', actorUser?.id, actorUser?.role)
         .then((bootData) => {
-          // 2) Resolve akaun ladang SEGAR daripada bootData.users.
+          // 2) Resolve account estate SEGAR from bootData.users.
           const freshUsers = Array.isArray(bootData?.users) ? bootData.users : [];
           let freshEstate = freshUsers.find(u => String(u.id) === String(estateUser?.id));
           if (!freshEstate && String(estateUser?.id) === String(actorUser?.id)) {
@@ -294,7 +286,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             ? freshEstate.tabPrefix
             : (currentRegion?.prefix || '');
 
-          // 3) Selaraskan region semasa dengan nilai segar (jika setter ada).
+          // 3) Selaraskan region during with value segar (if setter ada).
           if (typeof setCurrentRegion === 'function' && freshEstate) {
             setCurrentRegion({
               prefix: freshPrefix,
@@ -320,7 +312,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             }
           }
 
-          // 4) BARU load inventory dengan akaun/prefix yang telah resolve.
+          // 4) NEW load inventory with account/prefix has been resolve.
           return gsCall('loadUserInventory', freshEstate?.id || estateUser?.id, freshPrefix, null);
         })
         .then((invRes) => {
@@ -346,7 +338,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
         .catch((err) => {
           setGlobalLoading({ active: false });
           setIsLoadingData(false);
-          customAlert('Ralat / Error: ' + (err && err.message ? err.message : err));
+          customAlert('Error / Error: ' + (err && err.message ? err.message : err));
         });
     };
     
@@ -452,12 +444,12 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     };
 
     const handleDeleteSetup = (item) => {
-        if (item.balance > 0) return customAlert("Ralat: Tidak boleh dipadam kerana item ini masih mempunyai baki stok di dalam stor.");
+        if (item.balance > 0) return customAlert("Error: Not can deleted because item this still mempunyai stock balance inside store.");
         const hasTx = transactions.some(t => t.itemId === item.id);
-        if (hasTx) return customAlert("Ralat: Tidak boleh dipadam kerana item ini sudah mempunyai rekod log transaksi bersejarah.");
+        if (hasTx) return customAlert("Error: Not can deleted because item this already has record log transaction bersejarah.");
         
-        customConfirm(`Adakah anda pasti untuk memadam setup repack "${item.name}"?`, () => {
-            setGlobalLoading({ active: true, title: 'Memadam Setup...', message: 'Kemas kini pangkalan data...' });
+        customConfirm(`Adakah anda pasti for deleting setup repack "${item.name}"?`, () => {
+            setGlobalLoading({ active: true, title: 'Deleting Setup...', message: 'Update kini database data...' });
             const newInventory = inventory.filter(i => i.id !== item.id);
             gsCall('saveUserInventory', estateUser?.id, currentRegion?.prefix, newInventory, transactions, false)
               .then(res => {
@@ -466,15 +458,15 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                       setInventory(newInventory);
                       customAlert("Repack Setup successfully deleted!");
                   } else {
-                      customAlert("Fail: " + (res?.message || ''));
+                      customAlert("File: " + (res?.message || ''));
                   }
-              }).catch(err => { setGlobalLoading({ active: false }); customAlert("Ralat: " + err.message); });
+              }).catch(err => { setGlobalLoading({ active: false }); customAlert("Error: " + err.message); });
         });
     };
 
     const handleSetupRepackSubmit = (e) => {
       e.preventDefault();
-      if (!repackSetupForm.sourceItemId || !repackSetupForm.targetCategory || !repackSetupForm.targetUom) return customAlert("Sila lengkapkan semua butiran setup.");
+      if (!repackSetupForm.sourceItemId || !repackSetupForm.targetCategory || !repackSetupForm.targetUom) return customAlert("Please complete all details setup.");
       
       let newInventory = [...(inventory || [])];
       
@@ -512,7 +504,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
           newInventory.push(newItem);
       }
 
-      setGlobalLoading({ active: true, title: 'Menyimpan Setup...', message: 'Kemas kini pangkalan data...' });
+      setGlobalLoading({ active: true, title: 'Saving Setup...', message: 'Update kini database data...' });
       gsCall('saveUserInventory', estateUser?.id, currentRegion?.prefix, newInventory, transactions, false)
         .then(res => {
             setGlobalLoading({ active: false });
@@ -521,9 +513,9 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                 customAlert(`Repack setup successful ${repackSetupForm.id ? 'updated' : 'stored'}!`);
                 handleClearSetupForm();
             } else {
-                customAlert("Gagal: " + (res?.message || ''));
+                customAlert("Failed: " + (res?.message || ''));
             }
-        }).catch(err => { setGlobalLoading({ active: false }); customAlert("Ralat: " + err.message); });
+        }).catch(err => { setGlobalLoading({ active: false }); customAlert("Error: " + err.message); });
     };
 
     const [reportMonth, setReportMonth] = useState(window.localMonthStr_());
@@ -554,8 +546,8 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     };
 
     const handleClearMyNotifications = () => {
-      customConfirm('Kosongkan semua notifikasi dalam Inbox anda? (Log transaksi tidak akan dipadam)', () => {
-        setGlobalLoading({ active: true, title: 'Mengosongkan Inbox...', message: 'Memadam notifikasi...' });
+      customConfirm('Kosongkan all notification in Inbox anda? (Log transaction not will be deleted)', () => {
+        setGlobalLoading({ active: true, title: 'Clearing Inbox...', message: 'Deleting notification...' });
         gsCall('clearMyNotifications')
           .then(res => {
             setGlobalLoading({ active: false });
@@ -564,9 +556,9 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               const now = Date.now();
               setLastReadTime(now);
               localStorage.setItem(`notif_time_${actorUser?.id}`, String(now));
-              customAlert('Semua notifikasi telah dikosongkan.');
+              customAlert('All notifications have been cleared.');
             } else {
-              customAlert('Gagal mengosongkan: ' + (res?.message || 'Ralat pelayan.'));
+              customAlert('Failed clearing: ' + (res?.message || 'Server error.'));
             }
           })
           .catch(err => { setGlobalLoading({ active: false }); customAlert(err.message); });
@@ -659,7 +651,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
       const monthStr = `${ty}-${String(tm).padStart(2, '0')}`;
       const targetPrefix = currentRegion?.prefix || estateUser?.tabPrefix;
 
-      // 1. Buka kunci KESELURUHAN BULAN (override Admin / UNLOCK_MONTH dari Stock Dashboard)
+      // 1. Open lock OVERALL MONTH (override Admin / UNLOCK_MONTH from Stock Dashboard)
       const unlockedList = (unlockedMonths && unlockedMonths[monthStr]) ? unlockedMonths[monthStr] : [];
       const isManuallyUnlocked = unlockedList.includes('ALL') || unlockedList.includes(targetPrefix) || unlockedList.includes(estateUser?.id);
       if (isManuallyUnlocked) return null;
@@ -669,7 +661,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
       );
       if (hasApprovedMonthReq) return null;
 
-      // 2. Kelulusan EDIT TRANSAKSI TUNGGAL — HANYA untuk transaksi yang diluluskan
+      // 2. Kelulusan EDIT TRANSACTION TUNGGAL — ONLY for transaction approved
       if (txObj && (txObj.id || txObj.groupId)) {
         const hasApprovedSingleTx = (editRequests || []).some(r => {
           if (r.userId !== estateUser?.id || r.status !== 'LULUS') return false;
@@ -681,12 +673,12 @@ const sortTransactionsChronologically = (txList) => (txList || [])
         if (hasApprovedSingleTx) return null;
       }
 
-      // 3. Semak status SUBMITTED bulanan
+      // 3. Check status SUBMITTED monthly
       if (myCompletions && myCompletions[monthStr]) {
-        return `Month ${monthStr} has been SUBMITTED. Request month unlock from Stock Dashboard or request edit on a specific transaction.`;
+        return `Month ${monthStr}has been SUBMITTED. Request month unlock from Stock Dashboard or request edit on a specific transaction.`;
       }
 
-      // 4. Semak Auto-Lock Bulanan
+      // 4. Check Auto-Lock Monthly
       const now = new Date();
       const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       const txMid = new Date(ty, tm - 1, td);
@@ -694,13 +686,13 @@ const sortTransactionsChronologically = (txList) => (txList || [])
       const lockDay = parseInt(systemBranding?.lockdownDay, 10) || 5;
 
       if (monthsDiff > 1 || (monthsDiff === 1 && now.getDate() > lockDay)) {
-        return `Month ${monthStr} is auto-locked (after day ${lockDay}). Request month unlock from Stock Dashboard or request edit on a specific transaction.`;
+        return `Month ${monthStr}is auto-locked (after day ${lockDay}). Request month unlock from Stock Dashboard or request edit on a specific transaction.`;
       }
 
-      // 5. Semak Auto-Lock Transaksi Lepas (lalai 7 hari)
+      // 5. Check Auto-Lock Transaction Past (default 7 day)
       const diffDays = Math.floor((todayMid.getTime() - txMid.getTime()) / (1000 * 60 * 60 * 24));
       if (txLockDays > 0 && diffDays > txLockDays) {
-        return `Date ${txDateStr} exceeds the ${txLockDays}-day limit. Request edit approval from Admin.`;
+        return `Date ${txDateStr}exceeds the ${txLockDays}-day limit. Request edit approval from Admin.`;
       }
 
       return null;
@@ -747,7 +739,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
       if (hasChanged) {
         setEditRequests(updatedReqs);
-        // Tahap 10 (K1): server sahkan pemilikan & hanya tukar LULUS -> SELESAI milik sendiri.
+        // Tahap 10 (K1): server sahkan pemilikan & only change LULUS -> SELESAI milik own.
         gsCall('completeEditRequests', estateUser?.id, changedIds).catch(e => console.error(e));
       } else if (baseRequests !== editRequests) {
         setEditRequests(baseRequests);
@@ -758,7 +750,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     useEffect(() => { setPageRepack(1); }, [repackViewItemId, repackMonth]);
 
     const handleDeleteTx = (tx) => {
-      if (isDateLockedDown(tx)) return customAlert("Tindakan ditolak: Transaksi ini berada dalam tempoh yang telah dikunci.");
+      if (isDateLockedDown(tx)) return customAlert("Tindakan rejected: Transaction this berada in locked period.");
       
       customConfirm(`Are you sure you want to delete transaction [${tx.type}] bagi item ${tx.itemName}?\nThe inventory stock balance will be readjusted automatically.`, () => {
           let newInventory = [...(inventory || [])];
@@ -790,7 +782,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                   
                   if (tToDel.type === 'TAMBAH' || tToDel.type === 'OPENING_STOCK' || tToDel.type === 'REPACK_MASUK' || (tToDel.type === 'PENYELARASAN' && isAdjPlus(tToDel))) {
                       item.balance -= qty; item.totalValue -= val;
-                  } else if (tToDel.type === 'KELUAR' || tToDel.type === 'PINDAHAN' || tToDel.type === 'REPACK_KELUAR' || tToDel.type === 'REPACK_ISSUE' || (tToDel.type === 'PENYELARASAN' && !isAdjPlus(tToDel))) {
+                  } else if (tToDel.type === 'KELUAR' || tToDel.type === 'TRANSFER' || tToDel.type === 'REPACK_KELUAR' || tToDel.type === 'REPACK_ISSUE' || (tToDel.type === 'PENYELARASAN' && !isAdjPlus(tToDel))) {
                       item.balance += qty; item.totalValue += val;
                   }
                   
@@ -815,12 +807,12 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               if (res && res.ok) {
                 completeSingleTxUnlockRequest(tx, Array.isArray(res.editRequests) ? res.editRequests : editRequests);
               } else if (res && res.message) {
-                customAlert("Gagal menyimpan: " + res.message);
+                customAlert("Failed saving: " + res.message);
                 handleRefreshData();
               }
             })
             .catch(err => {
-              console.error("Gagal simpan di background: " + err.message);
+              console.error("Failed save di background: " + err.message);
               handleRefreshData();
             });
       });
@@ -933,7 +925,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             if (newList.length > 0) {
                 newList[0].checked = true;
                 newList[0].amount = exactTotal > 0 ? exactTotal.toFixed(2) : '';
-                for(let idx = 1; idx < newList.length; idx++) {
+ for(let idx = 1; idx < newList.length; idx++) {
                     newList[idx].checked = false;
                     newList[idx].amount = '';
                 }
@@ -960,7 +952,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
     const handleOpenEdit = (tx) => {
         if (isDateLockedDown(tx)) {
-            return customAlert("Tindakan ditolak: Transaksi ini berada dalam tempoh yang telah dikunci.");
+            return customAlert("Tindakan rejected: Transaction this berada in locked period.");
         }
 
         let masukTx = null;
@@ -1205,26 +1197,26 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     const isSettingsPending = safeEditRequests.some(r => r.userId === estateUser?.id && r.requestType === 'UNLOCK_SETTINGS' && r.status === 'PENDING');
 
     const handleRequestSettingsAccess = () => {
-      setGlobalLoading({ active: true, title: 'Menghantar Permohonan...', message: 'Memaklumkan Admin ladang anda...' });
+      setGlobalLoading({ active: true, title: 'Sending Request...', message: 'Notifying Admin estate anda...' });
       gsCall('submitEditRequest', estateUser?.id, {
         requestType: 'UNLOCK_SETTINGS',
         month: window.localMonthStr_(),
-        reason: 'Memohon akses sementara untuk mengemas kini tetapan ladang (Tambah, Ubah, Padam).'
+        reason: 'Requesting access sementara for updating estate Settings (Add, Edit, Delete).'
       })
         .then(res => {
           setGlobalLoading({ active: false });
           if (res && res.ok) {
             if (Array.isArray(res.editRequests)) setEditRequests(res.editRequests);
-            customAlert('Permohonan akses tetapan telah dihantar kepada Admin yang ditugaskan.');
+            customAlert('Settings access request has been submitted to Admin assigned.');
           } else {
-            customAlert('Gagal menghantar permohonan: ' + (res?.message || 'Ralat pelayan.'));
+            customAlert('Failed submitting request: ' + (res?.message || 'Server error.'));
           }
         })
         .catch(err => { setGlobalLoading({ active: false }); customAlert(err.message); });
     };
 
     const logSettingChange = () => {
-      // Direkodkan sekali gus semasa Save Settings bagi mematuhi polisi jimat panggilan API
+      // Recorded sekali gus during Save Settings bagi mematuhi policy jimat panggilan API
     };
 
     const handleCascadeSettingChange = (prefix, oldName, newName, settingId) => {
@@ -1253,25 +1245,25 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             });
         } else if (prefix === 'KON') {
             newTx = newTx.map(t => {
-                if (t.notes && t.notes.includes(`[Kontraktor: ${oldName}]`)) {
+                if (t.notes && t.notes.includes(`[Contractor: ${oldName}]`)) {
                     txUpdated = true;
-                    return { ...t, notes: t.notes.replace(`[Kontraktor: ${oldName}]`, `[Kontraktor: ${newName}]`), contractorCode: newName };
+                    return { ...t, notes: t.notes.replace(`[Contractor: ${oldName}]`, `[Contractor: ${newName}]`), contractorCode: newName };
                 }
                 return t;
             });
         } else if (prefix === 'ACC') {
             newTx = newTx.map(t => {
-                if (t.accountId === settingId && t.notes && t.notes.includes(`[Akaun: ${oldName}]`)) {
+                if (t.accountId === settingId && t.notes && t.notes.includes(`[Account: ${oldName}]`)) {
                     txUpdated = true;
-                    return { ...t, notes: t.notes.replace(`[Akaun: ${oldName}]`, `[Akaun: ${newName}]`) };
+                    return { ...t, notes: t.notes.replace(`[Account: ${oldName}]`, `[Account: ${newName}]`) };
                 }
                 return t;
             });
         } else if (prefix === 'PKR') {
             newTx = newTx.map(t => {
-                if (t.notes && t.notes.includes(`[Pekerja: ${oldName}]`)) {
+                if (t.notes && t.notes.includes(`[Worker: ${oldName}]`)) {
                     txUpdated = true;
-                    return { ...t, notes: t.notes.replace(`[Pekerja: ${oldName}]`, `[Pekerja: ${newName}]`) };
+                    return { ...t, notes: t.notes.replace(`[Worker: ${oldName}]`, `[Worker: ${newName}]`) };
                 }
                 return t;
             });
@@ -1292,7 +1284,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
       ])
         .then(([resSettings, resInv]) => {
           if (resSettings && resSettings.ok && resInv && resInv.ok) {
-            gsCall('sendNotification', estateUser?.id, `[${currentRegion?.name || 'Estate'}] Tetapan ladang dikemas kini oleh ${actorUser?.name}.`, 'TX_LOG').catch(() => {});
+            gsCall('sendNotification', estateUser?.id, `[${currentRegion?.name || 'Estate'}] Settings estate updated kini by ${actorUser?.name}.`, 'TX_LOG').catch(() => {});
 
             if (String(actorUser?.role || '').toUpperCase() === 'USER') {
                 const completedSettingReqIds = safeEditRequests
@@ -1310,7 +1302,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             customAlert("Success! Settings have been saved and past log records (if any) have been updated.");
           } else {
             setGlobalLoading({ active: false });
-            customAlert("Failed to save data: " + ((resInv && !resInv.ok && resInv.message) || (resSettings && resSettings.message) || 'Ralat pelayan.'));
+            customAlert("Failed to save data: " + ((resInv && !resInv.ok && resInv.message) || (resSettings && resSettings.message) || 'Server error.'));
           }
         })
         .catch(err => {
@@ -1328,7 +1320,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                     <div className="flex gap-2 mb-4">
                         <input 
                             type="text" 
-                            placeholder={`Taip ${categoryName} Baru...`} 
+                            placeholder={`Type ${categoryName}New...`} 
                             value={newItemState} 
                             onChange={e => setNewItemState(e.target.value)} 
                             className="border border-slate-200 p-2.5 text-xs rounded-lg flex-1 outline-none transition-colors focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 bg-slate-50" 
@@ -1342,7 +1334,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                             }} 
                             className="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2.5 rounded-lg text-xs font-medium shadow-sm cursor-pointer transition-colors"
                         >
-                            + Tambah
+                            + Add
                         </button>
                     </div>
                 )}
@@ -1377,7 +1369,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                                         <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                                             <button onClick={() => setEditSetting({ id: item.id, value: item.name })} className="text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 p-1.5 rounded-md cursor-pointer transition-colors" title="Edit"><SettingsIcon className="w-4 h-4"/></button>
                                             <button onClick={() => {
-                                                customConfirm(`Padam ${categoryName} "${item.name}" dari senarai draf?`, () => {
+                                                customConfirm(`Delete ${categoryName}"${item.name}" from list draf?`, () => {
                                                     setItems(items.filter(x => x.id !== item.id));
                                                     logSettingChange('DELETE (Draft)', categoryName, `Removed "${item.name}".`);
                                                 });
@@ -1388,7 +1380,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                             )}
                         </div>
                     ))}
-                    {(items || []).length === 0 && <div className="text-center text-xs text-slate-400 italic py-4">Tiada rekod didaftarkan.</div>}
+                    {(items || []).length === 0 && <div className="text-center text-xs text-slate-400 italic py-4">No record registered.</div>}
                 </div>
             </div>
         );
@@ -1401,13 +1393,13 @@ const sortTransactionsChronologically = (txList) => (txList || [])
       if (repackLockErr) return customAlert(repackLockErr);
       
       const target = (inventory || []).find(i => i.id === repackExecForm.targetItemId);
-      if (!target || !target.repackConfig) return customAlert("Sila pilih item sasaran repack.");
+      if (!target || !target.repackConfig) return customAlert("Please select Item sasaran repack.");
       const source = (inventory || []).find(i => i.id === target.repackConfig.sourceId);
-      if (!source) return customAlert("Item sumber tidak dijumpai.");
+      if (!source) return customAlert("Item sumber not found.");
 
       if (editingTxId) {
           const oldTx = transactions.find(t => t.id === editingTxId);
-          if (!oldTx) return customAlert("Transaksi tidak dijumpai.");
+          if (!oldTx) return customAlert("Transaction not found.");
 
           let masukBase = null;
           let keluarBase = null;
@@ -1433,7 +1425,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               if (bM) oldBatch = bM[1];
           }
 
-          let pekerjaTag = repackExecForm.workerName ? `[Pekerja: ${repackExecForm.workerName}] ` : '';
+          let pekerjaTag = repackExecForm.workerName ? `[Worker: ${repackExecForm.workerName}] ` : '';
           let blokTag = repackExecForm.destCode ? `[Ke: ${repackExecForm.destCode}] ` : '';
           let repackMeta = `[SrcItem: ${source.id}] [SrcQty: ${sQty}] [EstPacks: ${parseFloat(repackExecForm.estQty || 0)}] [Batch: ${oldBatch || ''}] ${pekerjaTag}${blokTag}`;
 
@@ -1459,7 +1451,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               qty: sQty,
               appliedTotalCost: transferValue,
               baseCost: transferValue,
-              notes: `[Proses Repack Ke: ${target.code}]`
+              notes: `[Process Repack Ke: ${target.code}]`
           } : null;
 
           const newTxList = transactions.map(t => {
@@ -1483,7 +1475,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               if (res && res.ok) {
                 completeSingleTxUnlockRequest(oldTx, Array.isArray(res.editRequests) ? res.editRequests : editRequests);
               } else if (res && res.message) {
-                customAlert("Gagal menyimpan: " + res.message);
+                customAlert("Failed saving: " + res.message);
                 handleRefreshData();
               }
             })
@@ -1493,7 +1485,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
       const draftedDeductions = (draftTransactions || []).reduce((sum, d) => {
           if (d.type === 'REPACK' && d.sourceItemId === source.id) return sum + (parseFloat(d.sourceQty) || 0);
-          if (d.itemId === source.id && (d.type === 'KELUAR' || d.type === 'PINDAHAN' || d.type === 'REPACK_KELUAR' || d.type === 'REPACK_ISSUE' || (d.type === 'PENYELARASAN' && d.adjustType === 'MINUS'))) {
+          if (d.itemId === source.id && (d.type === 'KELUAR' || d.type === 'TRANSFER' || d.type === 'REPACK_KELUAR' || d.type === 'REPACK_ISSUE' || (d.type === 'PENYELARASAN' && d.adjustType === 'MINUS'))) {
               return sum + (parseFloat(d.qty) || 0);
           }
           return sum;
@@ -1509,7 +1501,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
       const effectiveBalance = source.balance + draftedAdditions - draftedDeductions;
 
-      if (parseFloat(repackExecForm.sourceQty) > effectiveBalance) return customAlert(`GAGAL: Baki item sumber tidak mencukupi.\nBaki efektif ${source.name}: ${effectiveBalance} ${source.uom}.`);
+      if (parseFloat(repackExecForm.sourceQty) > effectiveBalance) return customAlert(`FAILED: Balance item sumber not mencukupi.\nBaki efektif ${source.name}: ${effectiveBalance}${source.uom}.`);
 
       const batchNo = getNextBatchNo(target.id);
       const draftObj = {
@@ -1524,7 +1516,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
           batchNo: batchNo,
           notes: repackExecForm.notes,
           extraCost: repackExecForm.extraCost,
-          itemName: `Proses Repack: ${source.name} ➔ ${target.name}`,
+          itemName: `Process Repack: ${source.name}➔ ${target.name}`,
           qty: repackExecForm.targetQty,
           destCode: repackExecForm.destCode || '',
           workerName: repackExecForm.workerName || ''
@@ -1541,7 +1533,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
       if (issueLockErr) return customAlert(issueLockErr);
       
       const target = (inventory || []).find(i => i.id === repackIssueForm.itemId);
-      if (!target) return customAlert("Sila pilih item repack.");
+      if (!target) return customAlert("Please select repack item.");
       const actualQty = parseFloat(repackIssueForm.qty || 0);
 
       if (repackIssueForm.issueNote && repackIssueForm.issueNote.trim() !== '') {
@@ -1556,16 +1548,16 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             d.issueNote && d.issueNote.trim().toUpperCase() === enteredSin
         );
         if (isSinExistInDb || isSinExistInDraft) {
-            return customAlert(`Ralat: No. SIN "${enteredSin}" telah pun digunakan. Sila pastikan setiap No. SIN adalah unik.`);
+            return customAlert(`Error: No.. SIN "${enteredSin}" has been pun used. Please make sure each No.. SIN is unik.`);
         }
       }
 
       if (editingTxId) {
           const oldTx = transactions.find(t => t.id === editingTxId);
-          if (!oldTx) return customAlert("Transaksi tidak dijumpai.");
+          if (!oldTx) return customAlert("Transaction not found.");
 
           let baseNotes = repackIssueForm.notes || '';
-          let kontStr = repackIssueForm.contractorCode ? `[Kontraktor: ${repackIssueForm.contractorCode}] ` : '';
+          let kontStr = repackIssueForm.contractorCode ? `[Contractor: ${repackIssueForm.contractorCode}] ` : '';
           let keStr = repackIssueForm.destCode ? `[Ke: ${repackIssueForm.destCode}] ` : '';
           let sinStr = repackIssueForm.issueNote ? `[Issue Note: ${repackIssueForm.issueNote}] ` : '';
           let finalNotes = `${kontStr}${keStr}${sinStr}${baseNotes}`.trim();
@@ -1597,7 +1589,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               if (res && res.ok) {
                 completeSingleTxUnlockRequest(oldTx, Array.isArray(res.editRequests) ? res.editRequests : editRequests);
               } else if (res && res.message) {
-                customAlert("Gagal menyimpan: " + res.message);
+                customAlert("Failed saving: " + res.message);
                 handleRefreshData();
               }
             })
@@ -1605,7 +1597,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
           return;
       }
 
-      const draftedDeductions = (draftTransactions || []).filter(d => d.itemId === target.id && (d.type === 'KELUAR' || d.type === 'REPACK_ISSUE' || d.type === 'PINDAHAN')).reduce((sum, d) => sum + (parseFloat(d.qty) || 0), 0);
+      const draftedDeductions = (draftTransactions || []).filter(d => d.itemId === target.id && (d.type === 'KELUAR' || d.type === 'REPACK_ISSUE' || d.type === 'TRANSFER')).reduce((sum, d) => sum + (parseFloat(d.qty) || 0), 0);
       const draftedAdditions = (draftTransactions || []).reduce((sum, d) => {
           if (d.type === 'REPACK' && d.targetItemId === target.id) return sum + (parseFloat(d.targetQty) || 0);
           if (d.itemId === target.id && (d.type === 'TAMBAH' || d.type === 'OPENING_STOCK' || d.type === 'REPACK_MASUK')) return sum + (parseFloat(d.qty) || 0);
@@ -1613,7 +1605,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
       }, 0);
       const effectiveBalance = target.balance + draftedAdditions - draftedDeductions;
 
-      if (actualQty > effectiveBalance) return customAlert(`GAGAL: Baki efektif Repack Item tidak mencukupi (${effectiveBalance} ${target.uom}).`);
+      if (actualQty > effectiveBalance) return customAlert(`FAILED: Balance efektif Repack Item not mencukupi (${effectiveBalance}${target.uom}).`);
 
       const draftObj = {
           draftId: 'draf-' + Date.now() + '-' + Math.random().toString(36).substr(2, 4),
@@ -1641,7 +1633,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
       
       if (editingTxId) {
           const oldTx = transactions.find(t => t.id === editingTxId);
-          if (!oldTx) return customAlert("Transaksi tidak dijumpai.");
+          if (!oldTx) return customAlert("Transaction not found.");
 
           let baseNotes = txForm.notes || '';
           let txNotes = '';
@@ -1652,27 +1644,27 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               let dNote = txForm.debitNote ? `[Debit: ${txForm.debitNote}] ` : '';
               let cNote = txForm.creditNote ? `[Credit: ${txForm.creditNote}] ` : '';
               let costDetails = txForm.costList ? txForm.costList.filter(c => c.checked).map(c => `${c.name}:RM${c.amount}`).join(', ') : '';
-              let kosTag = costDetails ? `[Kos: ${costDetails}] ` : '';
+              let kosTag = costDetails ? `[Cost: ${costDetails}] ` : '';
               let sign = txForm.adjustType === 'PLUS' ? '+' : '-';
               inventoryValueChange = txForm.costList ? txForm.costList.filter(c => c.checked).reduce((sum, c) => sum + (parseFloat(c.amount)||0), 0) : 0;
               txNotes = `${dNote}${cNote}${kosTag}[Penyelarasan ${sign}${actualQty}] ${baseNotes}`.trim();
           } else if (txForm.type === 'TAMBAH' || txForm.type === 'OPENING_STOCK') {
               let doStr = txForm.doNo ? `[DO: ${txForm.doNo}] ` : '';
               let invStr = txForm.invoiceNo ? `[INV: ${txForm.invoiceNo}] ` : '';
-              let accStr = txForm.accountId ? `[Akaun: ${accounts.find(a => a.id === txForm.accountId)?.name || txForm.accountId}] ` : '';
+              let accStr = txForm.accountId ? `[Account: ${accounts.find(a => a.id === txForm.accountId)?.name || txForm.accountId}] ` : '';
               let costDetails = txForm.costList ? txForm.costList.filter(c => parseFloat(c.amount) > 0).map(c => `${c.name}:RM${c.amount}`).join(', ') : '';
-              let kosTag = costDetails ? `[Kos: ${costDetails}] ` : '';
+              let kosTag = costDetails ? `[Cost: ${costDetails}] ` : '';
               let prefixTag = txForm.type === 'OPENING_STOCK' ? '[OPENING STOCK] ' : '';
               inventoryValueChange = txForm.costList ? txForm.costList.reduce((sum, c) => sum + (parseFloat(c.amount)||0), 0) : 0;
               txNotes = `${prefixTag}${doStr}${invStr}${accStr}${kosTag}${baseNotes}`.trim();
-          } else if (txForm.type === 'PINDAHAN') {
+          } else if (txForm.type === 'TRANSFER') {
               let keStr = txForm.transferTo ? `[Ke: ${txForm.transferTo}] ` : '';
               let sinStr = txForm.issueNote ? `[Issue Note: ${txForm.issueNote}] ` : '';
-              let priceStr = txForm.unitPrice ? `[Harga/Unit:RM${txForm.unitPrice}] ` : '';
+              let priceStr = txForm.unitPrice ? `[Price/Unit:RM${txForm.unitPrice}] ` : '';
               inventoryValueChange = parseFloat(txForm.totalAmount) || ((parseFloat(txForm.unitPrice)||0) * actualQty);
               txNotes = `${keStr}${sinStr}${priceStr}${baseNotes}`.trim();
           } else {
-              let kontStr = txForm.contractorCode ? `[Kontraktor: ${txForm.contractorCode}] ` : '';
+              let kontStr = txForm.contractorCode ? `[Contractor: ${txForm.contractorCode}] ` : '';
               let keStr = txForm.destCode ? `[Ke: ${txForm.destCode}] ` : '';
               let sinStr = txForm.issueNote ? `[Issue Note: ${txForm.issueNote}] ` : '';
               txNotes = `${kontStr}${keStr}${sinStr}${baseNotes}`.trim();
@@ -1709,7 +1701,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               if (res && res.ok) {
                 completeSingleTxUnlockRequest(oldTx, Array.isArray(res.editRequests) ? res.editRequests : editRequests);
               } else if (res && res.message) {
-                customAlert("Gagal menyimpan: " + res.message);
+                customAlert("Failed saving: " + res.message);
                 handleRefreshData();
               }
             })
@@ -1728,21 +1720,21 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             d.issueNote && d.issueNote.trim().toUpperCase() === enteredSin
         );
         if (isSinExistInDb || isSinExistInDraft) {
-            return customAlert(`Ralat: No. SIN "${enteredSin}" telah pun digunakan. Sila pastikan setiap No. SIN adalah unik.`);
+            return customAlert(`Error: No.. SIN "${enteredSin}" has been pun used. Please make sure each No.. SIN is unik.`);
         }
       }
 
       if (txForm.type === 'PENYELARASAN') {
           if (!txForm.debitNote?.trim() && !txForm.creditNote?.trim()) {
-              return customAlert("Sila isi sekurang-kurangnya Debit Note ATAU Credit Note.");
+              return customAlert("Please fill in at least Debit Note OR Credit Note.");
           }
           txForm.appliedTotalCost = txForm.costList.filter(c => c.checked).reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0);
-          if ((!txForm.qty || parseFloat(txForm.qty) <= 0) && txForm.appliedTotalCost <= 0) {
-              return customAlert("Sila masukkan Kuantiti yang diselaras atau tick pilihan Kos untuk diselaraskan.");
+ if ((!txForm.qty || parseFloat(txForm.qty) <= 0) && txForm.appliedTotalCost <= 0) {
+              return customAlert("Please enter adjusted quantity or tick option Cost for adjusted.");
           }
       }
 
-      if (txForm.type === 'PINDAHAN') {
+      if (txForm.type === 'TRANSFER') {
           const uPrice = parseFloat(txForm.unitPrice) || 0;
           const q = parseFloat(txForm.qty) || 0;
           const tot = parseFloat(txForm.totalAmount) || (uPrice * q);
@@ -1754,25 +1746,25 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
       let targetItem = null;
       if ((txForm.type === 'TAMBAH' || txForm.type === 'OPENING_STOCK') && txForm.isNewItem) {
-        if (!txForm.newItemName || !txForm.newItemCategory || !txForm.newItemUom) return customAlert("Lengkapkan butiran item baru.");
+        if (!txForm.newItemName || !txForm.newItemCategory || !txForm.newItemUom) return customAlert("Complete details item new.");
       } else {
         targetItem = (inventory || []).find(i => i.id === txForm.itemId);
-        if (!targetItem) return customAlert("Pilih item.");
+        if (!targetItem) return customAlert("Select item.");
       }
 
       if (txForm.type === 'TAMBAH') {
-        if (!txForm.doNo || txForm.doNo.trim() === '') return customAlert("Sila isi Delivery Order No. (DO No.).");
-        if (!txForm.invoiceNo || txForm.invoiceNo.trim() === '') return customAlert("Sila isi Invoice No. (Inv No.).");
+        if (!txForm.doNo || txForm.doNo.trim() === '') return customAlert("Please fill in Delivery Order No.. (DO No..).");
+        if (!txForm.invoiceNo || txForm.invoiceNo.trim() === '') return customAlert("Please fill in Invoice No.. (Inv No..).");
       }
 
       let actualQty = parseFloat(txForm.qty) || 0;
       
-      if (targetItem && (txForm.type === 'KELUAR' || txForm.type === 'PINDAHAN' || (txForm.type === 'PENYELARASAN' && txForm.adjustType === 'MINUS'))) {
-          const draftedDeductions = (draftTransactions || []).filter(d => d.itemId === targetItem.id && (d.type === 'KELUAR' || d.type === 'PINDAHAN' || (d.type === 'PENYELARASAN' && d.adjustType === 'MINUS') || d.type === 'REPACK_KELUAR' || d.type === 'REPACK_ISSUE')).reduce((sum, d) => sum + (parseFloat(d.qty) || 0), 0);
+      if (targetItem && (txForm.type === 'KELUAR' || txForm.type === 'TRANSFER' || (txForm.type === 'PENYELARASAN' && txForm.adjustType === 'MINUS'))) {
+          const draftedDeductions = (draftTransactions || []).filter(d => d.itemId === targetItem.id && (d.type === 'KELUAR' || d.type === 'TRANSFER' || (d.type === 'PENYELARASAN' && d.adjustType === 'MINUS') || d.type === 'REPACK_KELUAR' || d.type === 'REPACK_ISSUE')).reduce((sum, d) => sum + (parseFloat(d.qty) || 0), 0);
           const draftedAdditions = (draftTransactions || []).filter(d => d.itemId === targetItem.id && (d.type === 'TAMBAH' || d.type === 'OPENING_STOCK' || (d.type === 'PENYELARASAN' && d.adjustType === 'PLUS') || d.type === 'REPACK_MASUK')).reduce((sum, d) => sum + (parseFloat(d.qty) || 0), 0);
           const effectiveBalance = targetItem.balance + draftedAdditions - draftedDeductions;
 
-          if (actualQty > effectiveBalance) return customAlert(`GAGAL: Baki tidak mencukupi (Baki efektif: ${effectiveBalance} ${targetItem.uom}).`);
+          if (actualQty > effectiveBalance) return customAlert(`FAILED: Balance not mencukupi (Balance efektif: ${effectiveBalance}${targetItem.uom}).`);
       }
 
       const draftObj = JSON.parse(JSON.stringify(txForm));
@@ -1786,7 +1778,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
     const handleEditDraftTx = (draf) => {
         if (draf.type === 'REPACK' || draf.type === 'REPACK_ISSUE') {
-            return customAlert("Sila edit draf ini di menu Pengurusan Repack.");
+            return customAlert("Please edit draf this di menu Repack Management.");
         }
         setTxForm({ ...draf });
         setDraftTransactions(draftTransactions.filter(x => x.draftId !== draf.draftId));
@@ -1815,7 +1807,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     };
 
     const handleEditDraftRepackExec = (draf) => {
-        if (draf.type !== 'REPACK') return customAlert("Ini bukan draf Proses Repack.");
+        if (draf.type !== 'REPACK') return customAlert("This bukan draf Process Repack.");
         setRepackExecForm({ ...draf });
         setDraftTransactions(draftTransactions.filter(x => x.draftId !== draf.draftId));
     };
@@ -1825,7 +1817,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     };
 
     const handleEditDraftRepackIssue = (draf) => {
-        if (draf.type !== 'REPACK_ISSUE') return customAlert("Ini bukan draf Keluaran Repack.");
+        if (draf.type !== 'REPACK_ISSUE') return customAlert("This bukan draf Keluaran Repack.");
         setRepackIssueForm({ ...draf });
         setDraftTransactions(draftTransactions.filter(x => x.draftId !== draf.draftId));
     };
@@ -1835,7 +1827,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     };
 
     const handleSaveAllDrafts = () => {
-      if ((draftTransactions || []).length === 0) return customAlert("Tiada rekod draf untuk disimpan.");
+      if ((draftTransactions || []).length === 0) return customAlert("No record draf for saved.");
 
       let currentInventory = [...(inventory || [])];
       let newTxList = [...(transactions || [])];
@@ -1850,25 +1842,25 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               let costDetails = draft.costList ? draft.costList.filter(c => c.checked).map(c => `${c.name}:RM${c.amount}`).join(', ') : '';
               let dNote = draft.debitNote ? `[Debit: ${draft.debitNote}] ` : '';
               let cNote = draft.creditNote ? `[Credit: ${draft.creditNote}] ` : '';
-              let kosTag = costDetails ? `[Kos: ${costDetails}] ` : '';
+              let kosTag = costDetails ? `[Cost: ${costDetails}] ` : '';
               let sign = draft.adjustType === 'PLUS' ? '+' : '-';
               let adjQty = parseFloat(draft.qty) || 0;
               let adjValue = parseFloat(draft.appliedTotalCost) || 0;
               let txNotes = `${dNote}${cNote}${kosTag}[Penyelarasan ${sign}${adjQty}] ${draft.notes || ''}`.trim();
 
-              let reqRef = [draft.debitNote, draft.creditNote].filter(Boolean).join(' | ');
+              let reqRef = [draft.debitNote, draft.creditNote].filter(Boolean).join('| ');
               newRequests.push({
                   id: 'REQ-' + Date.now() + Math.random().toString(36).substr(2, 5), 
                   requestType: 'ADJUSTMENT_LOG',
                   userId: estateUser?.id, userName: actorUser?.name, month: draft.date.slice(0, 7),
-                  reason: `Penyelarasan stok [${sign}${adjQty}] untuk ${draft.itemName}. Rujukan: ${reqRef}. ${draft.notes || ''}`, 
+                  reason: `Penyelarasan stock [${sign}${adjQty}] for ${draft.itemName}. Reference: ${reqRef}. ${draft.notes || ''}`, 
                   status: 'SELESAI', date: new Date().toLocaleDateString('en-GB')
               });
-              // Rekod rasmi dicipta di server (appendAdjustmentLog) selepas simpanan berjaya;
-              // entry tempatan di atas hanya untuk paparan UI serta-merta.
+              // Record official created di server (appendAdjustmentLog) after simpanan successfully;
+              // entry tempatan above only for view UI serta-merta.
               adjustmentLogs.push({
                   month: draft.date.slice(0, 7),
-                  reason: `Penyelarasan stok [${sign}${adjQty}] untuk ${draft.itemName}. Rujukan: ${reqRef}. ${draft.notes || ''}`
+                  reason: `Penyelarasan stock [${sign}${adjQty}] for ${draft.itemName}. Reference: ${reqRef}. ${draft.notes || ''}`
               });
 
               let adjItem = currentInventory.find(i => i.id === draft.itemId);
@@ -1919,14 +1911,14 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
               newTxList.push({ 
                   id: 'tx' + Date.now() + 'A-' + uidSuffix, date: draft.date, itemId: sourceItem.id, type: 'REPACK_KELUAR', qty: parseFloat(draft.sourceQty), 
-                  appliedTotalCost: transferValue, baseCost: transferValue, extraCost: 0, costList: [], notes: `[Proses Repack Ke: ${targetItem.code}]`, groupId 
+                  appliedTotalCost: transferValue, baseCost: transferValue, extraCost: 0, costList: [], notes: `[Process Repack Ke: ${targetItem.code}]`, groupId 
               });
               let sIdx = currentInventory.findIndex(i => i.id === sourceItem.id);
               let sBal = currentInventory[sIdx].balance - parseFloat(draft.sourceQty);
               let sVal = currentInventory[sIdx].totalValue - transferValue;
               currentInventory[sIdx] = { ...currentInventory[sIdx], balance: Math.max(0, sBal), totalValue: Math.max(0, sVal), avgCost: sVal/(sBal||1) };
 
-              let pekerjaTag = draft.workerName ? `[Pekerja: ${draft.workerName}] ` : '';
+              let pekerjaTag = draft.workerName ? `[Worker: ${draft.workerName}] ` : '';
               let blokTag = draft.destCode ? `[Ke: ${draft.destCode}] ` : '';
               let repackMeta = `[SrcItem: ${sourceItem.id}] [SrcQty: ${draft.sourceQty}] [EstPacks: ${draft.estQty}] [Batch: ${draft.batchNo}] ${pekerjaTag}${blokTag}`;
               let fullNotes = (repackMeta + (draft.notes || '')).trim();
@@ -1974,14 +1966,14 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               isAddition = true;
               
               let costDetails = draft.costList.filter(c => parseFloat(c.amount) > 0).map(c => `${c.name}:RM${c.amount}`).join(', ');
-              let accInfo = draft.accountId ? `[Akaun: ${accounts.find(a=>a.id===draft.accountId)?.name || draft.accountId}] ` : '';
+              let accInfo = draft.accountId ? `[Account: ${accounts.find(a=>a.id===draft.accountId)?.name || draft.accountId}] ` : '';
               let doInfo = draft.doNo ? `[DO: ${draft.doNo}] ` : '';
               let invInfo = draft.invoiceNo ? `[INV: ${draft.invoiceNo}] ` : '';
               let prefixTag = draft.type === 'OPENING_STOCK' ? '[OPENING STOCK] ' : '';
-              let kosTag = costDetails ? `[Kos: ${costDetails}] ` : '';
+              let kosTag = costDetails ? `[Cost: ${costDetails}] ` : '';
               txNotes = `${prefixTag}${doInfo}${invInfo}${accInfo}${kosTag}${draft.notes}`;
-          } else if (draft.type === 'KELUAR' || draft.type === 'PINDAHAN' || draft.type === 'REPACK_ISSUE') {
-              if (draft.type === 'PINDAHAN') {
+          } else if (draft.type === 'KELUAR' || draft.type === 'TRANSFER' || draft.type === 'REPACK_ISSUE') {
+              if (draft.type === 'TRANSFER') {
                 const uPrice = parseFloat(draft.unitPrice) || 0;
                 inventoryValueChange = parseFloat(draft.appliedTotalCost || draft.totalAmount || (uPrice * actualQty) || 0);
               } else {
@@ -1994,11 +1986,11 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               isAddition = false;
               
               let rebuiltNotes = draft.notes || '';
-              if (draft.type === 'PINDAHAN') {
+              if (draft.type === 'TRANSFER') {
                   if (draft.transferTo) rebuiltNotes = `[Ke: ${draft.transferTo}] ` + rebuiltNotes;
-                  if (draft.unitPrice) rebuiltNotes = `[Harga/Unit:RM${draft.unitPrice}] ` + rebuiltNotes;
+                  if (draft.unitPrice) rebuiltNotes = `[Price/Unit:RM${draft.unitPrice}] ` + rebuiltNotes;
               } else {
-                  if (draft.contractorCode) rebuiltNotes = `[Kontraktor: ${draft.contractorCode}] ` + rebuiltNotes;
+                  if (draft.contractorCode) rebuiltNotes = `[Contractor: ${draft.contractorCode}] ` + rebuiltNotes;
                   if (draft.destCode) rebuiltNotes = `[Ke: ${draft.destCode}] ` + rebuiltNotes;
               }
               if (draft.issueNote) rebuiltNotes = `[Issue Note: ${draft.issueNote}] ` + rebuiltNotes;
@@ -2033,14 +2025,14 @@ const sortTransactionsChronologically = (txList) => (txList || [])
           }
       });
 
-      setGlobalLoading({ active: true, title: 'Menyimpan Data...', message: 'Memuat rekod...' });
+      setGlobalLoading({ active: true, title: 'Saving Data...', message: 'Memuat record...' });
       
       let newlyCreatedTxs = newTxList.slice(transactions.length);
       const newIds = new Set(newlyCreatedTxs.map(t => t.id));
       const recalculated = recalculateInventoryChronologically(currentInventory, newTxList);
       const finalNewTxs = recalculated.transactions.filter(t => newIds.has(t.id));
 
-      setGlobalLoading({ active: true, title: 'Menyimpan Data...', message: 'Memuat rekod...' });
+      setGlobalLoading({ active: true, title: 'Saving Data...', message: 'Memuat record...' });
       
       gsCall('saveUserInventory', estateUser?.id, currentRegion?.prefix, recalculated.inventory, finalNewTxs, true)
         .then(res => {
@@ -2063,20 +2055,20 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             customAlert("Successfully saved to Database!");
           } else if (res && res.message === 'DOUBLE_SESSION') {
             if (isPreviewMode) {
-              customAlert("Mod Pratonton: Simpanan disekat oleh semakan sesi pelayan (DOUBLE_SESSION).");
+              customAlert("Mode Preview: Simpanan disekat by semakan sesi server (DOUBLE_SESSION).");
               return;
             }
-            customAlert("Sesi akaun telah tamat atau dibuka pada peranti lain. Sila log masuk semula.");
+            customAlert("Sesi account has been tamat or dibuka on peranti other. Please log In again.");
             sessionStorage.removeItem('estock_session_token');
             window.SESSION_TOKEN = null;
             window.location.reload();
           } else {
-            customAlert("Gagal menyimpan: " + (res?.message || 'Ralat pelayan.'));
+            customAlert("Failed saving: " + (res?.message || 'Server error.'));
           }
         })
         .catch(err => {
           setGlobalLoading({ active: false });
-          customAlert("Ralat pelayan: " + (err && err.message ? err.message : err));
+          customAlert("Server error: " + (err && err.message ? err.message : err));
         });
     };
 
@@ -2134,7 +2126,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
         const qty = parseFloat(tx.qty || 0);
         if (tx.type === 'REPACK_MASUK' || tx.type === 'TAMBAH' || tx.type === 'OPENING_STOCK' || (tx.type === 'PENYELARASAN' && isAdjPlus(tx))) {
           preMonthBal += qty;
-        } else if (tx.type === 'KELUAR' || tx.type === 'PINDAHAN' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE' || (tx.type === 'PENYELARASAN' && !isAdjPlus(tx))) {
+        } else if (tx.type === 'KELUAR' || tx.type === 'TRANSFER' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE' || (tx.type === 'PENYELARASAN' && !isAdjPlus(tx))) {
           preMonthBal -= qty;
         }
       }
@@ -2223,7 +2215,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
         
         row.laborCost = tx.extraCost !== undefined && tx.extraCost !== null && tx.extraCost !== '' ? parseFloat(tx.extraCost) : '';
 
-      } else if (tx.type === 'KELUAR' || tx.type === 'PINDAHAN' || tx.type === 'REPACK_ISSUE') {
+      } else if (tx.type === 'KELUAR' || tx.type === 'TRANSFER' || tx.type === 'REPACK_ISSUE') {
         const outQty = parseFloat(tx.qty || 0);
         runningRepackBal -= outQty;
         
@@ -2261,7 +2253,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             if (txTypeFilter === 'IN' && !(tx.type === 'TAMBAH' || tx.type === 'REPACK_MASUK')) return false;
             if (txTypeFilter === 'OUT' && !(tx.type === 'KELUAR' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE')) return false;
             if (txTypeFilter === 'ADJUST' && tx.type !== 'PENYELARASAN') return false;
-            if (txTypeFilter === 'TRANSFER' && tx.type !== 'PINDAHAN') return false;
+            if (txTypeFilter === 'TRANSFER' && tx.type !== 'TRANSFER') return false;
             if (txTypeFilter === 'OPENING' && tx.type !== 'OPENING_STOCK') return false;
         }
         if (txMonthFilter && !String(tx.date || '').startsWith(txMonthFilter)) return false;
@@ -2307,7 +2299,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     };
 
     const terperinciRows = useMemo(() => {
-      if (!isReportActive || reportView !== 'TERPERINCI') return [];
+      if (!isReportActive || reportView !== 'DETAILED') return [];
 
       return filteredInventory.map(item => {
         let itemTxs = (transactions || []).filter(t => t.itemId === item.id);
@@ -2317,7 +2309,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             if (t.date < reportMonth + '-01' || (t.type === 'OPENING_STOCK' && t.date.startsWith(reportMonth))) {
                 if (t.type === 'TAMBAH' || t.type === 'OPENING_STOCK' || t.type === 'REPACK_MASUK' || (t.type === 'PENYELARASAN' && isAdjPlus(t))) {
                     openQty += parseFloat(t.qty); openCost += parseFloat(t.appliedTotalCost || 0);
-                } else if (t.type === 'KELUAR' || t.type === 'PINDAHAN' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE' || (t.type === 'PENYELARASAN' && !isAdjPlus(t))) {
+                } else if (t.type === 'KELUAR' || t.type === 'TRANSFER' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE' || (t.type === 'PENYELARASAN' && !isAdjPlus(t))) {
                     openQty -= parseFloat(t.qty); openCost -= parseFloat(t.appliedTotalCost || 0);
                 }
             }
@@ -2330,15 +2322,15 @@ const sortTransactionsChronologically = (txList) => (txList || [])
         const outCost = monthTxs.filter(t => t.type === 'KELUAR' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE').reduce((s,t) => s + parseFloat(t.appliedTotalCost||0), 0);
         const adjQty = monthTxs.filter(t => t.type === 'PENYELARASAN').reduce((sum, t) => sum + (isAdjPlus(t) ? parseFloat(t.qty) : -parseFloat(t.qty)), 0);
         const adjCost = monthTxs.filter(t => t.type === 'PENYELARASAN').reduce((sum, t) => sum + (isAdjPlus(t) ? parseFloat(t.appliedTotalCost||0) : -parseFloat(t.appliedTotalCost||0)), 0);
-        const transQty = monthTxs.filter(t => t.type === 'PINDAHAN').reduce((sum, t) => sum + parseFloat(t.qty), 0);
-        const transCost = monthTxs.filter(t => t.type === 'PINDAHAN').reduce((sum, t) => sum + parseFloat(t.appliedTotalCost||0), 0);
-        
-        const currentBal = openQty + inQty - outQty + adjQty - transQty;
-        const currentVal = openCost + inCost - outCost + adjCost - transCost;
+        const transQty = monthTxs.filter(t => t.type === 'TRANSFER').reduce((sum, t) => sum + parseFloat(t.qty), 0);
+        const transCost = monthTxs.filter(t => t.type === 'TRANSFER').reduce((sum, t) => sum + parseFloat(t.appliedTotalCost||0), 0);
+ 
+ const currentBal = openQty + inQty - outQty + adjQty - transQty;
+ const currentVal = openCost + inCost - outCost + adjCost - transCost;
 
-        if (openQty === 0 && inQty === 0 && outQty === 0 && adjQty === 0 && transQty === 0) return null;
+ if (openQty === 0 && inQty === 0 && outQty === 0 && adjQty === 0 && transQty === 0) return null;
 
-        return (
+ return (
           <tr key={item.id} className="hover:bg-slate-50 align-top border-b border-slate-100">
             <td className="p-4 border-x border-slate-100">
               <div className="font-bold text-slate-800 text-sm mb-1">{item.name}</div>
@@ -2384,7 +2376,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                             </div>
                             {parseFloat(t.extraCost || 0) > 0 && (
                               <div className="flex justify-between mt-0.5">
-                                <span className="text-slate-500">Kos Ops / Upah</span>
+                                <span className="text-slate-500">Cost Ops / Wages</span>
                                 <span className="font-semibold text-emerald-700">RM {formatRM(t.extraCost)}</span>
                               </div>
                             )}
@@ -2421,7 +2413,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                         </div>
                         {parseFloat(t.extraCost || 0) > 0 && (
                           <div className="flex justify-between">
-                            <span className="text-slate-500">Kos Ops/Upah</span>
+                            <span className="text-slate-500">Cost Ops/Wages</span>
                             <span className="font-semibold">RM {formatRM(t.extraCost)}</span>
                           </div>
                         )}
@@ -2463,7 +2455,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             </td>
             <td className="p-4 border-x border-slate-100 align-top">
               <ul className="space-y-2">
-                {monthTxs.filter(t => t.type === 'PINDAHAN').map(t => {
+                {monthTxs.filter(t => t.type === 'TRANSFER').map(t => {
                   const { sin, block, cleanNotes } = parseTxForReport(t);
                   return (
                     <li key={t.id} className="text-[10px] leading-tight pb-2 border-b border-slate-50 last:border-0">
@@ -2482,7 +2474,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                         </div>
                         {parseFloat(t.extraCost || 0) > 0 && (
                           <div className="flex justify-between">
-                            <span className="text-slate-500">Kos Penghantaran</span>
+                            <span className="text-slate-500">Cost Shipment</span>
                             <span className="font-semibold">RM {formatRM(t.extraCost)}</span>
                           </div>
                         )}
@@ -2491,7 +2483,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                     </li>
                   );
                 })}
-                {monthTxs.filter(t => t.type === 'PINDAHAN').length === 0 && <div className="text-center text-slate-300 font-bold">-</div>}
+                {monthTxs.filter(t => t.type === 'TRANSFER').length === 0 && <div className="text-center text-slate-300 font-bold">-</div>}
               </ul>
             </td>
             <td className="p-4 border-x border-slate-100 align-top bg-slate-50/50">
@@ -2500,7 +2492,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                 <div className="text-[10px] font-bold text-slate-500">RM {formatRM(currentVal)}</div>
               </div>
               <div className="bg-white p-2 rounded-xl border border-slate-200 space-y-0.5 mt-2 text-[10px] shadow-sm">
-                <div className="font-bold text-slate-700 border-b border-slate-100 pb-0.5 mb-0.5 text-left">Pecahan Baki Stok:</div>
+                <div className="font-bold text-slate-700 border-b border-slate-100 pb-0.5 mb-0.5 text-left">Pecahan Balance Stock:</div>
                 <div className="flex justify-between"><span className="text-slate-500">Opening</span><span className="font-bold text-slate-700">{openQty}</span></div>
                 <div className="flex justify-between"><span className="text-slate-500">Stock In</span><span className="font-bold text-emerald-600">+{inQty}</span></div>
                 <div className="flex justify-between"><span className="text-slate-500">Stock out</span><span className="font-bold text-rose-600">-{outQty}</span></div>
@@ -2544,11 +2536,11 @@ const sortTransactionsChronologically = (txList) => (txList || [])
           let oldInvDoMatch = (tx.notes || '').match(/\[Inv\/DO:\s*(.*?)\]/);
           if (oldInvDoMatch) invNo = `INV: ${oldInvDoMatch[1]}`;
           
-          let refNo = [doNo, invNo].filter(Boolean).join(' | ');
+          let refNo = [doNo, invNo].filter(Boolean).join('| ');
           if (tx.type === 'OPENING_STOCK') refNo = 'OPENING STOCK';
           if (tx.type === 'REPACK_MASUK') {
               let batchMatch = tx.batchNo ? `(Batch: ${tx.batchNo})` : '';
-              refNo = `REPACK MASUK ${batchMatch}`;
+              refNo = `REPACK IN ${batchMatch}`;
           }
 
           const today = new Date(); 
@@ -2585,7 +2577,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               </td>
               <td className="p-4 border-r border-slate-100 text-slate-600 font-semibold">{item.category}</td>
               <td className="p-4 border-r border-slate-100">
-                <div className="font-bold text-slate-400 italic">Tiada Rekod Masuk / Baki Terdahulu</div>
+                <div className="font-bold text-slate-400 italic">No Record In / Balance Terdahulu</div>
               </td>
               <td className="p-4 border-r border-slate-100 text-right font-black text-emerald-700">
                 {Number(remainingBalance.toFixed(2))} <span className="font-normal text-[10px] text-slate-400">{item.uom}</span>
@@ -2602,8 +2594,8 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     const paginatedAging = agingRows.slice((pageReport - 1) * 31, pageReport * 31);
 
     const handleSubmitReport = (monthStr) => {
-      customConfirm(`Sahkan penghantaran laporan bulan ${monthStr}?\nPastikan semua rekod inventori adalah tepat sebelum menekan hantar.`, () => {
-        setGlobalLoading({ active: true, title: 'Menghantar...', message: 'Sedang merekod status hantaran ke pelayan.' });
+      customConfirm(`Sahkan submission report month ${monthStr}?\nPastikan all records inventory is tepat before menekan submit.`, () => {
+        setGlobalLoading({ active: true, title: 'Sending...', message: 'Currently merekod status hantaran ke server.' });
         
         gsCall('submitMonthlyReport', estateUser?.id, currentRegion?.prefix, monthStr)
           .then(res => {
@@ -2636,8 +2628,8 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                   gsCall('completeEditRequests', estateUser?.id, completedMonthReqIds).catch(e => console.error(e));
               }
 
-              // Server (submitMonthlyReport) sudah membuang prefix ladang ini daripada
-              // unlockedMonths secara atomik — guna nilai pulangan server, jangan persist dari client.
+              // Server (submitMonthlyReport) already membuang prefix estate this from
+              // unlockedMonths secara atomik — guna value pulangan server, jangan persist from client.
               if (typeof setUnlockedMonths === 'function' && res.unlockedMonths) {
                   setUnlockedMonths(res.unlockedMonths);
               } else {
@@ -2650,11 +2642,11 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                   }
               }
 
-              customAlert(`Successful: Report for the month ${monthStr} has been verified and sent to the Admin.`);
+              customAlert(`Successful: Report for the month ${monthStr}has been verified and sent to the Admin.`);
             } else { 
-              customAlert("Ralat: " + (res?.message || 'Gagal menghantar.')); 
+              customAlert("Error: " + (res?.message || 'Failed submitting.')); 
             }
-          }).catch(err => { setGlobalLoading({ active: false }); customAlert("Ralat pelayan: " + err.message); });
+          }).catch(err => { setGlobalLoading({ active: false }); customAlert("Server error: " + err.message); });
       });
     };
 
@@ -2725,8 +2717,8 @@ const sortTransactionsChronologically = (txList) => (txList || [])
       <div className={embeddedMode ? "w-full print:block print:bg-white" : "flex-1 flex flex-col bg-slate-50 text-slate-800 font-sans h-screen w-full overflow-hidden print:h-auto print:overflow-visible print:block print:bg-white"}>
         {!embeddedMode && viewAsUserMode && (
           <div className="bg-emerald-800 text-white px-6 py-2.5 flex items-center justify-between text-xs z-50 shadow-sm shrink-0 border-b border-emerald-700 print:hidden">
-            <div className="flex items-center gap-2 font-semibold"><Eye className="w-4 h-4 text-emerald-200 shrink-0" /><span>Mod Paparan UI User: <strong>{currentRegion?.name} ({currentRegion?.prefix})</strong></span></div>
-            <button onClick={handleExitUserView} className="bg-white hover:bg-emerald-50 text-emerald-900 font-bold px-4 py-1.5 rounded-full transition-colors cursor-pointer shadow-sm">Kembali ke Portal</button>
+            <div className="flex items-center gap-2 font-semibold"><Eye className="w-4 h-4 text-emerald-200 shrink-0" /><span>Mode View UI User: <strong>{currentRegion?.name} ({currentRegion?.prefix})</strong></span></div>
+            <button onClick={handleExitUserView} className="bg-white hover:bg-emerald-50 text-emerald-900 font-bold px-4 py-1.5 rounded-full transition-colors cursor-pointer shadow-sm">Back ke Portal</button>
           </div>
         )}
 
@@ -2734,9 +2726,9 @@ const sortTransactionsChronologically = (txList) => (txList || [])
           <div className={embeddedMode ? "w-full print:block" : "w-full h-full flex flex-row print:h-auto print:overflow-visible print:block"}>
             
             {!embeddedMode && (
-              <div className="hidden md:flex w-64 bg-emerald-800 text-white flex-col print:hidden shrink-0 z-20 h-full justify-between shadow-xl">
+              <div className="hidden md:flex md:w-56 lg:w-64 bg-emerald-800 text-white flex-col print:hidden shrink-0 z-20 h-full justify-between shadow-xl">
                 <div className="flex-1 flex flex-col min-h-0 pt-6">
-                  {/* ===== TITLE SISTEM DALAM SIDEBAR ===== */}
+                  {/* ===== TITLE SYSTEM IN SIDEBAR ===== */}
                   <div className="px-5 pb-4 mb-2 border-b border-emerald-700/60">
                     <div className="flex items-center gap-3">
                       {(systemBranding?.logoUrl || publicBranding?.logoUrl || localStorage.getItem('cached_logo')) ? (
@@ -2770,7 +2762,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                       )}
                     </div>
                   </div>
-                  {/* ===== TAMAT TITLE SISTEM ===== */}
+                  {/* ===== TAMAT TITLE SYSTEM ===== */}
                   <div className="text-[10px] font-bold text-emerald-300 uppercase tracking-wider px-6 mb-2">MAIN MENU</div>
                   <nav className="flex-1 py-1 space-y-1 overflow-y-auto custom-scrollbar">
                     <button onClick={() => setActiveTab('dashboard')} className={`w-full flex items-center gap-3 px-6 py-3.5 transition-all text-xs cursor-pointer ${activeTab === 'dashboard' ? 'border-l-4 border-emerald-300 text-white bg-white/15 font-bold rounded-r-2xl' : 'text-emerald-100 hover:text-white hover:bg-white/10 rounded-r-2xl'}`}>
@@ -2797,7 +2789,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                 </div>
 
                 <div className="p-4 border-t border-emerald-700/60 bg-emerald-900/40 space-y-2.5 shrink-0">
-                  {/* Butang tindakan (dipindahkan dari header lama) */}
+                  {/* Butang tindakan (dipindahkan from header old) */}
                   <div className="flex items-center gap-2.5">
                     <button type="button" onClick={handleRefreshData} title="Sync Database" className="p-2 bg-white/10 border border-emerald-600 hover:bg-white/20 text-emerald-100 rounded-full cursor-pointer shadow-xs transition-all">
                       <RefreshCw className="w-4 h-4" />
@@ -2834,7 +2826,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             <div className={embeddedMode ? "w-full print:block print:bg-white" : "flex-1 flex flex-col bg-slate-50 relative print:bg-white overflow-hidden w-full h-full anim-dashboard-enter print:h-auto print:overflow-visible print:block"}>
               <div className={embeddedMode ? "w-full p-1 sm:p-2 print:p-0 print:block" : "flex-1 overflow-y-auto w-full p-6 lg:p-8 pb-20 md:pb-8 print:p-0 custom-scrollbar print:h-auto print:overflow-visible print:block"}>             
                 
-                {/* MODAL POPUP NOTIFIKASI */}
+                {/* MODAL POPUP NOTIFICATION */}
                 {isNotifOpen && (
                   <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity">
                     <div className="bg-white rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 flex flex-col max-h-[80vh]">
@@ -2843,7 +2835,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                           <div className="p-2.5 bg-emerald-100 text-emerald-800 rounded-xl"><Bell className="w-5 h-5" /></div>
                           <div>
                             <h3 className="font-bold text-emerald-900 text-sm">Notification Inbox ({myNotifications.length})</h3>
-                            <p className="text-[11px] text-emerald-700 mt-0.5">Notifikasi sistem & maklum balas Admin</p>
+                            <p className="text-[11px] text-emerald-700 mt-0.5">Notification system & maklum balas Admin</p>
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
@@ -3102,6 +3094,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                   <button onClick={() => setActiveTab('repack')} className={`flex flex-col items-center justify-center flex-1 py-1 cursor-pointer transition-colors ${activeTab === 'repack' ? 'text-emerald-800 font-bold' : 'text-slate-400'}`}><RefreshCw className="w-5 h-5 mb-0.5" /><span className="text-[9px]">Repack</span></button>
                   <button onClick={() => setActiveTab('payment')} className={`flex flex-col items-center justify-center flex-1 py-1 cursor-pointer transition-colors ${activeTab === 'payment' ? 'text-emerald-800 font-bold' : 'text-slate-400'}`}><Activity className="w-5 h-5 mb-0.5" /><span className="text-[9px]">Pay</span></button>
                   <button onClick={() => setActiveTab('report')} className={`flex flex-col items-center justify-center flex-1 py-1 cursor-pointer transition-colors ${activeTab === 'report' ? 'text-emerald-800 font-bold' : 'text-slate-400'}`}><FileText className="w-5 h-5 mb-0.5" /><span className="text-[9px]">Report</span></button>
+                  <button onClick={() => setActiveTab('settings')} className={`flex flex-col items-center justify-center flex-1 py-1 cursor-pointer transition-colors ${activeTab === 'settings' ? 'text-emerald-800 font-bold' : 'text-slate-400'}`}><SettingsIcon className="w-5 h-5 mb-0.5" /><span className="text-[9px]">Tetapan</span></button>
                   <button onClick={() => { 
                       setActiveTab('notifications'); 
                       const now = new Date().getTime();
@@ -3118,7 +3111,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
           </div>
         </div>
 
-        {/* MODAL PERMOHONAN BUKA KUNCI REKOD (UNLOCK REQUEST) */}
+        {/* MODAL REQUEST OPEN LOCK RECORD (UNLOCK REQUEST) */}
         {isUnlockModalOpen && (
           <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity">
             <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
@@ -3179,9 +3172,9 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               <div className="flex-1 flex flex-col overflow-y-auto pr-2 custom-scrollbar">
                 <h3 className="text-base font-bold text-slate-900 flex items-center gap-2 mb-4 shrink-0">
                   {txForm.type === 'TAMBAH' ? <><Plus className="w-5 h-5 text-emerald-800"/> Stock In Form</> : 
-                  txForm.type === 'OPENING_STOCK' ? <><Folder className="w-5 h-5 text-slate-600"/> Opening Stock Form</> :
-                  txForm.type === 'KELUAR' ? <><ArrowRightLeft className="w-5 h-5 text-rose-600"/> Stock Issue Form</> :
-                  txForm.type === 'PENYELARASAN' ? <><Activity className="w-5 h-5 text-amber-500"/> Adjustment Form</> :
+ txForm.type === 'OPENING_STOCK' ? <><Folder className="w-5 h-5 text-slate-600"/> Opening Stock Form</> :
+ txForm.type === 'KELUAR' ? <><ArrowRightLeft className="w-5 h-5 text-rose-600"/> Stock Issue Form</> :
+ txForm.type === 'PENYELARASAN' ? <><Activity className="w-5 h-5 text-amber-500"/> Adjustment Form</> :
                   <><MapPin className="w-5 h-5 text-indigo-600"/> Branch Transfer Form</>}
                 </h3>
                 
@@ -3262,9 +3255,9 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                           {(inventory || [])
                             .filter(i => !txForm.selectedCategory || i.category === txForm.selectedCategory)
                             .filter(i => !(txForm.type === 'KELUAR' && i.repackConfig))
-                            .length === 0 && (
+ .length === 0 && (
                             <div className="col-span-full flex items-center justify-center min-h-[250px] p-6 text-center text-slate-400 text-xs italic border border-dashed border-slate-300 rounded-xl">
-                              No items found for this selection. (Repack items are hidden in Outbound).
+                              No. items found for this selection. (Repack items are hidden in Outbound).
                             </div>
                           )}
                         </div>
@@ -3304,17 +3297,17 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                   {txForm.type === 'TAMBAH' && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
                       <div>
-                        <label className="block text-xs font-semibold text-slate-600 mb-1">Delivery Order No. (DO No.)</label>
+                        <label className="block text-xs font-semibold text-slate-600 mb-1">Delivery Order No.. (DO No..)</label>
                         <input type="text" required placeholder="E.g.: DO-88921" className="w-full border border-slate-200 rounded-2xl p-3 text-xs outline-none focus:border-emerald-700 bg-slate-50/50" value={txForm.doNo || ''} onChange={e => setTxForm({...txForm, doNo: e.target.value})} />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-slate-600 mb-1">Invoice No. (Inv No.)</label>
+                        <label className="block text-xs font-semibold text-slate-600 mb-1">Invoice No.. (Inv No..)</label>
                         <input type="text" required placeholder="E.g.: INV-100234" className="w-full border border-slate-200 rounded-2xl p-3 text-xs outline-none focus:border-emerald-700 bg-slate-50/50" value={txForm.invoiceNo || ''} onChange={e => setTxForm({...txForm, invoiceNo: e.target.value})} />
                       </div>
                     </div>
                   )}
 
-                  <div className={`grid ${txForm.type === 'PENYELARASAN' ? 'grid-cols-1' : 'grid-cols-2'} gap-3`}>
+                  <div className={`grid ${txForm.type === 'PENYELARASAN' ? 'grid-cols-1' : 'grid-cols-2'}gap-3`}>
                     <div>
                       <label className="block text-xs font-semibold text-slate-600 mb-1">Record Date</label>
                       <input type="date" required className="w-full border border-slate-200 rounded-2xl p-3 text-xs outline-none focus:border-emerald-700 cursor-pointer bg-slate-50/50" value={txForm.date} onChange={e => setTxForm({ ...txForm, date: e.target.value })} />
@@ -3347,9 +3340,9 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
                   {(() => {
                     const editingTxObj = editingTxId ? (transactions || []).find(t => t.id === editingTxId) : null;
-                    const formLockMsg = txForm.type !== 'OPENING_STOCK' ? getDateLockReason(txForm.date, editingTxObj) : null;
-                    if (!formLockMsg) return null;
-                    return (
+ const formLockMsg = txForm.type !== 'OPENING_STOCK' ? getDateLockReason(txForm.date, editingTxObj) : null;
+ if (!formLockMsg) return null;
+ return (
                       <div className="bg-amber-50 border border-amber-300 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900">
                         <div className="flex items-center gap-2 font-semibold">
                           <Lock className="w-4 h-4 text-amber-600 shrink-0" />
@@ -3572,11 +3565,11 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                     </div>
                   )}
 
-                  {txForm.type === 'PINDAHAN' && (
+                  {txForm.type === 'TRANSFER' && (
                     <div className="bg-indigo-50/40 p-4 rounded-2xl border border-indigo-100 space-y-3">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-xs font-bold text-indigo-900 mb-1">Document No. (Transfer Note)</label>
+                          <label className="block text-xs font-bold text-indigo-900 mb-1">Document No.. (Transfer Note)</label>
                           <input type="text" required placeholder="E.g.: TRF-2026-001" className="w-full border border-indigo-200 rounded-xl p-2.5 text-xs bg-white outline-none focus:border-indigo-600 font-bold" value={txForm.issueNote || ''} onChange={e => setTxForm({ ...txForm, issueNote: e.target.value })} />
                         </div>
                         <div>
@@ -3656,7 +3649,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                   {(draftTransactions || []).length === 0 ? (
                       <div className="h-full flex flex-col items-center justify-center text-center text-slate-400 p-4">
                         <FileText className="w-8 h-8 mb-2 opacity-50"/>
-                        <span className="text-[11px]">No Draft, Please fill the form and save draft before save.</span>
+                        <span className="text-[11px]">No. Draft, Please fill the form and save draft before save.</span>
                       </div>
                   ) : (
                       (draftTransactions || []).map((draf) => (
@@ -3667,10 +3660,10 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                         >
                           <div className="flex justify-between items-start mb-1">
                               <span className={`px-2 py-1 rounded-md text-[9px] font-semibold tracking-wide ${
-                                  draf.type === 'TAMBAH' || draf.type.includes('MASUK') ? 'bg-emerald-50 text-emerald-700' :
+                                  draf.type === 'TAMBAH' || draf.type.includes('IN') ? 'bg-emerald-50 text-emerald-700' :
                                   draf.type === 'OPENING_STOCK' || draf.type === 'OPENING' ? 'bg-slate-100 text-slate-600' :
                                   draf.type === 'PENYELARASAN' ? 'bg-amber-50 text-amber-700' :
-                                  draf.type === 'PINDAHAN' ? 'bg-indigo-50 text-indigo-700' : 'bg-rose-50 text-rose-700'
+                                  draf.type === 'TRANSFER' ? 'bg-indigo-50 text-indigo-700' : 'bg-rose-50 text-rose-700'
                               }`}>
                                   {draf.type === 'OPENING_STOCK' ? 'OPENING' : draf.type}
                               </span>
@@ -3802,12 +3795,12 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                   {repackItems.length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center text-center text-slate-400 p-4">
                       <Package className="w-8 h-8 mb-2 opacity-50"/>
-                      <span className="text-[11px]">No repack setup found.</span>
+                      <span className="text-[11px]">No. repack setup found.</span>
                     </div>
                   ) : (
                     repackItems.map(item => {
                       const srcItem = (inventory || []).find(i => i.id === item.repackConfig?.sourceId);
-                      return (
+ return (
                         <div key={item.id} className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm relative group hover:border-emerald-300 transition-colors">
                           <div className="flex justify-between items-start mb-2">
                             <div className="font-bold text-xs text-emerald-900 leading-tight pr-2">{item.name}</div>
@@ -3884,10 +3877,10 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                             <label className="block text-[11px] font-bold text-slate-700">Additional Labor Cost (RM)</label>
                             {(() => {
                               const itm = (inventory || []).find(i => i.id === repackExecForm.targetItemId);
-                              const rate = parseFloat(itm?.repackConfig?.laborCostRate) || 0;
-                              return (
+ const rate = parseFloat(itm?.repackConfig?.laborCostRate) || 0;
+ return (
                                 <span className={`text-[9px] font-bold px-2 py-0.5 rounded-md border ${rate > 0 ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-slate-500 bg-slate-100 border-slate-200'}`}>
-                                  {rate > 0 ? `Kadar: RM ${rate} / pack` : 'Kadar Upah: RM 0'}
+                                  {rate > 0 ? `Rate: RM ${rate}/ pack` : 'Rate Wages: RM 0'}
                                 </span>
                               );
                             })()}
@@ -3899,16 +3892,16 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
                   <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 grid grid-cols-1 md:grid-cols-2 gap-4 mb-3">
                     <div>
-                        <label className="block text-[11px] font-bold text-slate-700 mb-1">Blok Repack (Pilihan)</label>
+                        <label className="block text-[11px] font-bold text-slate-700 mb-1">Block Repack (Option)</label>
                         <select className="w-full border border-slate-200 rounded-lg p-2.5 text-xs bg-white outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 font-medium text-slate-700 cursor-pointer" value={repackExecForm.destCode || ''} onChange={e => setRepackExecForm({ ...repackExecForm, destCode: e.target.value })}>
-                            <option value="">-- Tiada Blok Tetap / Umum --</option>
+                            <option value="">-- No. Fixed Block / General --</option>
                             {blocks.map(b => <option key={b.id} value={b.name}>{b.name}</option>)}
                         </select>
                     </div>
                     <div>
-                        <label className="block text-[11px] font-bold text-slate-700 mb-1">Nama Pekerja (Pilihan)</label>
+                        <label className="block text-[11px] font-bold text-slate-700 mb-1">Worker Name (Option)</label>
                         <select className="w-full border border-slate-200 rounded-lg p-2.5 text-xs bg-white outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 font-medium text-slate-700 cursor-pointer" value={repackExecForm.workerName || ''} onChange={e => setRepackExecForm({ ...repackExecForm, workerName: e.target.value })}>
-                            <option value="">-- Sila Pilih Pekerja --</option>
+                            <option value="">-- Please Select Worker --</option>
                             {workers.map(w => <option key={w.id} value={w.name}>{w.name}</option>)}
                         </select>
                     </div>
@@ -3927,10 +3920,10 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
                   <div className="pt-4 flex gap-3 mt-2">
                     <button type="button" onClick={() => { setEditingTxId(null); handleClearRepackExecForm(); if (editingTxId) setIsRepackExecModalOpen(false); }} className="w-1/3 py-2.5 text-xs font-bold text-slate-600 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg shadow-sm cursor-pointer transition-colors">
-                      {editingTxId ? "Batal Edit" : "Clear"}
+                      {editingTxId ? "Cancel Edit" : "Clear"}
                     </button>
                     <button type="submit" className="w-2/3 py-2.5 text-xs font-bold rounded-lg shadow-sm cursor-pointer transition-colors text-white bg-emerald-700 hover:bg-emerald-800">
-                      {editingTxId ? "✓ Simpan Kemaskini" : "+ Save Draft"}
+                      {editingTxId ? "✓ Save Update" : "+ Save Draft"}
                     </button>
                   </div>
                 </form>
@@ -3946,7 +3939,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                   {(draftTransactions || []).length === 0 ? (
                       <div className="h-full flex flex-col items-center justify-center text-center text-slate-400 p-4">
                         <FileText className="w-8 h-8 mb-2 opacity-30"/>
-                        <span className="text-xs font-medium">No drafts available.</span>
+                        <span className="text-xs font-medium">No. drafts available.</span>
                       </div>
                   ) : (
                       (draftTransactions || []).map((draf) => (
@@ -4001,7 +3994,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-rose-50/40 p-4 rounded-2xl border border-rose-100">
                     <div>
-                      <label className="block text-xs font-bold text-rose-900 mb-1">SIN No. (Issue Note)</label>
+                      <label className="block text-xs font-bold text-rose-900 mb-1">SIN No.. (Issue Note)</label>
                       <input type="text" required placeholder="E.g.: SIN-001" className="w-full border border-rose-200 rounded-xl p-2.5 text-xs bg-white outline-none focus:border-rose-600 font-bold" value={repackIssueForm.issueNote} onChange={e => setRepackIssueForm({...repackIssueForm, issueNote: e.target.value})} />
                     </div>
                     <div>
@@ -4043,7 +4036,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                   {(draftTransactions || []).length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center text-center text-slate-400 p-4">
                       <FileText className="w-8 h-8 mb-2 opacity-30"/>
-                      <span className="text-xs font-medium">No drafts available.</span>
+                      <span className="text-xs font-medium">No. drafts available.</span>
                     </div>
                   ) : (
                     (draftTransactions || []).map((draf) => (
@@ -4069,7 +4062,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
           </div>
         )}
 
-        {/* Modal Papar Butiran Transaksi (View) */}
+        {/* Modal Display Details Transaction (View) */}
         {viewTxData && (
           <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-[9999] flex items-center justify-center p-4">
             <div className="bg-white rounded-3xl p-6 w-full max-w-md shadow-2xl space-y-4 animate-in zoom-in-95 duration-200">

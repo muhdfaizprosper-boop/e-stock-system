@@ -43,7 +43,7 @@
     return (
       <div className="space-y-6 w-full animate-in fade-in duration-300 max-w-7xl">
 
-        {/* TAJUK HALAMAN PENUH: SYSTEM REPORT GENERATOR (TERSEMBUNYI SAAT PRINT) */}
+        {/* TAJUK PAGE FULL: SYSTEM REPORT GENERATOR (TERSEMBUNYI SAAT PRINT) */}
         <div className="flex flex-wrap items-end justify-between gap-3 print:hidden">
           <div>
             <h2 className="text-2xl font-black text-slate-800 tracking-tight">System Report Generator</h2>
@@ -58,7 +58,7 @@
 
         {!isReportGenerated ? (
           /* ============================================================ */
-          /* MENU PILIHAN LAPORAN (REPORT GENERATOR) - RATA KIRI          */
+          /* MENU OPTION REPORT (REPORT GENERATOR) - RATA LEFT */
           /* ============================================================ */
           <div className="max-w-3xl bg-white p-6 sm:p-8 rounded-[2rem] border border-slate-200 shadow-sm print:hidden text-left">
             <div className="space-y-6">
@@ -74,7 +74,7 @@
                     <option value="STOCK_TICK">Physical Stock Check (Stock Tick / Audit)</option>
                     <option value="TRANSACTION_BY_DATE">Transaction Log by Date (In/Out/Bal)</option>
                     <option value="AKAUN">Summary by Account (Purchase Cost)</option>
-                    <option value="TERPERINCI">Summary Per Item (Detailed Ledger)</option>
+                    <option value="DETAILED">Summary Per Item (Detailed Ledger)</option>
                     <option value="BLOCK">Summary by Field Block (Operating Cost)</option>
                     <option value="CONTRACTOR">Summary by Contractor (Operating Cost)</option>
                     <option value="AGING">Stock Aging Summary (In Store)</option>
@@ -94,7 +94,7 @@
                     )}
                 </div>
 
-                {reportView !== 'AGING' && reportView !== 'RINGKASAN' && (
+                {reportView !== 'AGING' && reportView !== 'SUMMARY' && (
                     <div>
                       <label className="block text-sm font-bold text-slate-700 mb-2">Filter Item (Optional)</label>
                       <select className="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm bg-white outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 font-bold cursor-pointer text-slate-800 shadow-sm" value={reportItemFilter} onChange={e => setReportItemFilter(e.target.value)}>
@@ -153,7 +153,7 @@
           </div>
         ) : (
           <>
-            {/* ACTION BAR SELEPAS REPORT DIJANA */}
+            {/* ACTION BAR AFTER REPORT GENERATED */}
             <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-3xl border border-slate-100 shadow-sm print:hidden animate-in slide-in-from-top-4">
               <button 
                 onClick={() => setIsReportGenerated(false)} 
@@ -177,22 +177,22 @@
 
             {/* DYNAMIC PRINT ENGINE */}
             <style>{`
-              @media print {
-                @page {
-                  size: A4 ${(reportView === 'BLOCK' || reportView === 'CONTRACTOR') ? printOrientation : 'portrait'} !important;
-                  margin: 8mm 8mm 12mm 8mm !important;
-                }
-                ${(reportView === 'BLOCK' || reportView === 'CONTRACTOR') && printOrientation === 'portrait' ? `
+ @media print {
+ @page {
+ size: A4 ${(reportView === 'BLOCK' || reportView === 'CONTRACTOR') ? printOrientation : 'portrait'}!important;
+ margin: 8mm 8mm 12mm 8mm !important;
+ }
+ ${(reportView === 'BLOCK' || reportView === 'CONTRACTOR') && printOrientation === 'portrait' ? `
                   table { font-size: 8px !important; }
                   th, td { padding: 2px 1.5px !important; }
                 ` : `
                   table { font-size: 9.5px !important; }
                   th, td { padding: 3.5px 2.5px !important; }
                 `}
-              }
-            `}</style>
+ }
+ `}</style>
 
-            {/* LAPORAN UTAMA & AKAUN */}
+            {/* REPORT UTAMA & ACCOUNT */}
             {(reportView === 'MAIN' || reportView === 'AKAUN') && (() => {
               const [y, m] = (reportMonth || '').split('-');
               const monthDate = y && m ? new Date(parseInt(y), parseInt(m) - 1, 1) : new Date();
@@ -204,10 +204,10 @@
 
               const isTxMatchingAccount = (t) => {
                 if (!reportAccountFilter) return true;
-                if (t.accountId || (t.notes && t.notes.includes('[Akaun:'))) {
+                if (t.accountId || (t.notes && t.notes.includes('[Account:'))) {
                   return t.accountId === selectedAccId || 
                           t.accountId === selectedAccName || 
-                          (selectedAccName && t.notes && t.notes.includes(`[Akaun: ${selectedAccName}]`));
+                          (selectedAccName && t.notes && t.notes.includes(`[Account: ${selectedAccName}]`));
                 }
                 return true;
               };
@@ -221,7 +221,7 @@
                   t.itemId === item.id && (
                     t.accountId === selectedAccId || 
                     t.accountId === selectedAccName || 
-                    (selectedAccName && t.notes && t.notes.includes(`[Akaun: ${selectedAccName}]`))
+                    (selectedAccName && t.notes && t.notes.includes(`[Account: ${selectedAccName}]`))
                   )
                 );
                 return hasAccountRecord;
@@ -229,9 +229,9 @@
 
               const distinctCategories = Array.from(
                 new Set(reportInventory.map(item => (item.category || 'GENERAL').toUpperCase()))
-              );
+ );
 
-              return (
+ return (
                 <div className="print-range-area bg-white rounded-3xl border border-slate-100 p-6 shadow-sm flex flex-col print:p-0 print:border-0 print:shadow-none text-black">
                   <div className="flex justify-between items-start mb-4">
                     <div>
@@ -257,25 +257,25 @@
                     {distinctCategories.length === 0 ? (
                       <div className="p-8 text-center text-slate-400 italic">
                         {reportView === 'AKAUN' && reportAccountFilter 
-                          ? `Tiada rekod item inventori didaftarkan di bawah akaun "${selectedAccName}".`
-                          : 'Tiada rekod inventori dijumpai.'}
+                          ? `No record item inventory registered below account "${selectedAccName}".`
+                          : 'No record inventory found.'}
                       </div>
                     ) : (
                       distinctCategories.map(categoryName => {
                         const categoryItems = reportInventory.filter(
                           item => (item.category || 'GENERAL').toUpperCase() === categoryName
-                        );
+ );
 
-                        if (categoryItems.length === 0) return null;
+ if (categoryItems.length === 0) return null;
 
-                        let catOpenCost = 0;
-                        let catInCost = 0;
-                        let catOutCost = 0;
-                        let catAdjCost = 0;
-                        let catTransCost = 0;
-                        let catCurrentVal = 0;
+ let catOpenCost = 0;
+ let catInCost = 0;
+ let catOutCost = 0;
+ let catAdjCost = 0;
+ let catTransCost = 0;
+ let catCurrentVal = 0;
 
-                        return (
+ return (
                           <div key={categoryName} className="category-section">
                             <table className="w-full text-left text-[11px] print:text-[11px] border-collapse table-fixed font-normal">
                               <thead>
@@ -289,7 +289,7 @@
                                   
                                   {reportView === 'AKAUN' && (
                                     <>
-                                      <th className="py-1 px-1.5 text-left font-bold break-words whitespace-normal w-[14%]">Invoice / DO No.</th>
+                                      <th className="py-1 px-1.5 text-left font-bold break-words whitespace-normal w-[14%]">Invoice / DO No..</th>
                                       <th className="py-1 px-1.5 text-left font-bold break-words whitespace-normal w-[20%]">Cost Details</th>
                                     </>
                                   )}
@@ -316,7 +316,7 @@
                                       if (t.type === 'TAMBAH' || t.type === 'OPENING_STOCK' || t.type === 'REPACK_MASUK' || (t.type === 'PENYELARASAN' && t.notes.includes('+'))) {
                                         openQty += parseFloat(t.qty || 0); 
                                         openCost += parseFloat(t.appliedTotalCost || 0);
-                                      } else if (t.type === 'KELUAR' || t.type === 'PINDAHAN' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE' || (t.type === 'PENYELARASAN' && t.notes.includes('-'))) {
+                                      } else if (t.type === 'KELUAR' || t.type === 'TRANSFER' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE' || (t.type === 'PENYELARASAN' && t.notes.includes('-'))) {
                                         openQty -= parseFloat(t.qty || 0); 
                                         openCost -= parseFloat(t.appliedTotalCost || 0);
                                       }
@@ -330,8 +330,8 @@
                                   const outCost = monthTxs.filter(t => t.type === 'KELUAR' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE').reduce((s,t) => s + parseFloat(t.appliedTotalCost || 0), 0);
                                   const adjQty = monthTxs.filter(t => t.type === 'PENYELARASAN').reduce((sum, t) => sum + (t.notes.includes('+') ? parseFloat(t.qty || 0) : -parseFloat(t.qty || 0)), 0);
                                   const adjCost = monthTxs.filter(t => t.type === 'PENYELARASAN').reduce((sum, t) => sum + (t.notes.includes('+') ? parseFloat(t.appliedTotalCost || 0) : -parseFloat(t.appliedTotalCost || 0)), 0);
-                                  const transQty = monthTxs.filter(t => t.type === 'PINDAHAN').reduce((sum, t) => sum + parseFloat(t.qty || 0), 0);
-                                  const transCost = monthTxs.filter(t => t.type === 'PINDAHAN').reduce((sum, t) => sum + parseFloat(t.appliedTotalCost || 0), 0);
+                                  const transQty = monthTxs.filter(t => t.type === 'TRANSFER').reduce((sum, t) => sum + parseFloat(t.qty || 0), 0);
+                                  const transCost = monthTxs.filter(t => t.type === 'TRANSFER').reduce((sum, t) => sum + parseFloat(t.appliedTotalCost || 0), 0);
                                   
                                   const currentBal = openQty + inQty - outQty + adjQty - transQty;
                                   const currentVal = openCost + inCost - outCost + adjCost - transCost;
@@ -350,7 +350,7 @@
                                       let groups = {};
                                       
                                       if (inbounds.length === 0) {
-                                          groups['TIADA RUJUKAN'] = { inQty: 0, inCost: 0, costMap: {}, txs: [] };
+                                          groups['NO REFERENCE'] = { inQty: 0, inCost: 0, costMap: {}, txs: [] };
                                       } else {
                                           inbounds.forEach(t => {
                                               const invMatch = (t.notes || '').match(/\[INV:\s*(.*?)\]/i);
@@ -362,7 +362,7 @@
                                               if (doMatch && doMatch[1]) refParts.push(`DO: ${doMatch[1].trim()}`);
                                               if (refParts.length === 0 && oldInvMatch && oldInvMatch[1]) refParts.push(`INV/DO: ${oldInvMatch[1].trim()}`);
                                               
-                                              let key = refParts.length > 0 ? refParts.join(' | ') : 'TIADA RUJUKAN';
+                                              let key = refParts.length > 0 ? refParts.join('| ') : 'NO REFERENCE';
                                               
                                               if (!groups[key]) groups[key] = { inQty: 0, inCost: 0, costMap: {}, txs: [] };
                                               
@@ -411,7 +411,7 @@
                                                           </td>
                                                           
                                                           <td className="py-1 px-1.5 text-left font-mono print:font-normal break-words max-w-[120px]">
-                                                              {key === 'TIADA RUJUKAN' && g.inQty === 0 ? '-' : key}
+                                                              {key === 'NO REFERENCE' && g.inQty === 0 ? '-' : key}
                                                           </td>
                                                           
                                                           <td className="py-1 px-1.5 text-left font-mono leading-tight">
@@ -548,7 +548,7 @@
               );
             })()}
 
-            {/* LAPORAN SEMAKAN STOK FIZIKAL / AUDIT (STOCK TICK SHEET) */}
+            {/* REPORT SEMAKAN STOCK FIZIKAL / AUDIT (STOCK TICK SHEET) */}
             {reportView === 'STOCK_TICK' && (() => {
               const formattedAuditDate = auditDate ? auditDate.split('-').reverse().join('/') : new Date().toLocaleDateString('en-GB');
 
@@ -562,7 +562,7 @@
                   const q = parseFloat(t.qty || 0);
                   if (t.type === 'TAMBAH' || t.type === 'OPENING_STOCK' || t.type === 'REPACK_MASUK' || (t.type === 'PENYELARASAN' && t.notes && t.notes.includes('+'))) {
                     bal += q;
-                  } else if (t.type === 'KELUAR' || t.type === 'PINDAHAN' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE' || (t.type === 'PENYELARASAN' && t.notes && t.notes.includes('-'))) {
+                  } else if (t.type === 'KELUAR' || t.type === 'TRANSFER' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE' || (t.type === 'PENYELARASAN' && t.notes && t.notes.includes('-'))) {
                     bal -= q;
                   }
                 });
@@ -570,22 +570,22 @@
               };
 
               const allAvailableCategories = Array.from(
-                new Set((inventory || []).map(i => (i.category || 'LAIN-LAIN').toUpperCase()))
+                new Set((inventory || []).map(i => (i.category || 'OTHERS').toUpperCase()))
               ).sort();
 
               let itemsToAudit = (inventory || []);
               if (reportCategoryFilter) {
-                itemsToAudit = itemsToAudit.filter(i => (i.category || 'LAIN-LAIN').toUpperCase() === reportCategoryFilter.toUpperCase());
+                itemsToAudit = itemsToAudit.filter(i => (i.category || 'OTHERS').toUpperCase() === reportCategoryFilter.toUpperCase());
               }
               if (reportItemFilter) {
                 itemsToAudit = itemsToAudit.filter(i => i.id === reportItemFilter);
               }
 
               const distinctCategories = Array.from(
-                new Set(itemsToAudit.map(i => (i.category || 'LAIN-LAIN').toUpperCase()))
-              ).sort();
+                new Set(itemsToAudit.map(i => (i.category || 'OTHERS').toUpperCase()))
+ ).sort();
 
-              return (
+ return (
                 <div className="print-range-area bg-white rounded-3xl border border-slate-100 p-6 shadow-sm flex flex-col print:p-0 print:border-0 print:shadow-none text-black">
                   <div className="mb-5 p-3.5 bg-slate-50 border border-slate-200 rounded-2xl flex flex-wrap items-center gap-2 print:hidden">
                     <span className="text-xs font-bold text-slate-700 mr-1">Select Category:</span>
@@ -637,7 +637,7 @@
                     <table className="w-full text-left text-xs border-collapse border-2 border-black">
                       <thead>
                         <tr className="border-b-2 border-black bg-slate-100 print:bg-slate-100 text-black font-bold text-[11px]">
-                          <th className="border border-black py-2 px-2 text-center w-[35px]">NO</th>
+                          <th className="border border-black py-2 px-2 text-center w-[35px]">NO.</th>
                           <th className="border border-black py-2 px-2 text-center w-[90px]">ITEM CODE</th>
                           <th className="border border-black py-2 px-3 text-left">ITEM NAME & SPECIFICATION</th>
                           <th className="border border-black py-2 px-2 text-center w-[65px]">UOM</th>
@@ -660,15 +660,15 @@
                         {distinctCategories.length === 0 ? (
                           <tr>
                             <td colSpan="8" className="border border-black p-6 text-center text-slate-400 italic">
-                              No inventory items found for the selected category.
+                              No. inventory items found for the selected category.
                             </td>
                           </tr>
                         ) : (
                           distinctCategories.map((categoryName) => {
-                            const categoryItems = itemsToAudit.filter(i => (i.category || 'LAIN-LAIN').toUpperCase() === categoryName);
-                            if (categoryItems.length === 0) return null;
+                            const categoryItems = itemsToAudit.filter(i => (i.category || 'OTHERS').toUpperCase() === categoryName);
+ if (categoryItems.length === 0) return null;
 
-                            return (
+ return (
                               <React.Fragment key={categoryName}>
                                 <tr className="bg-slate-200/90 print:bg-slate-200 text-black font-black border-y-2 border-black">
                                   <td colSpan="8" className="border border-black py-2 px-3 text-left uppercase text-xs tracking-wider">
@@ -741,7 +741,7 @@
               );
             })()}
 
-            {/* LAPORAN SUMMARY STOCK BY BLOCK */}
+            {/* REPORT SUMMARY STOCK BY BLOCK */}
             {reportView === 'BLOCK' && (() => {
               const [y, m] = (reportMonth || '').split('-');
               const monthDate = y && m ? new Date(parseInt(y), parseInt(m) - 1, 1) : new Date();
@@ -770,9 +770,9 @@
 
               const distinctCategories = Array.from(
                 new Set((filteredInventory || []).map(item => (item.category || 'GENERAL').toUpperCase()))
-              );
+ );
 
-              return (
+ return (
                 <div className="print-range-area bg-white rounded-3xl border border-slate-100 p-6 shadow-sm flex flex-col print:p-0 print:border-0 print:shadow-none text-black">
                   <div className="flex justify-between items-start mb-4">
                     <div>
@@ -789,7 +789,7 @@
 
                   <div className="overflow-x-auto print:overflow-visible space-y-6">
                     {distinctCategories.length === 0 ? (
-                      <div className="p-8 text-center text-slate-400 italic">Tiada rekod inventori dijumpai.</div>
+                      <div className="p-8 text-center text-slate-400 italic">No record inventory found.</div>
                     ) : (
                       distinctCategories.map(categoryName => {
                         const categoryAllItems = (inventory || []).filter(
@@ -808,11 +808,11 @@
 
                         const displayBlocks = allBlocks.filter(block => 
                           monthTxs.some(t => displayItems.some(i => i.id === t.itemId) && isTxForBlock(t, block))
-                        );
+ );
 
-                        if (displayBlocks.length === 0) return null;
+ if (displayBlocks.length === 0) return null;
 
-                        return (
+ return (
                           <div key={categoryName} className="category-section mb-6">
                             <table className="w-full text-left text-[11px] print:text-[11px] border-collapse font-normal">
                               <thead>
@@ -865,9 +865,9 @@
                                         const txs = monthTxs.filter(t => t.itemId === item.id && isTxForBlock(t, block));
                                         const qty = txs.reduce((sum, t) => sum + parseFloat(t.qty || 0), 0);
                                         const cost = txs.reduce((sum, t) => sum + parseFloat(t.appliedTotalCost || 0), 0);
-                                        rowTotalCost += cost;
+ rowTotalCost += cost;
 
-                                        return (
+ return (
                                           <td 
                                             key={item.id} 
                                             className="py-1 px-1.5 text-center text-[11px] print:text-[11px] leading-tight border border-slate-300"
@@ -915,7 +915,7 @@
               );
             })()}
 
-            {/* LAPORAN SUMMARY STOCK BY CONTRACTOR */}
+            {/* REPORT SUMMARY STOCK BY CONTRACTOR */}
             {reportView === 'CONTRACTOR' && (() => {
               const [y, m] = (reportMonth || '').split('-');
               const monthDate = y && m ? new Date(parseInt(y), parseInt(m) - 1, 1) : new Date();
@@ -939,14 +939,14 @@
 
               const isTxForContractor = (t, contractor) => {
                 if (!t || !contractor) return false;
-                return t.contractorCode === contractor.name || t.contractorCode === contractor.id || (t.notes && t.notes.includes(`[Kontraktor: ${contractor.name}]`));
+                return t.contractorCode === contractor.name || t.contractorCode === contractor.id || (t.notes && t.notes.includes(`[Contractor: ${contractor.name}]`));
               };
 
               const distinctCategories = Array.from(
                 new Set((filteredInventory || []).map(item => (item.category || 'GENERAL').toUpperCase()))
-              );
+ );
 
-              return (
+ return (
                 <div className="print-range-area bg-white rounded-3xl border border-slate-100 p-6 shadow-sm flex flex-col print:p-0 print:border-0 print:shadow-none text-black">
                   <div className="flex justify-between items-start mb-4">
                     <div>
@@ -963,7 +963,7 @@
 
                   <div className="overflow-x-auto print:overflow-visible space-y-6">
                     {distinctCategories.length === 0 ? (
-                      <div className="p-8 text-center text-slate-400 italic">Tiada rekod inventori dijumpai.</div>
+                      <div className="p-8 text-center text-slate-400 italic">No record inventory found.</div>
                     ) : (
                       distinctCategories.map(categoryName => {
                         const categoryAllItems = (inventory || []).filter(
@@ -982,11 +982,11 @@
 
                         const displayContractors = allContractors.filter(c => 
                           monthTxs.some(t => displayItems.some(i => i.id === t.itemId) && isTxForContractor(t, c))
-                        );
+ );
 
-                        if (displayContractors.length === 0) return null;
+ if (displayContractors.length === 0) return null;
 
-                        return (
+ return (
                           <div key={categoryName} className="category-section mb-6">
                             <table className="w-full text-left text-[11px] print:text-[11px] border-collapse font-normal">
                               <thead>
@@ -1039,9 +1039,9 @@
                                         const txs = monthTxs.filter(t => t.itemId === item.id && isTxForContractor(t, contractor));
                                         const qty = txs.reduce((sum, t) => sum + parseFloat(t.qty || 0), 0);
                                         const cost = txs.reduce((sum, t) => sum + parseFloat(t.appliedTotalCost || 0), 0);
-                                        rowTotalCost += cost;
+ rowTotalCost += cost;
 
-                                        return (
+ return (
                                           <td 
                                             key={item.id} 
                                             className="py-1 px-1.5 text-center text-[11px] print:text-[11px] leading-tight border border-slate-300"
@@ -1089,7 +1089,7 @@
               );
             })()}
 
-            {/* LAPORAN TRANSACTION LOG BY DATE */}
+            {/* REPORT TRANSACTION LOG BY DATE */}
             {reportView === 'TRANSACTION_BY_DATE' && (() => {
               const [y, m] = (reportMonth || '').split('-');
               const monthDate = y && m ? new Date(parseInt(y), parseInt(m) - 1, 1) : new Date();
@@ -1107,7 +1107,7 @@
                   });
               }
 
-              // AMEND D: susunan kronologi penuh (tarikh -> keutamaan jenis -> urutan asal)
+              // AMEND D: order kronologi full (date -> keutamaan type -> urutan asal)
               reportTxs = reportTxs
                 .map((tx, idx) => ({ tx, idx }))
                 .sort((a, b) => {
@@ -1123,7 +1123,7 @@
                       return isPlus ? 4 : 5;
                     }
                     if (t.type === 'KELUAR' || t.type === 'REPACK_ISSUE') return 6;
-                    if (t.type === 'PINDAHAN') return 7;
+                    if (t.type === 'TRANSFER') return 7;
                     return 99;
                   };
                   const priorityDiff = prio(a.tx) - prio(b.tx);
@@ -1157,7 +1157,7 @@
                   <div className="overflow-x-auto print:overflow-visible">
                     {groupedItemKeys.length === 0 ? (
                       <div className="p-8 text-center text-slate-400 italic border border-dashed border-slate-200 rounded-xl">
-                        No transaction records found for the selected month and criteria.
+                        No. transaction records found for the selected month and criteria.
                       </div>
                     ) : (
                       <div className="space-y-6">
@@ -1175,7 +1175,7 @@
                                 <thead>
                                   <tr className="border-t border-b border-black text-black bg-transparent uppercase text-[11px] print:text-[11px]">
                                     <th className="py-1 px-1.5 w-[9%] text-center font-normal">Date</th>
-                                    <th className="py-1 px-1.5 w-[13%] font-normal">Ref No.</th>
+                                    <th className="py-1 px-1.5 w-[13%] font-normal">Ref No..</th>
                                     <th className="py-1 px-1.5 w-[6%] text-center font-normal">Type</th>
                                     <th className="py-1 px-1.5 w-[11%] text-center font-normal">Qty</th>
                                     <th className="py-1 px-1.5 w-[12%] text-right font-normal">Amount (RM)</th>
@@ -1201,7 +1201,7 @@
 
                                       let transactionNo = '-';
                                       if (tx.type === 'TAMBAH' || tx.type === 'REPACK_MASUK') transactionNo = invNo || doNo || '-';
-                                      else if (tx.type === 'KELUAR' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE' || tx.type === 'PINDAHAN') transactionNo = sinNo || '-';
+                                      else if (tx.type === 'KELUAR' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE' || tx.type === 'TRANSFER') transactionNo = sinNo || '-';
                                       else if (tx.type === 'PENYELARASAN') transactionNo = dnNo || cnNo || sinNo || invNo || doNo || '-';
                                       
                                       const displayNotes = (tx.notes || '')
@@ -1230,10 +1230,10 @@
                                       let typeLabel = tx.type;
                                       let qtySign = '';
                                       
-                                      if (tx.type === 'TAMBAH' || tx.type.includes('MASUK')) { typeLabel = 'IN'; qtySign = '+'; }
+                                      if (tx.type === 'TAMBAH' || tx.type.includes('IN')) { typeLabel = 'IN'; qtySign = '+'; }
                                       else if (tx.type === 'KELUAR' || tx.type.includes('KELUAR') || tx.type === 'REPACK_ISSUE') { typeLabel = 'OUT'; qtySign = '-'; }
                                       else if (tx.type === 'PENYELARASAN') { typeLabel = 'ADJ'; qtySign = tx.notes.includes('+') ? '+' : '-'; }
-                                      else if (tx.type === 'PINDAHAN') { typeLabel = 'TRF'; qtySign = '-'; }
+                                      else if (tx.type === 'TRANSFER') { typeLabel = 'TRF'; qtySign = '-'; }
 
                                       let destinationStr = tx.destCode || tx.transferTo || '';
                                       if (!destinationStr && (tx.notes || '').match(/\[Ke:\s*(.*?)\]/i)) {
@@ -1291,10 +1291,10 @@
               );
             })()}
 
-            {reportView === 'TERPERINCI' && (
+            {reportView === 'DETAILED' && (
               <div className="print-range-area bg-white rounded-3xl border border-slate-100 pt-8 shadow-sm flex flex-col">
                 <div className="text-center mb-6 border-b border-slate-100 pb-6 px-8">
-                  <h2 className="text-lg font-black uppercase tracking-wider text-slate-900">LAPORAN LEDGER TERPERINCI PER ITEM</h2>
+                  <h2 className="text-lg font-black uppercase tracking-wider text-slate-900">REPORT LEDGER DETAILED PER ITEM</h2>
                   <div className="text-sm font-semibold text-slate-600 mt-2">Cawangan: {currentRegion?.name}</div>
                   <div className="text-xs text-slate-400 font-mono mt-1">Bulan: {reportMonth}</div>
                 </div>
@@ -1303,17 +1303,17 @@
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
                       <tr className="bg-slate-100/70 text-slate-600 border-b border-slate-200 text-xs font-semibold">
-                      <th className="p-4 w-1/4">Item / UOM / Harga Purata</th>
+                      <th className="p-4 w-1/4">Item / UOM / Price Purata</th>
                       <th className="p-4 text-center">Opening</th>
-                      <th className="p-4 text-center">In (Qty & Kos)</th>
-                      <th className="p-4 text-center">Out (Qty & Kos)</th>
+                      <th className="p-4 text-center">In (Qty & Cost)</th>
+                      <th className="p-4 text-center">Out (Qty & Cost)</th>
                       <th className="p-4 text-center">Adjustment</th>
                       <th className="p-4 text-center">Transfer</th>
                       <th className="p-4 text-right text-slate-800 font-bold">Balance</th>
                     </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {paginatedTerperinci.length > 0 ? paginatedTerperinci : <tr><td colSpan="7" className="p-8 text-center text-slate-400 italic">Tiada rekod transaksi bagi bulan ini.</td></tr>}
+                      {paginatedTerperinci.length > 0 ? paginatedTerperinci : <tr><td colSpan="7" className="p-8 text-center text-slate-400 italic">No transaction record bagi this month.</td></tr>}
                     </tbody>
                   </table>
                 </div>
@@ -1323,20 +1323,20 @@
 
             {reportView === 'AGING' && (
               <div className="print-range-area bg-white rounded-3xl border border-slate-100 pt-8 shadow-sm flex flex-col">
-                <div className="text-center mb-6 border-b border-slate-100 pb-6 px-8"><h2 className="text-lg font-black uppercase tracking-wider text-slate-900">SUMMARY USIA STOK (AGING) DALAM STOR</h2><div className="text-sm font-semibold text-slate-600 mt-2">Cawangan: {currentRegion?.name}</div><div className="text-xs text-slate-400 font-mono mt-1">Setakat: {new Date().toLocaleDateString('en-GB')}</div></div>
+                <div className="text-center mb-6 border-b border-slate-100 pb-6 px-8"><h2 className="text-lg font-black uppercase tracking-wider text-slate-900">SUMMARY USIA STOCK (AGING) IN STORE</h2><div className="text-sm font-semibold text-slate-600 mt-2">Cawangan: {currentRegion?.name}</div><div className="text-xs text-slate-400 font-mono mt-1">Setakat: {new Date().toLocaleDateString('en-GB')}</div></div>
                 <div className="overflow-x-auto print:overflow-visible px-8 pb-4">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
                       <tr className="bg-slate-50/80 text-slate-700 border-b border-slate-200">
                         <th className="p-4 border border-slate-100">Code & Item Name</th>
                         <th className="p-4 border border-slate-100">categories</th>
-                        <th className="p-4 border border-slate-100">DO No. / Date</th>
+                        <th className="p-4 border border-slate-100">DO No.. / Date</th>
                         <th className="p-4 border border-slate-100 text-right">Balance (Per Batch)</th>
                         <th className="p-4 border border-slate-100 text-center">Age (Days)</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {paginatedAging.length > 0 ? paginatedAging : <tr><td colSpan="5" className="p-8 text-center text-slate-400 italic">Tiada baki stok.</td></tr>}
+                      {paginatedAging.length > 0 ? paginatedAging : <tr><td colSpan="5" className="p-8 text-center text-slate-400 italic">No stock balance.</td></tr>}
                     </tbody>
                   </table>
                 </div>

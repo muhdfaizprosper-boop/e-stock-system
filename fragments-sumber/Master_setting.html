@@ -1,91 +1,91 @@
 <script type="text/babel">
   // =========================================================================
-  // DAFTAR PUSAT SEMUA MODUL & KEBENARAN SISTEM (Master_setting.html)
+  // REGISTER PUSAT ALL MODUL & PERMISSION SYSTEM (Master_setting.html)
   // =========================================================================
   window.SYSTEM_MODULES = [
-    // KUMPULAN 1: ESTATE & STOCK OPERATIONS
-    { key: 'stock_dashboard',    group: 'ESTATE & STOCK', label: 'Stock Dashboard',     desc: 'Ringkasan nilai stok, bilangan SKU & status kuncian bulanan.' },
-    { key: 'stock_transactions', group: 'ESTATE & STOCK', label: 'Stock Transaction',   desc: 'Baki stok semasa dan rekod transaksi masuk/keluar.' },
-    { key: 'stock_repack',       group: 'ESTATE & STOCK', label: 'Repack',              desc: 'Setup, proses dan keluaran item repack.' },
-    { key: 'stock_payment',      group: 'ESTATE & STOCK', label: 'Payment',             desc: 'Modul ringkasan pembayaran stok.' },
-    { key: 'stock_report',       group: 'ESTATE & STOCK', label: 'Reports',             desc: 'Penjana laporan bulanan, audit stock tick, blok & kontraktor.' },
-    { key: 'stock_settings',     group: 'ESTATE & STOCK', label: 'Estate Settings',     desc: 'Akaun, blok ladang, kontraktor, kategori, UOM & pekerja.' },
+    // GROUP 1: ESTATE & STOCK OPERATIONS
+    { key: 'stock_dashboard',    group: 'ESTATE & STOCK', label: 'Stock Dashboard',     desc: 'Summary value stock, bilangan SKU & status kuncian monthly.' },
+    { key: 'stock_transactions', group: 'ESTATE & STOCK', label: 'Stock Transaction',   desc: 'Balance current stock and transaction record in/out.' },
+    { key: 'stock_repack',       group: 'ESTATE & STOCK', label: 'Repack',              desc: 'Setup, process and keluaran repack item.' },
+    { key: 'stock_payment',      group: 'ESTATE & STOCK', label: 'Payment',             desc: 'Modul summary pembayaran stock.' },
+    { key: 'stock_report',       group: 'ESTATE & STOCK', label: 'Reports',             desc: 'Penjana report monthly, audit stock tick, block & contractor.' },
+    { key: 'stock_settings',     group: 'ESTATE & STOCK', label: 'Estate Settings',     desc: 'Account, estate Block, contractor, category, UOM & worker.' },
 
-    // KUMPULAN 2: MANAGEMENT & MONITORING (FUNGSI ADMIN)
-    { key: 'admin_monitoring',   group: 'OPERATIONS',     label: 'Estate Monitoring',   desc: 'Pantau dan buka helaian stok ladang di bawah kawalan.' },
-    { key: 'admin_approval',     group: 'OPERATIONS',     label: 'Unlock Requests',     desc: 'Semak & lulus/tolak permohonan buka kunci data pengguna.' },
-    { key: 'admin_submissions',  group: 'OPERATIONS',     label: 'Submissions & Policy',desc: 'Semak status penghantaran bulanan, lockdown manual & notis amaran.' },
+    // GROUP 2: MANAGEMENT & MONITORING (FUNGSI ADMIN)
+    { key: 'admin_monitoring',   group: 'OPERATIONS',     label: 'Estate Monitoring',   desc: 'Pantau and open stock sheet estate below kawalan.' },
+    { key: 'admin_approval',     group: 'OPERATIONS',     label: 'Unlock Requests',     desc: 'Check & lulus/tolak request open lock data user.' },
+    { key: 'admin_submissions',  group: 'OPERATIONS',     label: 'Submissions & Policy',desc: 'Check submission status monthly, lockdown manual & notis warning.' },
 
-    // KUMPULAN 3: MODUL KORPORAT
-    { key: 'mod_budget',         group: 'CORPORATE',      label: 'Budget Management',   desc: 'Pengurusan bajet ladang & sejarah kadar (Rate History).' },
-    { key: 'mod_hr',             group: 'CORPORATE',      label: 'HR & Leave',          desc: 'Rekod staf, kelayakan cuti & permohonan cuti.' },
-    { key: 'mod_checkroll',      group: 'CORPORATE',      label: 'Pocket Checkroll',    desc: 'Jadual 30 hari aktiviti pekerja, laporan pekerja, payslip & jenis kerja.' },
+    // GROUP 3: MODUL KORPORAT
+    { key: 'mod_budget',         group: 'CORPORATE',      label: 'Budget Management',   desc: 'Pengurusan budget estate & history rate (Rate History).' },
+    { key: 'mod_hr',             group: 'CORPORATE',      label: 'HR & Leave',          desc: 'Record staf, kelayakan leave & leave application.' },
+    { key: 'mod_checkroll',      group: 'CORPORATE',      label: 'Pocket Checkroll',    desc: 'Schedule 30 day activity worker, worker report, payslip & work type.' },
 
-    // KUMPULAN 4: SYSTEM CONTROL (DEVELOPER)
-    { key: 'dev_users',          group: 'SYSTEM CONTROL', label: 'User Management',     desc: 'Daftar akaun baharu, tukar kata laluan, sekat & urus akses.' },
-    { key: 'dev_master_setting', group: 'SYSTEM CONTROL', label: 'Master Setting',      desc: 'Tetapkan kebenaran halaman & UI untuk setiap akaun.' },
-    { key: 'dev_branding',       group: 'SYSTEM CONTROL', label: 'Branding & Drive',    desc: 'Nama sistem, logo rasmi & Master Google Drive Folder ID.' }
+    // GROUP 4: SYSTEM CONTROL (DEVELOPER)
+    { key: 'dev_users',          group: 'SYSTEM CONTROL', label: 'User Management',     desc: 'Register new Account, change password, block & manage access.' },
+    { key: 'dev_master_setting', group: 'SYSTEM CONTROL', label: 'Master Setting',      desc: 'Set page Permissions & UI for each account.' },
+    { key: 'dev_branding',       group: 'SYSTEM CONTROL', label: 'Branding & Drive',    desc: 'Name system, logo official & Master Google Drive Folder ID.' }
   ];
 
-  // Halaman wajib aktif untuk akaun DEVELOPER (Safety Lock - elak terkunci sendiri)
+  // Page required active for account DEVELOPER (Safety Lock - elak locked own)
   window.DEVELOPER_LOCKED_PAGES = ['dev_users', 'dev_master_setting'];
 
-  // Setiap kawalan UI dipautkan terus kepada halaman induk melalui `moduleKey`
+  // Each UI control linked directly to page induk melalui `moduleKey`
   window.SYSTEM_UI_CONTROLS = [
-    // Stock Dashboard (5 Division Utama + Kawalan Butang & Nilai RM)
-    { key: 'showInventoryValue',  moduleKey: 'stock_dashboard',    label: 'Papar Nilai Kewangan (RM)',                 desc: 'Tunjuk nilai RM stok di Dashboard, graf & jadual baki.' },
-    { key: 'dash_record_access',  moduleKey: 'stock_dashboard',    label: 'Division 1: Monthly Record Access Status',  desc: 'Papar kad status kuncian bulanan, Submit Report & Request Unlock.' },
-    { key: 'dash_calendar',       moduleKey: 'stock_dashboard',    label: 'Division 2: Division Calendar (1 Bulan)',   desc: 'Papar kalendar aktiviti keluar/masuk stok harian.' },
-    { key: 'dash_stock_chart',    moduleKey: 'stock_dashboard',    label: 'Division 3: Graf Amount & Qty by Type',   desc: 'Papar carta bar nilai (RM) dan kuantiti mengikut kategori.' },
-    { key: 'dash_min_qty',        moduleKey: 'stock_dashboard',    label: 'Division 4: Minimum Quantity Alert',      desc: 'Papar graf amaran item yang mencapai paras kuantiti minimum.' },
-    { key: 'dash_set_min_qty',    moduleKey: 'stock_dashboard',    label: 'Butang Set Minimum Kuantiti',             desc: 'Benarkan pengguna mengubah tetapan had minimum stok.' },
-    { key: 'dash_slow_moving',    moduleKey: 'stock_dashboard',    label: 'Division 5: Slow Moving Stock (≥ 6 Bln)', desc: 'Papar jadual stok lambat bergerak melebihi 6 bulan (FIFO).' },
+    // Stock Dashboard (5 Division Utama + Kawalan Butang & Value RM)
+    { key: 'showInventoryValue',  moduleKey: 'stock_dashboard',    label: 'Display Value Kewangan (RM)',                 desc: 'Show stock RM value di Dashboard, chart & schedule balance.' },
+    { key: 'dash_record_access',  moduleKey: 'stock_dashboard',    label: 'Division 1: Monthly Record Access Status',  desc: 'Display card status kuncian monthly, Submit Report & Request Unlock.' },
+    { key: 'dash_calendar',       moduleKey: 'stock_dashboard',    label: 'Division 2: Division Calendar (1 Month)',   desc: 'Display calendar activity stock in/out daily.' },
+    { key: 'dash_stock_chart',    moduleKey: 'stock_dashboard',    label: 'Division 3: Chart Amount & Qty by Type',   desc: 'Display chart bar value (RM) and quantity mengikut category.' },
+    { key: 'dash_min_qty',        moduleKey: 'stock_dashboard',    label: 'Division 4: Minimum Quantity Alert',      desc: 'Display chart warning item mencapai minimum quantity level.' },
+    { key: 'dash_set_min_qty',    moduleKey: 'stock_dashboard',    label: 'Butang Set Minimum Quantity',             desc: 'Benarkan user mengubah minimum limit settings stock.' },
+    { key: 'dash_slow_moving',    moduleKey: 'stock_dashboard',    label: 'Division 5: Slow Moving Stock (≥ 6 Bln)', desc: 'Display schedule stock slow moving melebihi 6 month (FIFO).' },
 
     // Stock Transaction (4 Butang Utama Digabung + Butang Opening Balance)
-    { key: 'canStockMovements',   moduleKey: 'stock_transactions', label: 'Transaksi Stok (Inbound, Issue Out, Adjustment & Transfer)', desc: 'Papar dan benarkan 4 butang transaksi utama dalam satu kumpulan.' },
-    { key: 'canOpeningBalance',   moduleKey: 'stock_transactions', label: 'Butang Opening Balance (Stok & Repack)', desc: 'Papar butang Opening Balance secara terus tanpa kata laluan.' },
-    { key: 'canEditTx',           moduleKey: 'stock_transactions', label: 'Edit Transaksi',                       desc: 'Benarkan pindaan rekod transaksi & repack.' },
-    { key: 'canDeleteTx',         moduleKey: 'stock_transactions', label: 'Padam Transaksi',                      desc: 'Benarkan pemadaman rekod transaksi sedia ada.' },
+    { key: 'canStockMovements',   moduleKey: 'stock_transactions', label: 'Transaction Stock (Inbound, Issue Out, Adjustment & Transfer)', desc: 'Display and benarkan 4 transaction buttons utama in satu group.' },
+    { key: 'canOpeningBalance',   moduleKey: 'stock_transactions', label: 'Butang Opening Balance (Stock & Repack)', desc: 'Display butang Opening Balance directly tanpa password.' },
+    { key: 'canEditTx',           moduleKey: 'stock_transactions', label: 'Edit Transaction',                       desc: 'Benarkan pindaan transaction record & repack.' },
+    { key: 'canDeleteTx',         moduleKey: 'stock_transactions', label: 'Delete Transaction',                      desc: 'Benarkan pemadaman transaction record sedia ada.' },
 
     // Reports
-    { key: 'canPrintReport',      moduleKey: 'stock_report',       label: 'Cetak Laporan (Print)',                desc: 'Papar butang cetakan laporan & repack.' },
+    { key: 'canPrintReport',      moduleKey: 'stock_report',       label: 'Print Report (Print)',                desc: 'Display butang cetakan report & repack.' },
 
     // Operations
-    { key: 'canApproveRequest',   moduleKey: 'admin_approval',     label: 'Lulus / Tolak Unlock',                 desc: 'Benarkan memproses kelulusan permohonan unlock.' },
-    { key: 'canSendWarning',      moduleKey: 'admin_submissions',  label: 'Hantar Amaran / Broadcast',            desc: 'Benarkan menghantar notifikasi amaran kepada ladang.' },
+    { key: 'canApproveRequest',   moduleKey: 'admin_approval',     label: 'Lulus / Tolak Unlock',                 desc: 'Benarkan processing kelulusan request unlock.' },
+    { key: 'canSendWarning',      moduleKey: 'admin_submissions',  label: 'Submit Warning / Broadcast',            desc: 'Benarkan submitting notification warning to estate.' },
 
     // Budget Management (Multipage & Butang)
-    { key: 'budget_tab_view',     moduleKey: 'mod_budget',         label: 'Tab 1: View Budget Estate',            desc: 'Buka paparan bajet ladang secara terus (sesuai untuk User ladang).' },
-    { key: 'budget_tab_users',    moduleKey: 'mod_budget',         label: 'Tab 2: Senarai Akaun User (Table)',    desc: 'Buka jadual senarai akaun user untuk pilih bajet atau tambah link.' },
-    { key: 'budget_manage_links', moduleKey: 'mod_budget',         label: 'Tambah / Edit / Padam Link Sheet',     desc: 'Benarkan pendaftaran dan pindaan pautan Google Sheet bajet.' },
-    { key: 'budget_edit_records', moduleKey: 'mod_budget',         label: 'Tambah / Edit Rekod & Tukar Rate',     desc: 'Benarkan pindaan baris bajet serta kemas kini kadar (Rate).' },
-    { key: 'budget_tab_jobcode',    moduleKey: 'mod_budget',         label: 'Tab 3: Job Code (View)',               desc: 'Benarkan akaun melihat tab senarai Job Code (Main Code & Sub Code).' },
-    { key: 'budget_create_jobcode', moduleKey: 'mod_budget',         label: 'Job Code: Create / Edit / Padam',      desc: 'Benarkan akaun mencipta, menyunting dan memadam Job Code.' },
-    { key: 'budget_tab_exparea',    moduleKey: 'mod_budget',         label: 'Tab 4: Exp Cls & Area Code (View)',    desc: 'Benarkan akaun melihat tab senarai EXP CLS & AREA CODE.' },
-    { key: 'budget_manage_exparea', moduleKey: 'mod_budget',         label: 'Exp Cls & Area: Tambah / Edit / Padam',desc: 'Benarkan akaun mendaftar, menyunting & memadam EXP CLS & AREA CODE.' },
+    { key: 'budget_tab_view',     moduleKey: 'mod_budget',         label: 'Tab 1: View Budget Estate',            desc: 'Open view budget estate directly (sesuai for User estate).' },
+    { key: 'budget_tab_users',    moduleKey: 'mod_budget',         label: 'Tab 2: Account List User (Table)',    desc: 'Open schedule account list user for select budget or add Link.' },
+    { key: 'budget_manage_links', moduleKey: 'mod_budget',         label: 'Add / Edit / Delete Link Sheet',     desc: 'Benarkan pendaftaran and pindaan link Google Sheet budget.' },
+    { key: 'budget_edit_records', moduleKey: 'mod_budget',         label: 'Add / Edit Record & Change Rate',     desc: 'Benarkan pindaan row budget serta update kini rate (Rate).' },
+    { key: 'budget_tab_jobcode',    moduleKey: 'mod_budget',         label: 'Tab 3: Job Code (View)',               desc: 'Benarkan account melihat tab list Job Code (Main Code & Sub Code).' },
+    { key: 'budget_create_jobcode', moduleKey: 'mod_budget',         label: 'Job Code: Create / Edit / Delete',      desc: 'Benarkan account mencipta, menyunting and deleting Job Code.' },
+    { key: 'budget_tab_exparea',    moduleKey: 'mod_budget',         label: 'Tab 4: Exp Cls & Area Code (View)',    desc: 'Benarkan account melihat tab list EXP CLS & AREA CODE.' },
+    { key: 'budget_manage_exparea', moduleKey: 'mod_budget',         label: 'Exp Cls & Area: Add / Edit / Delete',desc: 'Benarkan account registering, menyunting & deleting EXP CLS & AREA CODE.' },
 
     // HR & Leave Management (Multipage, Sub-Tab & Kawalan Kelulusan)
-    { key: 'hr_tab_dashboard',      moduleKey: 'mod_hr', label: 'Tab 1: View HR Dashboard',                desc: 'Buka paparan HR ladang sendiri secara terus (sesuai untuk User).' },
-    { key: 'hr_tab_users',          moduleKey: 'mod_hr', label: 'Tab 2: Senarai Akaun User (Table)',       desc: 'Buka jadual senarai akaun user untuk pilih HR atau tambah link.' },
-    { key: 'hr_tab_approval_notif', moduleKey: 'mod_hr', label: 'Tab 3: Notifikasi Kelulusan Cuti',        desc: 'Papar tab notifikasi khas untuk senarai cuti PENDING yang perlu diluluskan.' },
-    { key: 'hr_manage_links',       moduleKey: 'mod_hr', label: 'Paut / Edit / Padam Link Sheet HR',       desc: 'Benarkan pendaftaran dan pindaan pautan Google Sheet HR.' },
-    { key: 'hr_sub_staff',          moduleKey: 'mod_hr', label: 'Sub-Tab: Senarai Pekerja (Lihat)',        desc: 'Benarkan melihat jadual maklumat pekerja.' },
-    { key: 'hr_manage_staff',       moduleKey: 'mod_hr', label: 'Tambah / Edit / Padam Pekerja & Kuota',   desc: 'Benarkan mengurus rekod pekerja dan custom leave entitlement.' },
-    { key: 'hr_sub_leave_types',    moduleKey: 'mod_hr', label: 'Sub-Tab: Tetapan Jenis Cuti',             desc: 'Benarkan mengurus senarai jenis cuti & kelayakan hari asas.' },
-    { key: 'hr_sub_requests',       moduleKey: 'mod_hr', label: 'Sub-Tab: Permohonan & Baki Cuti',         desc: 'Benarkan menyemak baki dan menghantar permohonan cuti.' },
-    { key: 'hr_approve_leave',      moduleKey: 'mod_hr', label: 'Lulus / Tolak Permohonan Cuti',           desc: 'Benarkan menukar status cuti (APPROVED / REJECTED) & memadam rekod lulus.' },
-    { key: 'hr_sub_calendar',       moduleKey: 'mod_hr', label: 'Sub-Tab: Kalendar Cuti',                  desc: 'Benarkan melihat paparan kalendar bulanan cuti yang diluluskan.' },
-    { key: 'hr_sub_report',         moduleKey: 'mod_hr', label: 'Sub-Tab: Individual Leave Report',        desc: 'Benarkan melihat dan mencetak laporan cuti individu & prorate.' },
+    { key: 'hr_tab_dashboard',      moduleKey: 'mod_hr', label: 'Tab 1: View HR Dashboard',                desc: 'Open view HR estate own directly (sesuai for User).' },
+    { key: 'hr_tab_users',          moduleKey: 'mod_hr', label: 'Tab 2: Account List User (Table)',       desc: 'Open schedule account list user for select HR or add Link.' },
+    { key: 'hr_tab_approval_notif', moduleKey: 'mod_hr', label: 'Tab 3: Notification Kelulusan Leave',        desc: 'Display tab notification special for leave list PENDING required approved.' },
+    { key: 'hr_manage_links',       moduleKey: 'mod_hr', label: 'Link / Edit / Delete Link Sheet HR',       desc: 'Benarkan pendaftaran and pindaan link Google Sheet HR.' },
+    { key: 'hr_sub_staff',          moduleKey: 'mod_hr', label: 'Sub-Tab: Worker List (View)',        desc: 'Benarkan melihat schedule worker information.' },
+    { key: 'hr_manage_staff',       moduleKey: 'mod_hr', label: 'Add / Edit / Delete Worker & Kuota',   desc: 'Benarkan managing worker record and custom leave entitlement.' },
+    { key: 'hr_sub_leave_types',    moduleKey: 'mod_hr', label: 'Sub-Tab: Leave Type Settings',             desc: 'Benarkan managing list leave type & kelayakan day asas.' },
+    { key: 'hr_sub_requests',       moduleKey: 'mod_hr', label: 'Sub-Tab: Request & Balance Leave',         desc: 'Benarkan checking balance and submitting leave application.' },
+    { key: 'hr_approve_leave',      moduleKey: 'mod_hr', label: 'Lulus / Tolak Request Leave',           desc: 'Benarkan menukar status leave (APPROVED / REJECTED) & deleting record lulus.' },
+    { key: 'hr_sub_calendar',       moduleKey: 'mod_hr', label: 'Sub-Tab: Calendar Leave',                  desc: 'Benarkan melihat view calendar monthly leave approved.' },
+    { key: 'hr_sub_report',         moduleKey: 'mod_hr', label: 'Sub-Tab: Individual Leave Report',        desc: 'Benarkan melihat and menprint Report leave individu & prorate.' },
 
     // Pocket Checkroll (Multipage & Sub-Tab)
-    { key: 'cr_tab_dashboard',     moduleKey: 'mod_checkroll', label: 'Tab 1: View Pocket Checkroll',             desc: 'Buka paparan checkroll ladang sendiri secara terus (sesuai untuk User).' },
-    { key: 'cr_tab_users',         moduleKey: 'mod_checkroll', label: 'Tab 2: Senarai Akaun User (Table)',        desc: 'Buka jadual senarai akaun user untuk pilih checkroll atau tambah link.' },
-    { key: 'cr_manage_links',      moduleKey: 'mod_checkroll', label: 'Paut / Edit / Padam Link Sheet Checkroll', desc: 'Benarkan pendaftaran dan pindaan pautan Google Sheet checkroll.' },
-    { key: 'cr_sub_daily',         moduleKey: 'mod_checkroll', label: 'Sub-Tab: Jadual 30 Hari (Key-In Harian)',  desc: 'Benarkan mengisi dan menyemak jadual aktiviti pekerja harian.' },
-    { key: 'cr_sub_worker_report', moduleKey: 'mod_checkroll', label: 'Sub-Tab: Report by Pekerja',               desc: 'Benarkan melihat dan mencetak laporan aktiviti mengikut pekerja.' },
-    { key: 'cr_sub_payslip',       moduleKey: 'mod_checkroll', label: 'Sub-Tab: Payslip Pekerja',                 desc: 'Benarkan menjana, menyunting potongan & mencetak slip gaji pekerja.' },
-    { key: 'cr_sub_work_report',   moduleKey: 'mod_checkroll', label: 'Sub-Tab: Report Jenis Kerja & Bayaran',    desc: 'Benarkan melihat dan mencetak laporan kos mengikut jenis kerja.' },
-    { key: 'cr_sub_setup',         moduleKey: 'mod_checkroll', label: 'Sub-Tab: Setup Pekerja & Jenis Kerja',     desc: 'Benarkan mengurus senarai pekerja checkroll dan kadar jenis kerja.' }
+    { key: 'cr_tab_dashboard',     moduleKey: 'mod_checkroll', label: 'Tab 1: View Pocket Checkroll',             desc: 'Open view checkroll estate own directly (sesuai for User).' },
+    { key: 'cr_tab_users',         moduleKey: 'mod_checkroll', label: 'Tab 2: Account List User (Table)',        desc: 'Open schedule account list user for select checkroll or add Link.' },
+    { key: 'cr_manage_links',      moduleKey: 'mod_checkroll', label: 'Link / Edit / Delete Link Sheet Checkroll', desc: 'Benarkan pendaftaran and pindaan link Google Sheet checkroll.' },
+    { key: 'cr_sub_daily',         moduleKey: 'mod_checkroll', label: 'Sub-Tab: Schedule 30 Day (Key-in Daily)',  desc: 'Benarkan filling in and checking schedule activity worker daily.' },
+    { key: 'cr_sub_worker_report', moduleKey: 'mod_checkroll', label: 'Sub-Tab: Report by Worker',               desc: 'Benarkan melihat and mencetak activity report mengikut worker.' },
+    { key: 'cr_sub_payslip',       moduleKey: 'mod_checkroll', label: 'Sub-Tab: Payslip Worker',                 desc: 'Benarkan generating, menyunting deduction & mencetak worker payslip.' },
+    { key: 'cr_sub_work_report',   moduleKey: 'mod_checkroll', label: 'Sub-Tab: Report Work Type & Payment',    desc: 'Benarkan melihat and menprint Report cost mengikut work type.' },
+    { key: 'cr_sub_setup',         moduleKey: 'mod_checkroll', label: 'Sub-Tab: Setup Worker & Work Type',     desc: 'Benarkan managing worker list checkroll and work type rates.' }
   ];
 
   window.buildEmptyPerms = function() {
@@ -178,23 +178,23 @@
     const mergedPages = { ...window.buildEmptyPerms().pages, ...(saved.pages || {}) };
     const mergedUi = { ...window.buildEmptyPerms().ui, ...savedUi };
 
-    // Keserasian automatik untuk akaun lama yang masih menyimpan kunci individu lama
+    // Keserasian automatically for account old still saving lock individu old
     if (savedUi.canStockMovements === undefined && (savedUi.canInbound || savedUi.canOutbound || savedUi.canAdjustment || savedUi.canTransfer)) {
       mergedUi.canStockMovements = true;
     }
 
-    // Keserasian automatik apabila Unlock Requests digabungkan ke dalam Submissions & Unlock
+    // Keserasian automatically when Unlock Requests digabungkan into Submissions & Unlock
     if (saved.pages?.admin_approval && saved.pages?.admin_submissions === undefined) {
       mergedPages.admin_submissions = true;
     }
 
-    // Keserasian automatik untuk akaun lama sebelum division Stock Dashboard dipecahkan
+    // Keserasian automatically for account old before division Stock Dashboard dipecahkan
     const dashKeys = ['dash_record_access', 'dash_calendar', 'dash_stock_chart', 'dash_min_qty', 'dash_set_min_qty', 'dash_slow_moving'];
     if (mergedPages.stock_dashboard && dashKeys.every(k => savedUi[k] === undefined)) {
       dashKeys.forEach(k => { mergedUi[k] = true; });
     }
 
-    // Safety Lock: Akaun DEVELOPER sentiasa kekal akses User Management & Master Setting
+    // Safety Lock: Account DEVELOPER sentiasa kekal access User Management & Master Setting
     if (role === 'DEVELOPER') {
       window.DEVELOPER_LOCKED_PAGES.forEach(k => { mergedPages[k] = true; });
     }
@@ -203,7 +203,7 @@
   };
 
   // =========================================================================
-  // KOMPONEN BOLEH GUNA SEMULA: PEMILIH HALAMAN & SUB-KAWALAN (ACCORDION)
+  // KOMPONEN CAN GUNA AGAIN: PEMILIH PAGE & SUB-KAWALAN (ACCORDION)
   // =========================================================================
   function PermissionPicker({ permissions, onChange, compact = false, lockedPages = [] }) {
     const groups = ['ESTATE & STOCK', 'OPERATIONS', 'CORPORATE', 'SYSTEM CONTROL'];
@@ -297,14 +297,14 @@
     };
 
     const templateKeys = lockedPages.length > 0
-      ? ['DEVELOPER_FULL', 'REGIONAL_ADMIN', 'BUDGET_OFFICER', 'HR_OFFICER']
-      : ['ESTATE_USER', 'REGIONAL_ADMIN', 'HR_OFFICER', 'BUDGET_OFFICER', 'AUDITOR_READONLY'];
+ ? ['DEVELOPER_FULL', 'REGIONAL_ADMIN', 'BUDGET_OFFICER', 'HR_OFFICER']
+ : ['ESTATE_USER', 'REGIONAL_ADMIN', 'HR_OFFICER', 'BUDGET_OFFICER', 'AUDITOR_READONLY'];
 
-    return (
+ return (
       <div className="space-y-4">
-        {/* PRESET PANTAS */}
+        {/* PRESET FAST */}
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[10px] font-bold text-slate-500 uppercase mr-1">Templat Pantas:</span>
+          <span className="text-[10px] font-bold text-slate-500 uppercase mr-1">Templat Fast:</span>
           {templateKeys.map(k => (
             <button
               key={k}
@@ -312,12 +312,12 @@
               onClick={() => applyTemplate(k)}
               className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 cursor-pointer transition-colors"
             >
-              {window.PERMISSION_TEMPLATES[k].name.split(' (')[0]}
+              {window.PERMISSION_TEMPLATES[k].name.split('(')[0]}
             </button>
           ))}
         </div>
 
-        {/* PRATONTON SIDEBAR */}
+        {/* PREVIEW SIDEBAR */}
         {(() => {
           const previewModules = window.SYSTEM_MODULES.filter(m => {
             if (m.key === 'admin_approval') return false;
@@ -334,7 +334,7 @@
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {previewModules.length === 0 ? (
-                  <span className="text-[11px] text-emerald-200/70 italic">Belum ada halaman dipilih...</span>
+                  <span className="text-[11px] text-emerald-200/70 italic">Not yet ada page dipilih...</span>
                 ) : (
                   previewModules.map(m => (
                     <span key={m.key} className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/15 border border-emerald-300/60">
@@ -347,13 +347,13 @@
           );
         })()}
 
-        {/* SENARAI HALAMAN DENGAN SUB-KAWALAN BERANAK PANAH (ACCORDION) */}
+        {/* LIST PAGE WITH SUB-KAWALAN BERANAK PANAH (ACCORDION) */}
         <div className="space-y-3">
           {groups.map(groupName => {
             const mods = window.SYSTEM_MODULES.filter(m => m.group === groupName);
             const allGroupOn = mods.every(m => permissions?.pages?.[m.key]);
 
-            return (
+ return (
               <div key={groupName} className="bg-slate-50/90 p-3.5 rounded-2xl border border-slate-200/80 space-y-2">
                 <div className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider flex items-center justify-between px-1">
                   <span>{groupName}</span>
@@ -373,7 +373,7 @@
                     }}
                     className="text-[10px] text-emerald-700 hover:underline cursor-pointer font-bold"
                   >
-                    {allGroupOn ? 'Nyahpilih Semua' : 'Pilih Semua'}
+                    {allGroupOn ? 'Deselect All' : 'Select All'}
                   </button>
                 </div>
 
@@ -384,9 +384,9 @@
                     const childControls = window.SYSTEM_UI_CONTROLS.filter(c => c.moduleKey === m.key);
                     const hasChildren = childControls.length > 0;
                     const activeChildCount = childControls.filter(c => permissions?.ui?.[c.key]).length;
-                    const isExpanded = Boolean(expandedModules[m.key]);
+ const isExpanded = Boolean(expandedModules[m.key]);
 
-                    return (
+ return (
                       <div
                         key={m.key}
                         className={`rounded-2xl border transition-all overflow-hidden ${
@@ -395,7 +395,7 @@
                             : 'bg-white/70 border-slate-200'
                         }`}
                       >
-                        {/* BARIS UTAMA HALAMAN */}
+                        {/* ROW UTAMA PAGE */}
                         <div className="p-3 flex items-center justify-between gap-3">
                           <label className={`flex items-start gap-3 flex-1 min-w-0 ${locked ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
                             <input
@@ -412,7 +412,7 @@
                                 </span>
                                 {locked && (
                                   <span className="inline-flex items-center gap-1 px-2 py-0.2 rounded-full text-[9px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300">
-                                    <Lock className="w-2.5 h-2.5" /> WAJIB AKTIF
+                                    <Lock className="w-2.5 h-2.5" /> REQUIRED ACTIVE
                                   </span>
                                 )}
                               </div>
@@ -422,7 +422,7 @@
                             </div>
                           </label>
 
-                          {/* BUTANG ANAK PANAH UNTUK SUB-KAWALAN UI / BUTANG */}
+                          {/* BUTANG ANAK PANAH FOR SUB-UI CONTROL / BUTANG */}
                           {hasChildren && (
                             <button
                               type="button"
@@ -434,7 +434,7 @@
                                     ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
                                     : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
                               }`}
-                              title="Klik untuk pilih paparan butang / sub-halaman"
+                              title="Click for select view butang / sub-halaman"
                             >
                               <span>Kawalan ({activeChildCount}/{childControls.length})</span>
                               <svg
@@ -464,13 +464,13 @@
                                 onClick={() => toggleAllChildren(m.key, childControls)}
                                 className="text-[10px] font-bold text-blue-700 hover:underline cursor-pointer"
                               >
-                                {activeChildCount === childControls.length ? 'Matikan Semua' : 'Aktifkan Semua'}
+                                {activeChildCount === childControls.length ? 'Disable All' : 'Activate All'}
                               </button>
                             </div>
 
                             {!isPageActive && (
                               <div className="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-1.5 font-medium">
-                                Nota: Halaman <strong>{m.label}</strong> sedang dinyahaktifkan. Menanda mana-mana butang di bawah akan mengaktifkan halaman ini secara automatik.
+                                Notes: Page <strong>{m.label}</strong> currently dinyahaktifkan. Menanda any butang below will mengaktifkan page this automatically.
                               </div>
                             )}
 
@@ -517,7 +517,7 @@
   }
 
   // =========================================================================
-  // HALAMAN PENUH: MASTER SETTING (TERMASUK AKAUN DEVELOPER DENGAN SAFETY LOCK)
+  // PAGE FULL: MASTER SETTING (TERMASUK DEVELOPER ACCOUNT WITH SAFETY LOCK)
   // =========================================================================
   function MasterSetting({
     currentUser,
@@ -534,7 +534,7 @@
     const [draftPerms, setDraftPerms] = useState(null);
     const [isDirty, setIsDirty] = useState(false);
 
-    // Sertakan SEMUA akaun termasuk DEVELOPER (disusun di bahagian paling atas)
+    // Sertakan ALL account termasuk DEVELOPER (disusun di section paling above)
     const manageableUsers = useMemo(() => {
       const roleOrder = { DEVELOPER: 0, ADMIN: 1, USER: 2 };
       return (users || [])
@@ -581,7 +581,7 @@
     const handleSelectUser = (targetId) => {
       if (targetId === selectedUserId) return;
       if (isDirty && typeof customConfirm === 'function') {
-        customConfirm('Terdapat perubahan kebenaran yang belum disimpan. Tukar akaun tanpa menyimpan?', () => {
+        customConfirm('Terdapat perubahan permission not saved yet. Change account tanpa saving?', () => {
           setSelectedUserId(targetId);
         });
       } else {
@@ -593,14 +593,14 @@
       if (!selectedUser || !draftPerms) return;
       const toSave = JSON.parse(JSON.stringify(draftPerms));
 
-      // Pastikan Safety Lock kekal aktif bagi akaun DEVELOPER
+      // Pastikan Safety Lock kekal active bagi account DEVELOPER
       if (isSelectedDev) {
         window.DEVELOPER_LOCKED_PAGES.forEach(k => { toSave.pages[k] = true; });
       }
 
       const activeCount = Object.values(toSave.pages || {}).filter(Boolean).length;
       if (activeCount === 0) {
-        return customAlert("Sila pilih sekurang-kurangnya satu (1) halaman untuk akaun ini.");
+        return customAlert("Please select at least satu (1) page for account this.");
       }
 
       const updatedMap = {
@@ -612,42 +612,42 @@
         }
       };
 
-      setGlobalLoading({ active: true, title: 'Menyimpan Kebenaran...', message: `Mengemas kini akses untuk ${selectedUser.name}...` });
+      setGlobalLoading({ active: true, title: 'Saving Permission...', message: `Updating access for ${selectedUser.name}...` });
       gsCall('saveAccountPermissions', currentUser.id, JSON.stringify(updatedMap))
         .then(res => {
           setGlobalLoading({ active: false });
           if (res && res.ok) {
             setAccountPermissions(updatedMap);
             setIsDirty(false);
-            customAlert(`Berjaya! Tetapan halaman & UI untuk ${selectedUser.name} (${selectedUser.id}) telah dikemas kini.`);
+            customAlert(`Successfully! Settings Page & UI for ${selectedUser.name}(${selectedUser.id}) has been updated.`);
           } else {
-            customAlert('Gagal menyimpan: ' + (res?.message || 'Ralat pelayan.'));
+            customAlert('Failed saving: ' + (res?.message || 'Server error.'));
           }
         })
         .catch(err => {
           setGlobalLoading({ active: false });
-          customAlert('Ralat pelayan: ' + err.message);
+          customAlert('Server error: ' + err.message);
         });
     };
 
     const handleReset = () => {
       if (!selectedUser) return;
-      customConfirm(`Set semula kebenaran ${selectedUser.name} kepada tetapan asal (Default)?`, () => {
+      customConfirm(`Set again permission ${selectedUser.name}to settings asal (Default)?`, () => {
         const updatedMap = { ...(accountPermissions || {}) };
         delete updatedMap[selectedUser.id];
-        setGlobalLoading({ active: true, title: 'Menetapkan Semula...', message: 'Memadam tetapan kustom...' });
+        setGlobalLoading({ active: true, title: 'Setting Again...', message: 'Deleting settings kustom...' });
         gsCall('saveAccountPermissions', currentUser.id, JSON.stringify(updatedMap))
           .then(res => {
             setGlobalLoading({ active: false });
             if (res && res.ok) {
               setAccountPermissions(updatedMap);
               setIsDirty(false);
-              customAlert(`Akaun ${selectedUser.name} telah dikembalikan kepada tetapan asal.`);
+              customAlert(`Account ${selectedUser.name}has been dikembalikan to settings asal.`);
             }
           })
           .catch(err => {
             setGlobalLoading({ active: false });
-            customAlert('Ralat: ' + err.message);
+            customAlert('Error: ' + err.message);
           });
       });
     };
@@ -659,10 +659,10 @@
           <div>
             <h2 className="font-extrabold text-sm sm:text-base text-slate-900 flex items-center gap-2">
               <Shield className="w-5 h-5 text-emerald-800" />
-              <span>Master Setting — Kawalan Halaman & UI Setiap Akaun</span>
+              <span>Master Setting — Kawalan Page & UI Each Account</span>
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Pilih mana-mana akaun (termasuk Developer) dan klik anak panah di sebelah kanan halaman untuk menetapkan kawalan butang UI.
+              Select any account (termasuk Developer) and click anak panah di right side page for setting button control UI.
             </p>
           </div>
 
@@ -674,7 +674,7 @@
                   onClick={() => onPreviewUser(selectedUser)}
                   className="px-4 py-2 rounded-full text-xs font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Eye className="w-3.5 h-3.5" /> Uji Paparan Akaun
+                  <Eye className="w-3.5 h-3.5" /> Uji View Account
                 </button>
               )}
               <button
@@ -692,20 +692,20 @@
                 }`}
               >
                 <CheckCircle2 className="w-4 h-4" />
-                <span>{isDirty ? 'Simpan Perubahan *' : 'Simpan Tetapan'}</span>
+                <span>{isDirty ? 'Save Changes *' : 'Save Settings'}</span>
               </button>
             </div>
           )}
         </div>
 
-        {/* KANDUNGAN 2 LAJUR */}
+        {/* CONTENTS 2 LAJUR */}
         <div className="flex-1 flex flex-col lg:flex-row min-h-0 gap-4 overflow-hidden">
-          {/* SENARAI AKAUN */}
+          {/* ACCOUNT LIST */}
           <div className="w-full lg:w-72 shrink-0 bg-white rounded-3xl border border-slate-100 shadow-sm flex flex-col min-h-0 overflow-hidden">
             <div className="p-3.5 border-b border-slate-100 bg-slate-50/60 shrink-0">
               <input
                 type="text"
-                placeholder="Cari nama, ID atau ladang..."
+                placeholder="Search name, ID or estate..."
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
                 className="w-full rounded-2xl px-3.5 py-2 text-xs border border-slate-200 bg-white outline-none focus:border-emerald-600"
@@ -747,7 +747,7 @@
                 );
               })}
               {manageableUsers.length === 0 && (
-                <div className="p-6 text-center text-xs text-slate-400 italic">Tiada akaun ditemui.</div>
+                <div className="p-6 text-center text-xs text-slate-400 italic">No. account found.</div>
               )}
             </div>
           </div>
@@ -756,7 +756,7 @@
           <div className="flex-1 bg-white rounded-3xl border border-slate-100 shadow-sm flex flex-col min-h-0 overflow-hidden">
             {!selectedUser || !draftPerms ? (
               <div className="flex-1 flex items-center justify-center text-xs text-slate-400 italic">
-                Pilih satu akaun di sebelah kiri.
+                Select satu account di left side.
               </div>
             ) : (
               <div className="flex-1 overflow-y-auto custom-scrollbar p-5">
@@ -767,8 +767,8 @@
                     </h3>
                     <p className="text-[11px] text-slate-500">
                       {isSelectedDev
-                        ? 'Akaun Developer — Perubahan disimpan terus ke paparan anda. User Management & Master Setting dikunci aktif demi keselamatan.'
-                        : (selectedUser.kawasan ? `Kawasan: ${selectedUser.kawasan}` : 'Akaun Pengurusan / Korporat')}
+                        ? 'Developer Account — Perubahan saved directly ke view anda. User Management & Master Setting dikunci active demi keselamatan.'
+                        : (selectedUser.kawasan ? `Area: ${selectedUser.kawasan}` : 'Account Pengurusan / Korporat')}
                     </p>
                   </div>
                   {accountPermissions?.[selectedUser.id] && (

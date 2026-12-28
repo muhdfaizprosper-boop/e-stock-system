@@ -1,6 +1,6 @@
 <script type="text/babel">
   // =========================================================================
-  // KOMPONEN BANTUAN: DROPDOWN + AUTO-SUGGEST KETAT (MESTI SAMA DENGAN LIST)
+  // KOMPONEN HELP: DROPDOWN + AUTO-SUGGEST KETAT (MUST SAMA WITH LIST)
   // =========================================================================
   function StrictCodeCombobox({
     label,
@@ -9,7 +9,7 @@
     options = [],
     required = false,
     disabled = false,
-    placeholder = 'Pilih atau taip...'
+    placeholder = 'Select or type...'
   }) {
     const [isOpen, setIsOpen] = useState(false);
 
@@ -77,7 +77,7 @@
         )}
         {isInvalid && (
           <div className="text-[9px] text-rose-600 font-bold mt-0.5">
-            ✕ Mesti sama dengan senarai
+            ✕ Must sama with list
           </div>
         )}
 
@@ -85,7 +85,7 @@
           <div className="absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-50 max-h-48 overflow-y-auto custom-scrollbar">
             {filteredOptions.length === 0 ? (
               <div className="p-2.5 text-[10px] text-slate-400 italic text-center">
-                {options.length === 0 ? 'Tiada senarai berdaftar' : 'Tiada padanan dalam senarai'}
+                {options.length === 0 ? 'No list registered' : 'No padanan in list'}
               </div>
             ) : (
               filteredOptions.map((opt, idx) => (
@@ -113,7 +113,7 @@
   }
 
   // =========================================================================
-  // MODUL: PENGURUSAN BAJET MULTIPAGE + JOB CODE + EXP CLS & AREA CODE
+  // MODUL: PENGURUSAN BUDGET MULTIPAGE + JOB CODE + EXP CLS & AREA CODE
   // (ui_budget.html)
   // =========================================================================
   function PengurusanBajet({
@@ -126,7 +126,7 @@
   }) {
     const isDeveloper = !currentUser || String(currentUser.role || '').toUpperCase() === 'DEVELOPER';
 
-    // KEBENARAN DARI MASTER SETTING
+    // PERMISSION FROM MASTER SETTING
     const canViewBudgetTab  = Boolean(canUI('budget_tab_view'));
     const canUserListTab    = Boolean(canUI('budget_tab_users'));
     const canViewJobCodeTab = isDeveloper ? (canUI('budget_tab_jobcode') !== false) : Boolean(canUI('budget_tab_jobcode'));
@@ -138,7 +138,7 @@
 
     const [inspectingFromList, setInspectingFromList] = useState(false);
 
-    // TAB AKTIF: 'VIEW_BUDGET' | 'USER_LIST' | 'JOB_CODE' | 'EXP_AREA'
+    // TAB ACTIVE: 'VIEW_BUDGET' | 'USER_LIST' | 'JOB_CODE' | 'EXP_AREA'
     const [activeSubPage, setActiveSubPage] = useState(() => {
       if (canViewBudgetTab) return 'VIEW_BUDGET';
       if (canUserListTab) return 'USER_LIST';
@@ -168,7 +168,7 @@
       }
     }, [canViewBudgetTab, canUserListTab, canViewJobCodeTab, canViewExpAreaTab, activeSubPage, inspectingFromList]);
 
-    // STATE DATA BAJET
+    // STATE DATA BUDGET
     const [accounts, setAccounts] = useState([]);
     const [activeAccount, setActiveAccount] = useState(() => {
       const saved = sessionStorage.getItem('budget_activeAccount');
@@ -216,7 +216,7 @@
     const [eaFilterType, setEaFilterType] = useState('ALL');
     const [eaSearch, setEaSearch] = useState('');
 
-    // STATE AKAUN & MODAL
+    // STATE ACCOUNT & MODAL
     const [userSearchQuery, setUserSearchQuery] = useState('');
     const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
     const [lockModalUser, setLockModalUser] = useState(false);
@@ -240,7 +240,7 @@
     const initialRecordForm = {
       'SNO': '', 'EXP CLS': '', 'AREA CODE': '', 'COST CODE': '', 'ELE. CODE': '',
       'UNIT 1': '', 'DESC 1': '', 'UNIT 2': '', 'DESC 2': '', 'RATE': '', 'DESC 3': '',
-      'AMOUNT': '', 'COST TYPE': '', 'DETAILS OF EXPENDITURE': '', 'PAGE NO': '', 'BUDGET_ID': ''
+      'AMOUNT': '', 'COST TYPE': '', 'DETAILS OF EXPENDITURE': '', 'PAGE NO.': '', 'BUDGET_ID': ''
     };
     const [recordModal, setRecordModal] = useState({ isOpen: false, mode: 'ADD', rowIndex: null, data: initialRecordForm });
 
@@ -309,7 +309,7 @@
     }, [accounts, users, isDeveloper]);
 
     // =========================================================================
-    // SEMAK SNO TERTINGGI DALAM KESELURUHAN DATA BAJET
+    // CHECK SNO TERTINGGI IN OVERALL DATA BUDGET
     // =========================================================================
     const highestBudgetSno = useMemo(() => {
       let maxSno = 0;
@@ -404,7 +404,7 @@
             setJobCodes(list);
             resetJcFormSmart(list, keepMainCode);
           } else if (!silent) {
-            customAlert('Gagal membaca Job Code: ' + (res?.message || 'Ralat pelayan.'));
+            customAlert('Failed membaca Job Code: ' + (res?.message || 'Server error.'));
           }
         })
         .catch(() => {
@@ -451,12 +451,12 @@
 
     const handleSaveExpArea = (e) => {
       e.preventDefault();
-      if (!activeAccount || !activeAccount.sheetUrl) return customAlert('Sila pilih akaun bajet dahulu.');
-      if (eaForm.type === 'EXP_CLS' && !eaForm.expCls.trim()) return customAlert('Sila masukkan kod EXP CLS.');
-      if (eaForm.type === 'AREA_CODE' && !eaForm.areaCode.trim()) return customAlert('Sila masukkan kod AREA CODE.');
+      if (!activeAccount || !activeAccount.sheetUrl) return customAlert('Please select account budget dahulu.');
+      if (eaForm.type === 'EXP_CLS' && !eaForm.expCls.trim()) return customAlert('Please enter code EXP CLS.');
+      if (eaForm.type === 'AREA_CODE' && !eaForm.areaCode.trim()) return customAlert('Please enter code AREA CODE.');
 
       setIsProcessing(true);
-      setGlobalLoading({ active: true, title: 'Menyimpan...', message: 'Menyimpan EXP CLS / AREA CODE ke Google Sheet...' });
+      setGlobalLoading({ active: true, title: 'Saving...', message: 'Saving EXP CLS / AREA CODE ke Google Sheet...' });
       gsCall('saveBudgetExpArea', activeAccount.sheetUrl, {
         rowIndex: eaForm.rowIndex,
         type: eaForm.type,
@@ -468,11 +468,11 @@
           setIsProcessing(false);
           setGlobalLoading({ active: false });
           if (res && res.ok) {
-            customAlert('Berjaya disimpan ke helaian Exp Area.');
+            customAlert('Successfully saved ke helaian Exp Area.');
             setEaForm(prev => ({ rowIndex: null, type: prev.type, expCls: prev.type === 'AREA_CODE' ? prev.expCls : '', areaCode: '', description: '' }));
             fetchExpArea(activeAccount.sheetUrl, true);
           } else {
-            customAlert('Gagal menyimpan: ' + (res?.message || 'Ralat.'));
+            customAlert('Failed saving: ' + (res?.message || 'Error.'));
           }
         })
         .catch(err => { setIsProcessing(false); setGlobalLoading({ active: false }); customAlert('Server error: ' + err.message); });
@@ -481,15 +481,15 @@
     const handleDeleteExpArea = (row) => {
       const confirmFn = typeof customConfirm === 'function' ? customConfirm : (msg, cb) => { if (window.confirm(msg)) cb(); };
       const label = row.TYPE === 'EXP_CLS' ? `EXP CLS "${row.EXP_CLS}"` : `AREA CODE "${row.AREA_CODE}" (${row.EXP_CLS})`;
-      confirmFn(`Padam ${label} daripada senarai?`, () => {
-        setGlobalLoading({ active: true, title: 'Memadam...', message: 'Memadam rekod...' });
+      confirmFn(`Delete ${label}from list?`, () => {
+        setGlobalLoading({ active: true, title: 'Deleting...', message: 'Deleting record...' });
         gsCall('deleteBudgetExpArea', activeAccount.sheetUrl, row._rowIndex)
           .then(res => {
             setGlobalLoading({ active: false });
             if (res && res.ok) {
-              customAlert('Rekod berjaya dipadam.');
+              customAlert('Record deleted successfully.');
               fetchExpArea(activeAccount.sheetUrl, true);
-            } else customAlert('Gagal memadam: ' + (res?.message || 'Ralat.'));
+            } else customAlert('Failed deleting: ' + (res?.message || 'Error.'));
           })
           .catch(err => { setGlobalLoading({ active: false }); customAlert('Server error: ' + err.message); });
       });
@@ -497,14 +497,14 @@
 
     const handleImportExpArea = () => {
       if (!activeAccount || !activeAccount.sheetUrl) return;
-      setGlobalLoading({ active: true, title: 'Mengimport...', message: 'Menarik EXP CLS & AREA CODE daripada data bajet sedia ada...' });
+      setGlobalLoading({ active: true, title: 'Mengimport...', message: 'Fetching EXP CLS & AREA CODE from data budget sedia ada...' });
       gsCall('importBudgetExpAreaFromData', activeAccount.sheetUrl)
         .then(res => {
           setGlobalLoading({ active: false });
           if (res && res.ok) {
-            customAlert(`Berjaya! ${res.importedCount || 0} kod baharu telah diimport ke helaian Exp Area.`);
+            customAlert(`Successfully! ${res.importedCount || 0}code new has been diimport ke helaian Exp Area.`);
             fetchExpArea(activeAccount.sheetUrl, true);
-          } else customAlert('Gagal import: ' + (res?.message || 'Ralat.'));
+          } else customAlert('Failed import: ' + (res?.message || 'Error.'));
         })
         .catch(err => { setGlobalLoading({ active: false }); customAlert('Server error: ' + err.message); });
     };
@@ -524,7 +524,7 @@
       });
     }, [expAreaList, eaFilterType, eaSearch]);
 
-    // Auto muat Job Code & Exp Area HANYA jika akaun belum dimuatkan (0 panggilan API bila tukar tab sama)
+    // Auto load Job Code & Exp Area ONLY if account not yet dimuatkan (0 panggilan API bila change tab sama)
     useEffect(() => {
       if ((activeSubPage === 'JOB_CODE' && canViewJobCodeTab) || (activeSubPage === 'EXP_AREA' && canViewExpAreaTab)) {
         const target = activeAccount || allowedBudgetAccounts[0] || null;
@@ -578,10 +578,10 @@
       setIsProcessing(true);
       setGlobalLoading({
         active: true,
-        title: syncToBudget ? 'Menyelaras Job Code & Bajet...' : 'Menyimpan Job Code...',
+        title: syncToBudget ? 'Adjusting Job Code & Budget...' : 'Saving Job Code...',
         message: syncToBudget
-          ? `Mengemas kini Job Code ${payloadObj.mainCode}${payloadObj.subCode} serta rekod bajet terlibat...`
-          : `Menyimpan ${payloadObj.mainCode}${payloadObj.subCode} - ${payloadObj.jobName}...`
+          ? `Updating Job Code ${payloadObj.mainCode}${payloadObj.subCode}serta budget record involved...`
+          : `Saving ${payloadObj.mainCode}${payloadObj.subCode}- ${payloadObj.jobName}...`
       });
 
       gsCall('saveBudgetJobCode', activeAccount.sheetUrl, {
@@ -595,16 +595,16 @@
           if (res && res.ok) {
             setJcSyncModal({ isOpen: false, count: 0, samples: [], pendingPayload: null, updateCodes: true, updateCostType: true, updateDetails: true });
             const syncMsg = syncToBudget
-              ? ` dan ${res.updatedBudgetCount || 0} rekod dalam Data Bajet telah dikemas kini.`
-              : ' (Data Bajet tidak diubah).';
-            customAlert(`Berjaya! Job Code #${res.jobCodeSno || ''} (${payloadObj.mainCode}${payloadObj.subCode} - ${payloadObj.jobName}) telah disimpan${syncMsg}`);
+              ? `and ${res.updatedBudgetCount || 0}record in Data Budget has been updated.`
+              : '(Data Budget not diubah).';
+            customAlert(`Successfully! Job Code #${res.jobCodeSno || ''}(${payloadObj.mainCode}${payloadObj.subCode}- ${payloadObj.jobName}) has been saved${syncMsg}`);
             if (syncToBudget) {
               handleViewBudget(activeAccount, true, false, inspectingFromList);
             } else {
               fetchJobCodes(activeAccount.sheetUrl, true, payloadObj.mainCode);
             }
           } else {
-            customAlert('Gagal menyimpan Job Code: ' + (res?.message || 'Ralat.'));
+            customAlert('Failed saving Job Code: ' + (res?.message || 'Error.'));
           }
         })
         .catch(err => {
@@ -616,13 +616,13 @@
 
     const handleSaveJobCode = (e) => {
       e.preventDefault();
-      if (!activeAccount || !activeAccount.sheetUrl) return customAlert('Sila pilih akaun bajet terlebih dahulu.');
+      if (!activeAccount || !activeAccount.sheetUrl) return customAlert('Please select a budget account first.');
       const mc = pad2(jcForm.mainCode);
       const sc = pad2(jcForm.subCode);
-      if (!mc || !jcForm.mainName.trim()) return customAlert('Sila lengkapkan Main Code dan Nama Main Code.');
-      if (!sc || !jcForm.subName.trim()) return customAlert('Sila lengkapkan Sub Code dan Nama Sub Code.');
+      if (!mc || !jcForm.mainName.trim()) return customAlert('Please complete Main Code and Main Code Name.');
+      if (!sc || !jcForm.subName.trim()) return customAlert('Please complete Sub Code and Sub Code Name.');
 
-      const combinedName = (jcForm.jobName || `${jcForm.subName} ${jcForm.mainName}`).trim().toUpperCase();
+      const combinedName = (jcForm.jobName || `${jcForm.subName}${jcForm.mainName}`).trim().toUpperCase();
       const payloadObj = {
         rowIndex: jcForm.rowIndex,
         oldMainCode: jcForm.oldMainCode || mc,
@@ -635,14 +635,14 @@
         costType: jcForm.costType || 'O'
       };
 
-      // Rekod baharu — simpan terus tanpa perlu imbas bajet
+      // Record new — save directly tanpa required imbas budget
       if (!jcForm.rowIndex) {
         return executeSaveJobCode(payloadObj, false, null);
       }
 
-      // Mod Edit — semak dahulu sama ada terdapat baris dalam Data Bajet yang menggunakan Job Code ini
+      // Mode Edit — check dahulu sama ada terdapat row in Data Budget using Job Code this
       setIsProcessing(true);
-      setGlobalLoading({ active: true, title: 'Menyemak Data Bajet...', message: `Mengesan rekod bajet yang menggunakan kod ${payloadObj.oldMainCode}/${payloadObj.oldSubCode}...` });
+      setGlobalLoading({ active: true, title: 'Checking Data Budget...', message: `Mengesan budget record using code ${payloadObj.oldMainCode}/${payloadObj.oldSubCode}...` });
 
       gsCall('checkJobCodeBudgetImpact', activeAccount.sheetUrl, payloadObj.oldMainCode, payloadObj.oldSubCode)
         .then(res => {
@@ -690,15 +690,15 @@
 
     const handleDeleteJobCode = (jc) => {
       const confirmFn = typeof customConfirm === 'function' ? customConfirm : (msg, cb) => { if (window.confirm(msg)) cb(); };
-      confirmFn(`Padam Job Code "${jc.JOB_CODE} - ${jc.JOB_NAME}" daripada Google Sheet?`, () => {
-        setGlobalLoading({ active: true, title: 'Memadam...', message: 'Memadam Job Code...' });
+      confirmFn(`Delete Job Code "${jc.JOB_CODE}- ${jc.JOB_NAME}" from Google Sheet?`, () => {
+        setGlobalLoading({ active: true, title: 'Deleting...', message: 'Deleting Job Code...' });
         gsCall('deleteBudgetJobCode', activeAccount.sheetUrl, jc._rowIndex)
           .then(res => {
             setGlobalLoading({ active: false });
             if (res && res.ok) {
-              customAlert('Job Code berjaya dipadam.');
+              customAlert('Job Code deleted successfully.');
               fetchJobCodes(activeAccount.sheetUrl, true);
-            } else customAlert('Gagal memadam: ' + (res?.message || 'Ralat.'));
+            } else customAlert('Failed deleting: ' + (res?.message || 'Error.'));
           })
           .catch(err => { setGlobalLoading({ active: false }); customAlert('Server error: ' + err.message); });
       });
@@ -724,16 +724,16 @@
     const totalJcPages = Math.ceil(filteredJobCodes.length / 15) || 1;
 
     // =========================================================================
-    // SENARAI PILIHAN KETAT (STRICT DROPDOWN & AUTO-SUGGEST UNTUK MODAL REKOD)
+    // LIST OPTION KETAT (STRICT DROPDOWN & AUTO-SUGGEST FOR MODAL RECORD)
     // =========================================================================
     const recordExpClsOptions = useMemo(() => {
       const map = {};
       (expAreaList || []).forEach(r => {
-        if (r.TYPE === 'EXP_CLS' && r.EXP_CLS) map[r.EXP_CLS] = r.DESCRIPTION || 'Berdaftar';
+        if (r.TYPE === 'EXP_CLS' && r.EXP_CLS) map[r.EXP_CLS] = r.DESCRIPTION || 'Registered';
       });
       (budgetData || []).forEach(row => {
         const c = String(row['EXP CLS'] || '').trim().toUpperCase();
-        if (c && map[c] === undefined) map[c] = 'Dari Data Bajet';
+        if (c && map[c] === undefined) map[c] = 'From Data Budget';
       });
       return Object.keys(map).sort().map(code => ({ code, label: map[code] }));
     }, [expAreaList, budgetData]);
@@ -744,7 +744,7 @@
       (expAreaList || []).forEach(r => {
         if (r.TYPE === 'AREA_CODE' && r.AREA_CODE) {
           if (!selExp || !r.EXP_CLS || r.EXP_CLS === 'ALL' || r.EXP_CLS === selExp) {
-            map[r.AREA_CODE] = r.DESCRIPTION || (r.EXP_CLS ? `EXP: ${r.EXP_CLS}` : 'Berdaftar');
+            map[r.AREA_CODE] = r.DESCRIPTION || (r.EXP_CLS ? `EXP: ${r.EXP_CLS}` : 'Registered');
           }
         }
       });
@@ -752,7 +752,7 @@
         const e = String(row['EXP CLS'] || '').trim().toUpperCase();
         const a = String(row['AREA CODE'] || '').trim().toUpperCase();
         if (a && (!selExp || e === selExp) && map[a] === undefined) {
-          map[a] = e ? `EXP: ${e}` : 'Dari Data Bajet';
+          map[a] = e ? `EXP: ${e}` : 'From Data Budget';
         }
       });
       return Object.keys(map).sort().map(code => ({ code, label: map[code] }));
@@ -780,7 +780,7 @@
     }, [jobCodes, recordModal.data['COST CODE']]);
 
     // =========================================================================
-    // MUAT SENARAI AKAUN BAJET
+    // LOAD ACCOUNT LIST BUDGET
     // =========================================================================
     useEffect(() => {
       fetchAccounts(true);
@@ -871,7 +871,7 @@
     }, [areaCodeList, activeAreaCode, activeExpCls]);
 
     // =========================================================================
-    // PENGURUSAN LINK BAJET (ADD / EDIT / DELETE)
+    // PENGURUSAN LINK BUDGET (ADD / EDIT / DELETE)
     // =========================================================================
     const handleOpenAddLinkForUser = (userObj = null) => {
       if (userObj) {
@@ -907,14 +907,14 @@
 
     const handleSaveAccount = (e) => {
       e.preventDefault();
-      if (!form.userId) return customAlert("Sila pilih akaun pengguna terlebih dahulu.");
-      if (!form.name.trim()) return customAlert("Sila isikan Nama Bajet.");
-      if (editingId && !form.sheetUrl) return customAlert("Sila isikan Google Sheet URL.");
+      if (!form.userId) return customAlert("Please select a user account first.");
+      if (!form.name.trim()) return customAlert("Please fill inkan Budget Name.");
+      if (editingId && !form.sheetUrl) return customAlert("Please fill inkan Google Sheet URL.");
 
       setGlobalLoading({
         active: true,
-        title: editingId ? 'Mengemas Kini...' : 'Mencipta Google Sheet...',
-        message: editingId ? 'Mengemas kini rekod bajet...' : 'Mencipta fail Google Sheet bajet di dalam folder Drive akaun...'
+        title: editingId ? 'Updating...' : 'Mencipta Google Sheet...',
+        message: editingId ? 'Updating budget record...' : 'Mencipta Google Sheet file budget inside account Drive folder...'
       });
       setIsProcessing(true);
 
@@ -927,15 +927,15 @@
         setGlobalLoading({ active: false });
         if (res && res.ok) {
           customAlert(editingId
-            ? 'Rekod bajet berjaya dikemas kini.'
-            : 'Berjaya! Google Sheet bajet baharu telah dicipta terus di dalam folder Drive akaun.'
+            ? 'Record budget updated successfully.'
+            : 'Successfully! new budget Google Sheet has been created directly inside account Drive folder.'
           );
           setForm({ userId: '', name: '', sheetUrl: '', folderId: '' });
           setEditingId(null);
           setIsAccountModalOpen(false);
           fetchAccounts(false);
         } else {
-          customAlert("Gagal memproses: " + (res?.message || 'Ralat.'));
+          customAlert("Failed processing: " + (res?.message || 'Error.'));
         }
       }).catch(err => {
         setIsProcessing(false);
@@ -946,8 +946,8 @@
 
     const handleDeleteAccount = (acc) => {
       const confirmFn = typeof customConfirm === 'function' ? customConfirm : (msg, cb) => { if (window.confirm(msg)) cb(); };
-      confirmFn(`Adakah anda pasti mahu memadamkan pautan bajet "${acc.name}"?`, () => {
-        setGlobalLoading({ active: true, title: 'Memadam...', message: 'Memadamkan pautan bajet...' });
+      confirmFn(`Adakah anda pasti mahu memadamkan link budget "${acc.name}"?`, () => {
+        setGlobalLoading({ active: true, title: 'Deleting...', message: 'Memadamkan link budget...' });
         gsCall('deleteBudgetAccount', acc.id)
           .then(res => {
             setGlobalLoading({ active: false });
@@ -958,18 +958,18 @@
                 setJobCodes([]);
                 setExpAreaList([]);
               }
-              customAlert("Pautan bajet berjaya dipadam.");
+              customAlert("Link budget deleted successfully.");
               fetchAccounts(false);
-            } else customAlert("Gagal memadam: " + (res?.message || 'Ralat.'));
+            } else customAlert("Failed deleting: " + (res?.message || 'Error.'));
           }).catch(err => { setGlobalLoading({ active: false }); customAlert("Server error: " + err.message); });
       });
     };
 
     // =========================================================================
-    // MUAT DATA BAJET + JOB CODE + EXP AREA + RATE HISTORY
+    // LOAD DATA BUDGET + JOB CODE + EXP AREA + RATE HISTORY
     // =========================================================================
     const handleViewBudget = (account, silent = false, switchTab = true, fromUserList = false) => {
-      if (!account || !account.sheetUrl) return customAlert("Pautan Sheet tidak sah.");
+      if (!account || !account.sheetUrl) return customAlert("Sheet link is invalid.");
 
       const reqId = ++budgetReqIdRef.current;
       loadedAccountIdRef.current = account.id;
@@ -1005,7 +1005,7 @@
           } else {
             loadedAccountIdRef.current = null;
             setBudgetData([]);
-            customAlert("Gagal membaca Google Sheet: " + (res?.message || 'Sila pastikan URL adalah sah.'));
+            customAlert("Failed membaca Google Sheet: " + (res?.message || 'Please make sure URL is valid.'));
           }
 
           setIsBudgetLoading(false);
@@ -1021,9 +1021,9 @@
         });
     };
 
-    // BUKA TERUS JOB CODE UNTUK AKAUN PILIHAN (DARI TAB 2 SENARAI USER)
+    // OPEN DIRECTLY JOB CODE FOR ACCOUNT OPTION (FROM TAB 2 LIST USER)
     const handleOpenJobCodeForAccount = (account) => {
-      if (!account || !account.sheetUrl) return customAlert('Akaun ini belum mempunyai pautan Google Sheet bajet.');
+      if (!account || !account.sheetUrl) return customAlert('Account this does not yet have link Google Sheet budget.');
       setInspectingFromList(false);
       setActiveSubPage('JOB_CODE');
       if (loadedAccountIdRef.current !== account.id) {
@@ -1034,7 +1034,7 @@
     };
 
     // =========================================================================
-    // CRUD BARIS BAJET (SNO AUTO-MENAIK, VALIDASI KETAT LIST, TIADA AUTO DETAILS)
+    // CRUD ROW BUDGET (SNO AUTO-MENAIK, VALIDASI KETAT LIST, NO AUTO DETAILS)
     // =========================================================================
     const handleOpenAddRecord = () => {
       setRecordModal({
@@ -1054,16 +1054,16 @@
 
     const handleDeleteRecord = (rowIndex) => {
       const confirmFn = typeof customConfirm === 'function' ? customConfirm : (msg, cb) => { if (window.confirm(msg)) cb(); };
-      confirmFn("Adakah anda pasti mahu memadam rekod ini secara langsung daripada Google Sheet?", () => {
-        setGlobalLoading({ active: true, title: 'Memadam...', message: 'Memadam rekod...' });
+      confirmFn("Adakah anda pasti mahu deleting record this secara langsung from Google Sheet?", () => {
+        setGlobalLoading({ active: true, title: 'Deleting...', message: 'Deleting record...' });
         gsCall('deleteBudgetRecord', activeAccount.sheetUrl, rowIndex)
           .then(res => {
             setGlobalLoading({ active: false });
             if (res && res.ok) {
               handleViewBudget(activeAccount, false, false, inspectingFromList);
-              customAlert("Rekod berjaya dipadam!");
+              customAlert("Record deleted successfully!");
             } else {
-              customAlert("Padam gagal: " + (res?.message || 'Ralat pelayan.'));
+              customAlert("Delete failed: " + (res?.message || 'Server error.'));
             }
           })
           .catch(err => {
@@ -1081,23 +1081,23 @@
       const costVal = pad2(d['COST CODE']);
       const eleVal = pad2(d['ELE. CODE']);
 
-      // VALIDASI KETAT: Mesti sama dengan senarai dropdown
+      // VALIDASI KETAT: Must sama with list dropdown
       if (recordExpClsOptions.length > 0 && !recordExpClsOptions.some(o => o.code.toUpperCase() === expVal)) {
-        return customAlert(`EXP CLS "${expVal}" tiada dalam senarai berdaftar. Sila pilih dari dropdown atau daftar di tab Exp Cls & Area.`);
+        return customAlert(`EXP CLS "${expVal}" no in list registered. Please select from dropdown or register di tab Exp Cls & Area.`);
       }
       if (recordAreaCodeOptions.length > 0 && !recordAreaCodeOptions.some(o => o.code.toUpperCase() === areaVal)) {
-        return customAlert(`AREA CODE "${areaVal}" tiada dalam senarai berdaftar bagi ${expVal}. Sila pilih dari dropdown atau daftar di tab Exp Cls & Area.`);
+        return customAlert(`AREA CODE "${areaVal}" no in list registered bagi ${expVal}. Please select from dropdown or register di tab Exp Cls & Area.`);
       }
 
       if (recordModal.mode === 'ADD') {
         if (recordCostCodeOptions.length === 0) {
-          return customAlert('Tiada Job Code berdaftar. Sila cipta Main Code & Sub Code di tab Job Code terlebih dahulu.');
+          return customAlert('No Job Code registered. Please cipta Main Code & Sub Code di tab Job Code first.');
         }
         if (!recordCostCodeOptions.some(o => o.code.toUpperCase() === costVal)) {
-          return customAlert(`COST CODE "${costVal}" tiada dalam senarai Job Code. Sila pilih kod yang sah daripada senarai.`);
+          return customAlert(`COST CODE "${costVal}" no in list Job Code. Please select code valid from list.`);
         }
         if (!recordEleCodeOptions.some(o => o.code.toUpperCase() === eleVal)) {
-          return customAlert(`ELE. CODE "${eleVal}" tiada dalam senarai Sub Code bagi Main Code "${costVal}". Sila pilih daripada senarai.`);
+          return customAlert(`ELE. CODE "${eleVal}" no in list Sub Code bagi Main Code "${costVal}". Please select from list.`);
         }
       }
 
@@ -1111,7 +1111,7 @@
       };
 
       setIsProcessing(true);
-      setGlobalLoading({ active: true, title: 'Menyimpan...', message: 'Menulis rekod ke Google Sheet...' });
+      setGlobalLoading({ active: true, title: 'Saving...', message: 'Menulis record ke Google Sheet...' });
 
       const apiCall = recordModal.mode === 'ADD'
         ? gsCall('addBudgetRecord', activeAccount.sheetUrl, cleanPayload)
@@ -1124,9 +1124,9 @@
           if (res && res.ok) {
             setRecordModal({ isOpen: false, mode: 'ADD', rowIndex: null, data: initialRecordForm });
             handleViewBudget(activeAccount, false, false, inspectingFromList);
-            customAlert(recordModal.mode === 'ADD' ? `Rekod baharu berjaya ditambah (SNO: ${res.sno || cleanPayload['SNO']})!` : "Rekod berjaya dikemas kini!");
+            customAlert(recordModal.mode === 'ADD' ? `Record new successfully ditambah (SNO: ${res.sno || cleanPayload['SNO']})!` : "Record updated successfully!");
           } else {
-            customAlert("Simpan gagal: " + (res?.message || 'Ralat pelayan.'));
+            customAlert("Save failed: " + (res?.message || 'Server error.'));
           }
         })
         .catch(err => {
@@ -1167,15 +1167,15 @@
     const handleSubmitRateChange = (e) => {
       e.preventDefault();
       if (!activeAccount.folderId && rateForm.fileBase64) {
-        return customAlert("Gagal: Anda mesti menetapkan Folder ID Google Drive pada akaun bajet ini terlebih dahulu untuk memuat naik lampiran.");
+        return customAlert("Failed: Anda must setting Folder ID Google Drive on account budget this first to upload lampiran.");
       }
       if (rateForm.hasDuration) {
-        if (!rateForm.startDate || !rateForm.endDate) return customAlert("Sila lengkapkan Tarikh Mula dan Tarikh Tamat.");
-        if (rateForm.endDate < rateForm.startDate) return customAlert("Tarikh Tamat tidak boleh lebih awal daripada Tarikh Mula.");
+        if (!rateForm.startDate || !rateForm.endDate) return customAlert("Please complete Start Date and End Date.");
+        if (rateForm.endDate < rateForm.startDate) return customAlert("End Date cannot lebih awal from Start Date.");
       }
 
       setIsProcessing(true);
-      setGlobalLoading({ active: true, title: 'Updating Rate...', message: 'Mengemas kini rate dan merekod sejarah...' });
+      setGlobalLoading({ active: true, title: 'Updating Rate...', message: 'Updating rate and merekod history...' });
 
       const oldRate = parseFloat(rateModal.rowData['RATE']) || 0;
       const newRate = parseFloat(rateForm.newRate) || 0;
@@ -1207,8 +1207,8 @@
               newRate: '', hasDuration: false, startDate: window.localTodayStr_(),
               endDate: '', remark: '', fileBase64: '', mimeType: '', fileName: ''
             });
-            customAlert("Berjaya! Perubahan rate telah direkodkan.");
-          } else customAlert("Gagal: " + (res?.message || 'Ralat semasa mengemas kini rate.'));
+            customAlert("Successfully! Perubahan rate has been recorded.");
+          } else customAlert("Failed: " + (res?.message || 'Error during updating rate.'));
         }).catch(err => { setIsProcessing(false); setGlobalLoading({ active: false }); customAlert("Server error: " + err.message); });
     };
 
@@ -1245,7 +1245,7 @@
 
     const activeOwner = activeAccount ? getUserInfo(activeAccount.userId) : null;
     const previewJobCode = `${pad2(jcForm.mainCode)}${pad2(jcForm.subCode)}`;
-    const previewJobName = (jcForm.jobName || `${jcForm.subName} ${jcForm.mainName}`).trim().toUpperCase();
+    const previewJobName = (jcForm.jobName || `${jcForm.subName}${jcForm.mainName}`).trim().toUpperCase();
 
     const handleSwitchActiveBudgetAccount = (accId) => {
       const picked = allowedBudgetAccounts.find(a => a.id === accId);
@@ -1257,8 +1257,8 @@
       return (
         <div className="bg-white rounded-3xl p-10 text-center border border-slate-200 max-w-xl mx-auto mt-10">
           <Lock className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-          <h3 className="font-bold text-slate-800 text-sm">Akses Sub-Halaman Bajet Belum Diaktifkan</h3>
-          <p className="text-xs text-slate-500 mt-1">Sila aktifkan Tab Bajet pada Master Setting.</p>
+          <h3 className="font-bold text-slate-800 text-sm">Access Sub-Halaman Budget Not yet Diaktifkan</h3>
+          <p className="text-xs text-slate-500 mt-1">Please enable Tab Budget on Master Setting.</p>
         </div>
       );
     }
@@ -1267,7 +1267,7 @@
       <div className="w-full mx-auto space-y-4 animate-in fade-in duration-300">
 
         {/* ===================================================================== */}
-        {/* BAR NAVIGASI MULTIPAGE + PEMILIH AKAUN BAJET AKTIF                    */}
+        {/* BAR NAVIGASI MULTIPAGE + PEMILIH ACCOUNT BUDGET ACTIVE */}
         {/* ===================================================================== */}
         <div className="bg-white px-5 py-3.5 rounded-3xl border border-slate-100 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex items-center gap-2 flex-wrap">
@@ -1329,7 +1329,7 @@
                 onClick={() => { setInspectingFromList(false); setActiveSubPage('USER_LIST'); }}
                 className="px-4 py-2 rounded-full text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 cursor-pointer flex items-center gap-1.5"
               >
-                <span>← Kembali ke Senarai Akaun</span>
+                <span>← Back ke Account List</span>
               </button>
             )}
           </div>
@@ -1337,7 +1337,7 @@
           <div className="flex items-center gap-2 flex-wrap">
             {activeSubPage !== 'USER_LIST' && allowedBudgetAccounts.length > 0 && (
               <div className="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 rounded-full px-3 py-1">
-                <span className="text-[10px] font-bold text-emerald-700 uppercase">Akaun:</span>
+                <span className="text-[10px] font-bold text-emerald-700 uppercase">Account:</span>
                 <select
                   value={activeAccount?.id || ''}
                   onChange={e => handleSwitchActiveBudgetAccount(e.target.value)}
@@ -1368,7 +1368,7 @@
         </div>
 
         {/* ===================================================================== */}
-        {/* TAB 1 / MOD SEMAKAN: VIEW BUDGET ESTATE                               */}
+        {/* TAB 1 / MODE SEMAKAN: VIEW BUDGET ESTATE */}
         {/* ===================================================================== */}
         {activeSubPage === 'VIEW_BUDGET' && (canViewBudgetTab || inspectingFromList) && (
           isBudgetLoading ? (
@@ -1378,15 +1378,15 @@
               <div className="w-14 h-14 bg-emerald-50 text-emerald-700 rounded-2xl flex items-center justify-center mx-auto border border-emerald-100">
                 <BarChart3 className="w-7 h-7" />
               </div>
-              <h3 className="font-extrabold text-sm text-slate-800">Tiada Bajet Dipilih / Didaftarkan</h3>
+              <h3 className="font-extrabold text-sm text-slate-800">No Budget Dipilih / Registered</h3>
               <p className="text-xs text-slate-500 max-w-md mx-auto">
                 {canUserListTab
-                  ? 'Sila buka Senarai Akaun untuk memilih akaun ladang atau mendaftarkan pautan Google Sheet bajet baharu.'
-                  : 'Pautan Google Sheet bajet bagi akaun anda belum didaftarkan lagi. Sila hubungi Developer.'}
+                  ? 'Please open Account List for memilih account estate or registering link new budget Google Sheet.'
+                  : 'Google Sheet link budget bagi account anda not registered yet more. Please contact Developer.'}
               </p>
               {canUserListTab && (
                 <button type="button" onClick={() => { setInspectingFromList(false); setActiveSubPage('USER_LIST'); }} className="bg-emerald-800 hover:bg-emerald-900 text-white font-bold px-5 py-2.5 rounded-full text-xs cursor-pointer shadow-sm">
-                  Pergi ke Senarai Akaun →
+                  Go ke Account List →
                 </button>
               )}
             </div>
@@ -1398,7 +1398,7 @@
                     <h3 className="font-extrabold text-sm text-slate-900">Budget Viewer: {activeAccount.name}</h3>
                     {activeOwner && (
                       <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200">
-                        👤 {activeOwner.name} ({activeOwner.id}){activeOwner.kawasan ? ` • ${activeOwner.kawasan}` : ''}
+                        👤 {activeOwner.name} ({activeOwner.id}){activeOwner.kawasan ? `• ${activeOwner.kawasan}` : ''}
                       </span>
                     )}
                   </div>
@@ -1487,7 +1487,7 @@
                 </div>
               </div>
 
-              {/* JADUAL DATA BAJET */}
+              {/* SCHEDULE DATA BUDGET */}
               <div className="overflow-x-auto overflow-y-auto w-full max-h-[55vh]">
                 <table className="w-full text-left text-xs border-collapse relative whitespace-normal break-words">
                   <thead className="sticky top-0 z-20 shadow-xs bg-slate-100">
@@ -1506,13 +1506,13 @@
                       <th className="p-2 text-right w-[8%]">AMOUNT<br />(RM)</th>
                       <th className="p-2 text-center w-[6%]">COST<br />TYPE</th>
                       <th className="p-2 w-[22%]">DETAILS OF EXPENDITURE</th>
-                      <th className="p-2 text-center w-[5%]">PAGE<br />NO</th>
+                      <th className="p-2 text-center w-[5%]">PAGE<br />NO.</th>
                       {canEditRecords && <th className="p-2 text-center w-[8%] bg-slate-200/50">ACTION</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 bg-white">
                     {filteredBudgetData.length === 0 ? (
-                      <tr><td colSpan={canEditRecords ? 16 : 15} className="p-8 text-center text-slate-400 italic font-medium">No records found.</td></tr>
+                      <tr><td colSpan={canEditRecords ? 16 : 15} className="p-8 text-center text-slate-400 italic font-medium">No. records found.</td></tr>
                     ) : (
                       filteredBudgetData.map((row, idx) => (
                         <tr key={idx} className="hover:bg-emerald-50/50 transition-colors group">
@@ -1526,7 +1526,7 @@
                           <td className="p-2 text-right font-medium">{row['UNIT 2'] || '-'}</td>
                           <td className="p-2 text-slate-400 italic">{row['DESC 2'] || '-'}</td>
 
-                          <td className="p-2 text-right font-semibold text-blue-700 cursor-pointer hover:bg-blue-100 transition-colors rounded" onClick={() => handleOpenRateModal(row)} title="Klik untuk Lihat Sejarah / Tukar Rate">
+                          <td className="p-2 text-right font-semibold text-blue-700 cursor-pointer hover:bg-blue-100 transition-colors rounded" onClick={() => handleOpenRateModal(row)} title="Click for View History / Change Rate">
                             <div className="flex justify-between items-center w-full gap-2">
                               <span className="text-xs text-blue-400">{canEditRecords ? '✏️' : '🕒'}</span>
                               <span className="font-bold">{row['RATE'] !== '' ? row['RATE'] : '-'}</span>
@@ -1537,7 +1537,7 @@
                           <td className="p-2 text-right font-black text-slate-800">{formatAmount(row['AMOUNT'])}</td>
                           <td className="p-2 text-center"><span className="bg-slate-100 px-1.5 py-0.5 rounded font-bold border border-slate-200">{row['COST TYPE'] || '-'}</span></td>
                           <td className="p-2 font-semibold text-slate-700">{row['DETAILS OF EXPENDITURE'] || '-'}</td>
-                          <td className="p-2 text-center font-mono text-slate-400">{row['PAGE NO'] || '-'}</td>
+                          <td className="p-2 text-center font-mono text-slate-400">{row['PAGE NO.'] || '-'}</td>
 
                           {canEditRecords && (
                             <td className="p-2 text-center whitespace-nowrap bg-slate-50">
@@ -1558,7 +1558,7 @@
         )}
 
         {/* ===================================================================== */}
-        {/* TAB 2: TABLE SENARAI AKAUN USER (TERMASUK BUTANG PINTAS JOB CODE)     */}
+        {/* TAB 2: TABLE ACCOUNT LIST USER (TERMASUK BUTANG PINTAS JOB CODE) */}
         {/* ===================================================================== */}
         {activeSubPage === 'USER_LIST' && canUserListTab && (
           <div className="space-y-4">
@@ -1566,11 +1566,11 @@
               <div className="p-5 border-b border-slate-100 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h3 className="font-extrabold text-sm text-slate-900 flex items-center gap-2">
-                    <Users className="w-4 h-4 text-emerald-700" /> Senarai Akaun Pengguna & Pautan Bajet
+                    <Users className="w-4 h-4 text-emerald-700" /> List User Account & Link Budget
                   </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">Pilih mana-mana akaun untuk menyemak Bajet, membuka Job Code akaun tersebut, atau tambah pautan Google Sheet.</p>
+                  <p className="text-xs text-slate-500 mt-0.5">Select any account for checking Budget, opening Job Code account that, or add link Google Sheet.</p>
                 </div>
-                <input type="text" placeholder="Cari nama, User ID atau ladang..." value={userSearchQuery} onChange={e => setUserSearchQuery(e.target.value)} className="w-full sm:w-64 rounded-full px-4 py-2 text-xs border border-slate-200 bg-white outline-none focus:border-emerald-600" />
+                <input type="text" placeholder="Search name, User ID or estate..." value={userSearchQuery} onChange={e => setUserSearchQuery(e.target.value)} className="w-full sm:w-64 rounded-full px-4 py-2 text-xs border border-slate-200 bg-white outline-none focus:border-emerald-600" />
               </div>
 
               <div className="overflow-x-auto">
@@ -1580,20 +1580,20 @@
                 <table className="w-full text-left text-xs border-collapse">
                   <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px]">
                     <tr>
-                      <th className="p-3.5 w-10 text-center">No</th>
-                      <th className="p-3.5">Akaun Pengguna</th>
-                      <th className="p-3.5">Ladang / Kawasan</th>
-                      <th className="p-3.5">Pautan Bajet Berdaftar</th>
+                      <th className="p-3.5 w-10 text-center">No.</th>
+                      <th className="p-3.5">User Account</th>
+                      <th className="p-3.5">Estate / Area</th>
+                      <th className="p-3.5">Link Budget Registered</th>
                       <th className="p-3.5 text-center">Tindakan</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 bg-white">
                     {visibleUsersList.length === 0 ? (
-                      <tr><td colSpan="5" className="p-8 text-center text-slate-400 italic">Tiada akaun pengguna ditemui.</td></tr>
+                      <tr><td colSpan="5" className="p-8 text-center text-slate-400 italic">No. user account found.</td></tr>
                     ) : (
                       visibleUsersList.map((u, idx) => {
                         const userBudgets = (accounts || []).filter(acc => String(acc.userId) === String(u.id));
-                        return (
+ return (
                           <tr key={u.id} className="hover:bg-slate-50/80 align-middle">
                             <td className="p-3.5 text-center font-mono text-slate-400">{idx + 1}</td>
                             <td className="p-3.5">
@@ -1612,13 +1612,13 @@
                             <td className="p-3.5">
                               {userBudgets.length === 0 ? (
                                 <span className="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full">
-                                  Belum Dipautkan
+                                  Not yet Dilink
                                 </span>
                               ) : (
                                 <div className="space-y-1.5">
                                   {userBudgets.map(acc => (
                                     <div key={acc.id} className="flex items-center justify-between gap-2 bg-emerald-50/60 border border-emerald-200 rounded-xl px-3 py-1.5">
-                                      <button type="button" onClick={() => handleViewBudget(acc, false, true, true)} className="text-left min-w-0 flex-1 cursor-pointer group" title="Klik untuk buka bajet ini">
+                                      <button type="button" onClick={() => handleViewBudget(acc, false, true, true)} className="text-left min-w-0 flex-1 cursor-pointer group" title="Click for open budget this">
                                         <div className="font-bold text-emerald-900 group-hover:underline truncate">{acc.name}</div>
                                         {isDeveloper && (
                                           <div className="text-[9px] text-slate-500 font-mono truncate max-w-[240px]">{acc.sheetUrl}</div>
@@ -1627,7 +1627,7 @@
                                       {canManageLinks && (
                                         <div className="flex items-center gap-1 shrink-0">
                                           <button type="button" onClick={() => handleEditAccount(acc)} className="p-1 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded cursor-pointer" title="Edit Link"><Edit className="w-3.5 h-3.5" /></button>
-                                          <button type="button" onClick={() => handleDeleteAccount(acc)} className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded cursor-pointer" title="Padam Link"><Trash2 className="w-3.5 h-3.5" /></button>
+                                          <button type="button" onClick={() => handleDeleteAccount(acc)} className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded cursor-pointer" title="Delete Link"><Trash2 className="w-3.5 h-3.5" /></button>
                                         </div>
                                       )}
                                     </div>
@@ -1645,7 +1645,7 @@
                                     userBudgets.length === 0 || isProcessing ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-emerald-800 hover:bg-emerald-900 text-white cursor-pointer shadow-xs'
                                   }`}
                                 >
-                                  <Eye className="w-3.5 h-3.5" /> Lihat Bajet
+                                  <Eye className="w-3.5 h-3.5" /> View Budget
                                 </button>
 
                                 {canViewJobCodeTab && (
@@ -1656,7 +1656,7 @@
                                     className={`px-3 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1 border transition-colors ${
                                       userBudgets.length === 0 || isProcessing ? 'bg-slate-50 text-slate-300 border-slate-200 cursor-not-allowed' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-emerald-200 cursor-pointer'
                                     }`}
-                                    title="Buka Job Code akaun ini"
+                                    title="Open Job Code account this"
                                   >
                                     <Code2 className="w-3.5 h-3.5" /> Job Code
                                   </button>
@@ -1668,7 +1668,7 @@
                                     onClick={() => handleOpenAddLinkForUser(u)}
                                     className="px-3 py-1.5 rounded-full text-[11px] font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 flex items-center gap-1 cursor-pointer transition-colors"
                                   >
-                                    <Plus className="w-3.5 h-3.5" /> Tambah Link
+                                    <Plus className="w-3.5 h-3.5" /> Add Link
                                   </button>
                                 )}
                               </div>
@@ -1697,8 +1697,8 @@
                         <div className="text-[10px] text-slate-400 font-mono truncate">{acc.sheetUrl}</div>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
-                        <button type="button" onClick={() => handleViewBudget(acc, false, true, true)} className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-[10px] font-bold cursor-pointer">Lihat</button>
-                        {canManageLinks && <button type="button" onClick={() => handleEditAccount(acc)} className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-[10px] font-bold cursor-pointer">Pilih User</button>}
+                        <button type="button" onClick={() => handleViewBudget(acc, false, true, true)} className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-[10px] font-bold cursor-pointer">View</button>
+                        {canManageLinks && <button type="button" onClick={() => handleEditAccount(acc)} className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-[10px] font-bold cursor-pointer">Select User</button>}
                       </div>
                     </div>
                   ))}
@@ -1709,14 +1709,14 @@
         )}
 
         {/* ===================================================================== */}
-        {/* TAB 3: JOB CODE (MAIN CODE 01 + SUB CODE 00 -> 0100, AUTO SNO)        */}
+        {/* TAB 3: JOB CODE (MAIN CODE 01 + SUB CODE 00 -> 0100, AUTO SNO) */}
         {/* ===================================================================== */}
         {activeSubPage === 'JOB_CODE' && canViewJobCodeTab && (
           !activeAccount ? (
             <div className="bg-white rounded-3xl p-10 border border-slate-100 shadow-sm text-center space-y-3">
               <Code2 className="w-10 h-10 text-emerald-700 mx-auto" />
-              <h3 className="font-extrabold text-sm text-slate-800">Tiada Akaun Bajet Dipilih</h3>
-              <p className="text-xs text-slate-500">Sila daftarkan atau pilih akaun bajet di Tab Senarai Akaun dahulu untuk mengurus helaian Job Code.</p>
+              <h3 className="font-extrabold text-sm text-slate-800">No Account Budget Dipilih</h3>
+              <p className="text-xs text-slate-500">Please daftarkan or select account budget di Tab Account List dahulu for managing helaian Job Code.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
@@ -1726,7 +1726,7 @@
                     <div>
                       <h3 className="font-extrabold text-sm text-slate-900 flex items-center gap-2">
                         <Code2 className="w-4 h-4 text-emerald-700" />
-                        <span>{jcForm.rowIndex ? 'Kemas Kini Job Code' : 'Daftar Job Code Baharu'}</span>
+                        <span>{jcForm.rowIndex ? 'Update Kini Job Code' : 'Register Job Code New'}</span>
                       </h3>
                       <p className="text-[10px] text-slate-500 mt-0.5">Main Code bermula 01 • Sub Code bermula 00</p>
                     </div>
@@ -1738,8 +1738,8 @@
                   <form onSubmit={handleSaveJobCode} className="p-5 space-y-4">
                     <div className="bg-emerald-900 text-white p-4 rounded-2xl flex items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="text-[9px] font-bold text-emerald-300 uppercase tracking-wider">Pratonton Gabungan Job Code</div>
-                        <div className="text-sm font-extrabold truncate mt-0.5">{previewJobName || 'NAMA JOB CODE...'}</div>
+                        <div className="text-[9px] font-bold text-emerald-300 uppercase tracking-wider">Preview Gabungan Job Code</div>
+                        <div className="text-sm font-extrabold truncate mt-0.5">{previewJobName || 'NAME JOB CODE...'}</div>
                         <div className="text-[10px] text-emerald-200 font-mono mt-0.5">
                           Cost Code: {pad2(jcForm.mainCode) || '--'} + Ele. Code: {pad2(jcForm.subCode) || '--'}
                         </div>
@@ -1756,14 +1756,14 @@
                         {!jcForm.rowIndex && mainCodeGroups.length > 0 && (
                           <div className="inline-flex bg-white border border-slate-200 rounded-full p-0.5">
                             <button type="button" onClick={() => handleSwitchJcMainMode('EXISTING')} className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold cursor-pointer ${jcMainMode === 'EXISTING' ? 'bg-emerald-800 text-white' : 'text-slate-500'}`}>Sedia Ada</button>
-                            <button type="button" onClick={() => handleSwitchJcMainMode('NEW')} className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold cursor-pointer ${jcMainMode === 'NEW' ? 'bg-emerald-800 text-white' : 'text-slate-500'}`}>+ Baharu</button>
+                            <button type="button" onClick={() => handleSwitchJcMainMode('NEW')} className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold cursor-pointer ${jcMainMode === 'NEW' ? 'bg-emerald-800 text-white' : 'text-slate-500'}`}>+ New</button>
                           </div>
                         )}
                       </div>
 
                       {jcMainMode === 'EXISTING' && mainCodeGroups.length > 0 && !jcForm.rowIndex ? (
                         <div>
-                          <label className="block text-[10px] font-bold text-slate-600 mb-1">Pilih Main Code Sedia Ada *</label>
+                          <label className="block text-[10px] font-bold text-slate-600 mb-1">Select Main Code Sedia Ada *</label>
                           <select required value={jcForm.mainCode} onChange={e => handleSelectExistingMain(e.target.value)} className="w-full rounded-xl p-2.5 text-xs border border-slate-200 bg-white font-bold text-slate-800 outline-none focus:border-emerald-600 cursor-pointer">
                             {mainCodeGroups.map(g => <option key={g.code} value={g.code}>{g.code} — {g.name} ({g.count} sub)</option>)}
                           </select>
@@ -1775,8 +1775,8 @@
                             <input type="text" required maxLength={4} placeholder="01" value={jcForm.mainCode} onChange={e => setJcForm(prev => ({ ...prev, mainCode: e.target.value.replace(/\s+/g, '') }))} onBlur={() => setJcForm(prev => ({ ...prev, mainCode: pad2(prev.mainCode) }))} className="w-full rounded-xl p-2.5 text-xs border border-emerald-300 bg-white font-mono font-black text-center text-emerald-900 outline-none focus:border-emerald-600" />
                           </div>
                           <div className="col-span-2">
-                            <label className="block text-[10px] font-bold text-slate-600 mb-1">Nama Main Code *</label>
-                            <input type="text" required placeholder="Contoh: WEEDING" value={jcForm.mainName} onChange={e => handleJcTextChange('mainName', e.target.value)} className="w-full rounded-xl p-2.5 text-xs border border-slate-200 bg-white font-bold uppercase outline-none focus:border-emerald-600" />
+                            <label className="block text-[10px] font-bold text-slate-600 mb-1">Main Code Name *</label>
+                            <input type="text" required placeholder="Sample: WEEDING" value={jcForm.mainName} onChange={e => handleJcTextChange('mainName', e.target.value)} className="w-full rounded-xl p-2.5 text-xs border border-slate-200 bg-white font-bold uppercase outline-none focus:border-emerald-600" />
                           </div>
                         </div>
                       )}
@@ -1790,16 +1790,16 @@
                           <input type="text" required maxLength={4} placeholder="00" value={jcForm.subCode} onChange={e => setJcForm(prev => ({ ...prev, subCode: e.target.value.replace(/\s+/g, '') }))} onBlur={() => setJcForm(prev => ({ ...prev, subCode: pad2(prev.subCode) }))} className="w-full rounded-xl p-2.5 text-xs border border-blue-300 bg-white font-mono font-black text-center text-blue-900 outline-none focus:border-blue-600" />
                         </div>
                         <div className="col-span-2">
-                          <label className="block text-[10px] font-bold text-slate-600 mb-1">Nama Sub Code *</label>
-                          <input type="text" required placeholder="Contoh: CIRCLE / INTERROW" value={jcForm.subName} onChange={e => handleJcTextChange('subName', e.target.value)} className="w-full rounded-xl p-2.5 text-xs border border-slate-200 bg-white font-bold uppercase outline-none focus:border-emerald-600" />
+                          <label className="block text-[10px] font-bold text-slate-600 mb-1">Sub Code Name *</label>
+                          <input type="text" required placeholder="Sample: CIRCLE / INTERROW" value={jcForm.subName} onChange={e => handleJcTextChange('subName', e.target.value)} className="w-full rounded-xl p-2.5 text-xs border border-slate-200 bg-white font-bold uppercase outline-none focus:border-emerald-600" />
                         </div>
                       </div>
                     </div>
 
                     <div className="grid grid-cols-3 gap-2.5">
                       <div className="col-span-2">
-                        <label className="block text-[10px] font-bold text-slate-600 mb-1">Nama Gabungan Job Code *</label>
-                        <input type="text" required placeholder="Contoh: CIRCLE WEEDING" value={jcForm.jobName} onChange={e => setJcForm(prev => ({ ...prev, jobName: e.target.value.toUpperCase(), jobNameManual: true }))} className="w-full rounded-xl p-2.5 text-xs border border-slate-200 bg-slate-50 font-bold uppercase outline-none focus:border-emerald-600" />
+                        <label className="block text-[10px] font-bold text-slate-600 mb-1">Name Gabungan Job Code *</label>
+                        <input type="text" required placeholder="Sample: CIRCLE WEEDING" value={jcForm.jobName} onChange={e => setJcForm(prev => ({ ...prev, jobName: e.target.value.toUpperCase(), jobNameManual: true }))} className="w-full rounded-xl p-2.5 text-xs border border-slate-200 bg-slate-50 font-bold uppercase outline-none focus:border-emerald-600" />
                       </div>
                       <div>
                         <label className="block text-[10px] font-bold text-slate-600 mb-1">Cost Type</label>
@@ -1811,16 +1811,16 @@
                     </div>
 
                     <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
-                      {jcForm.rowIndex && <button type="button" onClick={() => resetJcFormSmart(jobCodes)} className="px-4 py-2.5 rounded-full text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 cursor-pointer">Batal Edit</button>}
+                      {jcForm.rowIndex && <button type="button" onClick={() => resetJcFormSmart(jobCodes)} className="px-4 py-2.5 rounded-full text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 cursor-pointer">Cancel Edit</button>}
                       <button type="submit" disabled={isProcessing} className={`px-6 py-2.5 rounded-full text-xs font-bold text-white shadow-sm cursor-pointer flex items-center gap-2 ${jcForm.rowIndex ? 'bg-amber-600 hover:bg-amber-700' : 'bg-emerald-800 hover:bg-emerald-900'}`}>
-                        {isProcessing ? <><LoadingSpinner /> Menyimpan...</> : (jcForm.rowIndex ? 'Simpan Perubahan' : '+ Simpan Job Code')}
+                        {isProcessing ? <><LoadingSpinner /> Saving...</> : (jcForm.rowIndex ? 'Save Changes' : '+ Save Job Code')}
                       </button>
                     </div>
                   </form>
                 </div>
               )}
 
-              <div className={`${canCreateJobCode ? 'xl:col-span-8' : 'xl:col-span-12'} bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden`}>
+              <div className={`${canCreateJobCode ? 'xl:col-span-8' : 'xl:col-span-12'}bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden`}>
                 <div className="p-4 border-b border-slate-100 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <h3 className="font-extrabold text-sm text-slate-900">Senarai Job Code — {activeAccount.name}</h3>
@@ -1828,11 +1828,11 @@
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <select value={jcFilterMain} onChange={e => setJcFilterMain(e.target.value)} className="border border-slate-200 rounded-full px-3 py-1.5 text-xs font-bold bg-white outline-none focus:border-emerald-600 cursor-pointer">
-                      <option value="">Semua Main Code</option>
+                      <option value="">All Main Code</option>
                       {mainCodeGroups.map(g => <option key={g.code} value={g.code}>{g.code} — {g.name}</option>)}
                     </select>
-                    <input type="text" placeholder="Cari kod atau nama kerja..." value={jcSearch} onChange={e => setJcSearch(e.target.value)} className="border border-slate-200 rounded-full px-3.5 py-1.5 text-xs bg-white outline-none focus:border-emerald-600 w-48" />
-                    <button type="button" onClick={() => fetchJobCodes(activeAccount.sheetUrl, false)} className="p-2 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 cursor-pointer" title="Muat Semula">
+                    <input type="text" placeholder="Search code or name work..." value={jcSearch} onChange={e => setJcSearch(e.target.value)} className="border border-slate-200 rounded-full px-3.5 py-1.5 text-xs bg-white outline-none focus:border-emerald-600 w-48" />
+                    <button type="button" onClick={() => fetchJobCodes(activeAccount.sheetUrl, false)} className="p-2 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 cursor-pointer" title="Refresh">
                       <RefreshCw className={`w-3.5 h-3.5 ${isJobCodeLoading ? 'animate-spin' : ''}`} />
                     </button>
                   </div>
@@ -1849,16 +1849,16 @@
                         <th className="p-3 text-center">Job Code</th>
                         <th className="p-3">Main Code (Cost)</th>
                         <th className="p-3">Sub Code (Ele.)</th>
-                        <th className="p-3">Nama Job Code</th>
+                        <th className="p-3">Name Job Code</th>
                         <th className="p-3 text-center">Type</th>
                         {canCreateJobCode && <th className="p-3 text-center">Tindakan</th>}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 bg-white">
                       {isJobCodeLoading && jobCodes.length === 0 ? (
-                        <tr><td colSpan={canCreateJobCode ? 7 : 6} className="p-8 text-center text-slate-500 text-xs font-bold">Memuatkan senarai Job Code...</td></tr>
+                        <tr><td colSpan={canCreateJobCode ? 7 : 6} className="p-8 text-center text-slate-500 text-xs font-bold">Memuatkan list Job Code...</td></tr>
                       ) : paginatedJobCodes.length === 0 ? (
-                        <tr><td colSpan={canCreateJobCode ? 7 : 6} className="p-10 text-center text-slate-400 italic text-xs">Tiada Job Code didaftarkan lagi.</td></tr>
+                        <tr><td colSpan={canCreateJobCode ? 7 : 6} className="p-10 text-center text-slate-400 italic text-xs">No Job Code registered more.</td></tr>
                       ) : (
                         paginatedJobCodes.map(jc => (
                           <tr key={`${jc._rowIndex}-${jc.JOB_CODE}`} className="hover:bg-emerald-50/40 transition-colors">
@@ -1897,27 +1897,27 @@
         )}
 
         {/* ===================================================================== */}
-        {/* TAB 4: EXP CLS & AREA CODE (TAMBAH / EDIT / IMPORT SEDIA ADA)         */}
+        {/* TAB 4: EXP CLS & AREA CODE (ADD / EDIT / IMPORT SEDIA ADA) */}
         {/* ===================================================================== */}
         {activeSubPage === 'EXP_AREA' && canViewExpAreaTab && (
           !activeAccount ? (
             <div className="bg-white rounded-3xl p-10 border border-slate-100 shadow-sm text-center space-y-3">
               <MapPin className="w-10 h-10 text-emerald-700 mx-auto" />
-              <h3 className="font-extrabold text-sm text-slate-800">Tiada Akaun Bajet Dipilih</h3>
-              <p className="text-xs text-slate-500">Sila pilih akaun bajet terlebih dahulu untuk mengurus senarai EXP CLS & AREA CODE.</p>
+              <h3 className="font-extrabold text-sm text-slate-800">No Account Budget Dipilih</h3>
+              <p className="text-xs text-slate-500">Please select a budget account first for managing list EXP CLS & AREA CODE.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-              {/* BORANG DAFTAR EXP CLS / AREA CODE */}
+              {/* BORANG REGISTER EXP CLS / AREA CODE */}
               {canManageExpArea && (
                 <div className="xl:col-span-4 bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
                   <div className="p-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
                     <div>
                       <h3 className="font-extrabold text-sm text-slate-900 flex items-center gap-2">
                         <MapPin className="w-4 h-4 text-emerald-700" />
-                        <span>{eaForm.rowIndex ? 'Kemas Kini Kod' : 'Daftar EXP CLS / AREA CODE'}</span>
+                        <span>{eaForm.rowIndex ? 'Update Kini Code' : 'Register EXP CLS / AREA CODE'}</span>
                       </h3>
-                      <p className="text-[10px] text-slate-500 mt-0.5">Digunakan sebagai senarai dropdown rasmi borang bajet</p>
+                      <p className="text-[10px] text-slate-500 mt-0.5">Used as list dropdown official borang budget</p>
                     </div>
                     <span className="px-2.5 py-1 rounded-full text-[10px] font-black font-mono bg-emerald-100 text-emerald-900 border border-emerald-200">
                       SNO #{eaForm.rowIndex ? (expAreaList.find(x => x._rowIndex === eaForm.rowIndex)?.SNO || '-') : nextExpAreaSno}
@@ -1951,11 +1951,11 @@
                     {eaForm.type === 'EXP_CLS' ? (
                       <div className="space-y-3">
                         <div>
-                          <label className="block text-[10px] font-bold text-slate-600 mb-1">Kod EXP CLS *</label>
+                          <label className="block text-[10px] font-bold text-slate-600 mb-1">Code EXP CLS *</label>
                           <input
                             type="text"
                             required
-                            placeholder="Contoh: PM / PR / IM"
+                            placeholder="Sample: PM / PR / IM"
                             value={eaForm.expCls}
                             onChange={e => setEaForm({ ...eaForm, expCls: e.target.value.toUpperCase() })}
                             className="w-full rounded-xl p-2.5 text-xs border border-emerald-300 bg-white font-mono font-black uppercase outline-none focus:border-emerald-600"
@@ -1965,7 +1965,7 @@
                           <label className="block text-[10px] font-bold text-slate-600 mb-1">Keterangan (Opsional)</label>
                           <input
                             type="text"
-                            placeholder="Contoh: PALM MATURE / REPLANTING"
+                            placeholder="Sample: PALM MATURE / REPLANTING"
                             value={eaForm.description}
                             onChange={e => setEaForm({ ...eaForm, description: e.target.value.toUpperCase() })}
                             className="w-full rounded-xl p-2.5 text-xs border border-slate-200 bg-slate-50 font-bold uppercase outline-none focus:border-emerald-600"
@@ -1975,25 +1975,25 @@
                     ) : (
                       <div className="space-y-3">
                         <div>
-                          <label className="block text-[10px] font-bold text-slate-600 mb-1">Pautkan kepada EXP CLS *</label>
+                          <label className="block text-[10px] font-bold text-slate-600 mb-1">Link to EXP CLS *</label>
                           <select
                             required
                             value={eaForm.expCls}
                             onChange={e => setEaForm({ ...eaForm, expCls: e.target.value })}
                             className="w-full rounded-xl p-2.5 text-xs border border-slate-200 bg-white font-bold outline-none focus:border-emerald-600 cursor-pointer"
                           >
-                            <option value="ALL">ALL (Semua EXP CLS)</option>
+                            <option value="ALL">ALL (All EXP CLS)</option>
                             {recordExpClsOptions.map(opt => (
-                              <option key={opt.code} value={opt.code}>{opt.code}{opt.label ? ` — ${opt.label}` : ''}</option>
+                              <option key={opt.code} value={opt.code}>{opt.code}{opt.label ? `— ${opt.label}` : ''}</option>
                             ))}
                           </select>
                         </div>
                         <div>
-                          <label className="block text-[10px] font-bold text-slate-600 mb-1">Kod AREA CODE *</label>
+                          <label className="block text-[10px] font-bold text-slate-600 mb-1">Code AREA CODE *</label>
                           <input
                             type="text"
                             required
-                            placeholder="Contoh: 01E / 21A / 23B"
+                            placeholder="Sample: 01E / 21A / 23B"
                             value={eaForm.areaCode}
                             onChange={e => setEaForm({ ...eaForm, areaCode: e.target.value.toUpperCase() })}
                             className="w-full rounded-xl p-2.5 text-xs border border-blue-300 bg-white font-mono font-black uppercase outline-none focus:border-blue-600"
@@ -2003,7 +2003,7 @@
                           <label className="block text-[10px] font-bold text-slate-600 mb-1">Keterangan / Keluasan (Opsional)</label>
                           <input
                             type="text"
-                            placeholder="Contoh: BLOCK 01E - 300.87 HA"
+                            placeholder="Sample: BLOCK 01E - 300.87 HA"
                             value={eaForm.description}
                             onChange={e => setEaForm({ ...eaForm, description: e.target.value.toUpperCase() })}
                             className="w-full rounded-xl p-2.5 text-xs border border-slate-200 bg-slate-50 font-bold uppercase outline-none focus:border-emerald-600"
@@ -2014,18 +2014,18 @@
 
                     <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
                       {eaForm.rowIndex && (
-                        <button type="button" onClick={() => setEaForm({ rowIndex: null, type: 'EXP_CLS', expCls: '', areaCode: '', description: '' })} className="px-4 py-2 rounded-full text-xs font-bold bg-slate-100 text-slate-600 cursor-pointer">Batal</button>
+                        <button type="button" onClick={() => setEaForm({ rowIndex: null, type: 'EXP_CLS', expCls: '', areaCode: '', description: '' })} className="px-4 py-2 rounded-full text-xs font-bold bg-slate-100 text-slate-600 cursor-pointer">Cancel</button>
                       )}
                       <button type="submit" disabled={isProcessing} className={`px-6 py-2.5 rounded-full text-xs font-bold text-white cursor-pointer flex items-center gap-2 ${eaForm.rowIndex ? 'bg-amber-600 hover:bg-amber-700' : 'bg-emerald-800 hover:bg-emerald-900'}`}>
-                        {isProcessing ? <><LoadingSpinner /> Menyimpan...</> : (eaForm.rowIndex ? 'Simpan Perubahan' : '+ Simpan Kod')}
+                        {isProcessing ? <><LoadingSpinner /> Saving...</> : (eaForm.rowIndex ? 'Save Changes' : '+ Save Code')}
                       </button>
                     </div>
                   </form>
                 </div>
               )}
 
-              {/* JADUAL SENARAI EXP CLS & AREA CODE */}
-              <div className={`${canManageExpArea ? 'xl:col-span-8' : 'xl:col-span-12'} bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden`}>
+              {/* SCHEDULE LIST EXP CLS & AREA CODE */}
+              <div className={`${canManageExpArea ? 'xl:col-span-8' : 'xl:col-span-12'}bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden`}>
                 <div className="p-4 border-b border-slate-100 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <h3 className="font-extrabold text-sm text-slate-900">Senarai EXP CLS & AREA CODE — {activeAccount.name}</h3>
@@ -2034,15 +2034,15 @@
                   <div className="flex flex-wrap items-center gap-2">
                     {canManageExpArea && (
                       <button type="button" onClick={handleImportExpArea} className="px-3.5 py-1.5 rounded-full text-[11px] font-bold bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 cursor-pointer">
-                        + Import Dari Data Bajet
+                        + Import From Data Budget
                       </button>
                     )}
                     <select value={eaFilterType} onChange={e => setEaFilterType(e.target.value)} className="border border-slate-200 rounded-full px-3 py-1.5 text-xs font-bold bg-white outline-none cursor-pointer">
-                      <option value="ALL">Semua Jenis</option>
-                      <option value="EXP_CLS">EXP CLS Sahaja</option>
-                      <option value="AREA_CODE">AREA CODE Sahaja</option>
+                      <option value="ALL">All Types</option>
+                      <option value="EXP_CLS">EXP CLS Only</option>
+                      <option value="AREA_CODE">AREA CODE Only</option>
                     </select>
-                    <input type="text" placeholder="Cari kod..." value={eaSearch} onChange={e => setEaSearch(e.target.value)} className="border border-slate-200 rounded-full px-3.5 py-1.5 text-xs bg-white outline-none w-36" />
+                    <input type="text" placeholder="Search code..." value={eaSearch} onChange={e => setEaSearch(e.target.value)} className="border border-slate-200 rounded-full px-3.5 py-1.5 text-xs bg-white outline-none w-36" />
                     <button type="button" onClick={() => fetchExpArea(activeAccount.sheetUrl, false)} className="p-2 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 cursor-pointer">
                       <RefreshCw className={`w-3.5 h-3.5 ${isExpAreaLoading ? 'animate-spin' : ''}`} />
                     </button>
@@ -2068,7 +2068,7 @@
                       {isExpAreaLoading && expAreaList.length === 0 ? (
                         <tr><td colSpan={canManageExpArea ? 6 : 5} className="p-8 text-center text-slate-500 text-xs font-bold">Memuatkan...</td></tr>
                       ) : filteredExpArea.length === 0 ? (
-                        <tr><td colSpan={canManageExpArea ? 6 : 5} className="p-10 text-center text-slate-400 italic text-xs">Tiada rekod. Klik <strong>+ Import Dari Data Bajet</strong> untuk menarik semua EXP CLS & AREA CODE sedia ada secara automatik.</td></tr>
+                        <tr><td colSpan={canManageExpArea ? 6 : 5} className="p-10 text-center text-slate-400 italic text-xs">No record. Click <strong>+ Import From Data Budget</strong> for fetching all EXP CLS & AREA CODE sedia ada automatically.</td></tr>
                       ) : (
                         filteredExpArea.map(r => (
                           <tr key={`${r._rowIndex}-${r.TYPE}-${r.EXP_CLS}-${r.AREA_CODE}`} className="hover:bg-emerald-50/40">
@@ -2107,25 +2107,25 @@
             <div className="bg-white rounded-3xl p-6 max-w-xl w-full shadow-2xl animate-in zoom-in-95 duration-200">
               <div className="flex justify-between items-center border-b border-slate-100 pb-3 mb-4">
                 <h3 className={`text-sm font-bold ${editingId ? 'text-amber-900' : 'text-slate-800'}`}>
-                  {editingId ? 'Kemas Kini Maklumat Sheet Bajet' : 'Add New Budget Sheet'}
+                  {editingId ? 'Update Kini Information Sheet Budget' : 'Add New Budget Sheet'}
                 </h3>
                 <button type="button" onClick={() => { setIsAccountModalOpen(false); setEditingId(null); setForm({ userId: '', name: '', sheetUrl: '', folderId: '' }); }} className="text-slate-400 hover:text-rose-500 p-1.5 rounded-full hover:bg-slate-100 cursor-pointer"><XIcon className="w-5 h-5" /></button>
               </div>
 
               <form onSubmit={handleSaveAccount} className="space-y-4">
                 <div className="bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200">
-                  <label className="block text-xs font-extrabold text-emerald-900 mb-1.5">1. Akaun Pengguna (Pemilik Bajet) *</label>
+                  <label className="block text-xs font-extrabold text-emerald-900 mb-1.5">1. User Account (Pemilik Budget) *</label>
                   <select required disabled={lockModalUser} className="w-full rounded-xl p-3 text-xs border border-emerald-300 outline-none focus:border-emerald-600 bg-white font-bold text-slate-800 cursor-pointer disabled:bg-slate-100" value={form.userId || ''} onChange={e => handleSelectBudgetUser(e.target.value)}>
-                    <option value="">-- Sila Pilih Akaun User Terdaftar --</option>
+                    <option value="">-- Please Select Account User Terdaftar --</option>
                     {visibleUsersList.map(u => <option key={u.id} value={u.id}>{u.name} - {u.kawasan || u.role} ({u.id})</option>)}
                   </select>
-                  {!form.userId && <p className="text-[10px] text-amber-700 font-semibold mt-1.5">* Sila pilih akaun pengguna dahulu.</p>}
+                  {!form.userId && <p className="text-[10px] text-amber-700 font-semibold mt-1.5">* Please select a user account first.</p>}
                 </div>
 
                 <div className={`space-y-4 transition-opacity ${!form.userId ? 'opacity-45 pointer-events-none select-none' : ''}`}>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">2. Nama Fail Google Sheet Bajet *</label>
-                    <input type="text" required disabled={!form.userId} placeholder="Contoh: Budget - LADANG..." className="w-full rounded-xl p-3 text-xs border border-slate-200 bg-slate-50 font-bold text-slate-800 outline-none focus:border-emerald-600" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
+                    <label className="block text-xs font-bold text-slate-700 mb-1">2. Name Google Sheet file Budget *</label>
+                    <input type="text" required disabled={!form.userId} placeholder="Sample: Budget - ESTATE..." className="w-full rounded-xl p-3 text-xs border border-slate-200 bg-slate-50 font-bold text-slate-800 outline-none focus:border-emerald-600" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
                   </div>
 
                   {editingId ? (
@@ -2135,28 +2135,28 @@
                     </div>
                   ) : (
                     <div className="bg-blue-50/70 border border-blue-200 rounded-2xl p-3.5 text-xs text-blue-900 space-y-1">
-                      <div className="font-extrabold">3. Lokasi Penciptaan Automatik (Google Drive)</div>
+                      <div className="font-extrabold">3. Location Penciptaan Automatically (Google Drive)</div>
                       <p className="text-[11px] text-blue-800">
-                        Fail Google Sheet baharu akan dijana secara automatik di dalam folder Drive akaun ini.
+                        File new Google Sheet will generated automatically inside account Drive folder this.
                       </p>
                       <div className="text-[10px] font-mono bg-white px-2.5 py-1.5 rounded-lg border border-blue-200 text-slate-700">
-                        Folder ID: <strong>{form.folderId || 'Auto-kesan dari Master Sheet / Induk'}</strong>
+                        Folder ID: <strong>{form.folderId || 'Auto-kesan from Master Sheet / Induk'}</strong>
                       </div>
                     </div>
                   )}
 
                   {isDeveloper && (
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">4. Drive Folder ID (Auto dari Akaun)</label>
-                      <input type="text" disabled={!form.userId} placeholder="Auto-isi dari DriveFolderId akaun" className="w-full rounded-xl p-3 text-xs border border-slate-200 bg-slate-50 font-mono text-slate-700 outline-none focus:border-emerald-600" value={form.folderId} onChange={e => setForm({ ...form, folderId: e.target.value })} />
+                      <label className="block text-xs font-bold text-slate-700 mb-1">4. Drive Folder ID (Auto from Account)</label>
+                      <input type="text" disabled={!form.userId} placeholder="Auto-fill from DriveFolderId account" className="w-full rounded-xl p-3 text-xs border border-slate-200 bg-slate-50 font-mono text-slate-700 outline-none focus:border-emerald-600" value={form.folderId} onChange={e => setForm({ ...form, folderId: e.target.value })} />
                     </div>
                   )}
                 </div>
 
                 <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
-                  <button type="button" onClick={() => { setIsAccountModalOpen(false); setEditingId(null); }} className="px-5 py-2.5 rounded-full text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 cursor-pointer">Batal</button>
+                  <button type="button" onClick={() => { setIsAccountModalOpen(false); setEditingId(null); }} className="px-5 py-2.5 rounded-full text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 cursor-pointer">Cancel</button>
                   <button type="submit" disabled={!form.userId || isProcessing} className={`font-bold py-2.5 px-6 rounded-full text-xs text-white flex items-center gap-2 ${(!form.userId || isProcessing) ? 'opacity-50 cursor-not-allowed bg-slate-400' : (editingId ? 'bg-amber-600 hover:bg-amber-700 cursor-pointer' : 'bg-emerald-700 hover:bg-emerald-800 cursor-pointer')}`}>
-                    {isProcessing ? <><LoadingSpinner /> Mencipta Sheet...</> : (editingId ? 'Simpan Perubahan' : '+ Add Sheet')}
+                    {isProcessing ? <><LoadingSpinner /> Mencipta Sheet...</> : (editingId ? 'Save Changes' : '+ Add Sheet')}
                   </button>
                 </div>
               </form>
@@ -2164,7 +2164,7 @@
           </div>
         )}
 
-        {/* MODAL: ADD / EDIT BARIS BAJET (STRICT DROPDOWN + AUTO-SUGGEST + TIADA AUTO DETAILS) */}
+        {/* MODAL: ADD / EDIT ROW BUDGET (STRICT DROPDOWN + AUTO-SUGGEST + NO AUTO DETAILS) */}
         {recordModal.isOpen && (
           <div className="fixed inset-0 bg-slate-900/60 z-[99999] flex items-center justify-center p-4 backdrop-blur-sm">
             <div className="bg-white rounded-3xl p-6 w-full max-w-4xl shadow-2xl max-h-[90vh] flex flex-col">
@@ -2173,7 +2173,7 @@
                   <h3 className="font-bold text-slate-900 text-base">{recordModal.mode === 'ADD' ? 'Add New Budget Record' : 'Edit Budget Record'}</h3>
                   {recordModal.mode === 'ADD' && (
                     <p className="text-[10px] text-slate-500 mt-0.5">
-                      SNO tertinggi sedia ada: <strong className="font-mono text-emerald-800">{highestBudgetSno}</strong> → Rekod baharu disambung automatik sebagai <strong className="font-mono text-emerald-800">{highestBudgetSno + 1}</strong>.
+                      SNO tertinggi sedia ada: <strong className="font-mono text-emerald-800">{highestBudgetSno}</strong> → Record new disambung automatically as <strong className="font-mono text-emerald-800">{highestBudgetSno + 1}</strong>.
                     </p>
                   )}
                 </div>
@@ -2195,7 +2195,7 @@
                   <StrictCodeCombobox
                     label="EXP CLS"
                     required
-                    placeholder="Taip / Pilih..."
+                    placeholder="Type / Select..."
                     value={recordModal.data['EXP CLS']}
                     options={recordExpClsOptions}
                     onChange={val => setRecordModal(prev => ({ ...prev, data: { ...prev.data, 'EXP CLS': val, 'AREA CODE': '' } }))}
@@ -2204,7 +2204,7 @@
                   <StrictCodeCombobox
                     label="AREA CODE"
                     required
-                    placeholder="Taip / Pilih..."
+                    placeholder="Type / Select..."
                     value={recordModal.data['AREA CODE']}
                     options={recordAreaCodeOptions}
                     onChange={val => setRecordModal(prev => ({ ...prev, data: { ...prev.data, 'AREA CODE': val } }))}
@@ -2251,11 +2251,11 @@
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-3 pt-2">
                   <div className="md:col-span-5">
                     <label className="block text-[10px] font-bold text-slate-600 mb-1">DETAILS OF EXPENDITURE</label>
-                    <input type="text" placeholder="Taip butiran perbelanjaan..." className="w-full border border-slate-200 rounded-lg p-2 text-xs bg-white font-semibold" value={recordModal.data['DETAILS OF EXPENDITURE']} onChange={e => setRecordModal({ ...recordModal, data: { ...recordModal.data, 'DETAILS OF EXPENDITURE': e.target.value } })} />
+                    <input type="text" placeholder="Type details expense..." className="w-full border border-slate-200 rounded-lg p-2 text-xs bg-white font-semibold" value={recordModal.data['DETAILS OF EXPENDITURE']} onChange={e => setRecordModal({ ...recordModal, data: { ...recordModal.data, 'DETAILS OF EXPENDITURE': e.target.value } })} />
                   </div>
                   <div className="md:col-span-3"><label className="block text-[10px] font-black text-emerald-800 mb-1">AMOUNT (RM)</label><input type="number" step="0.01" required className="w-full border border-emerald-300 rounded-lg p-2 text-xs bg-emerald-50 text-right font-black text-emerald-900" value={recordModal.data['AMOUNT']} onChange={e => setRecordModal({ ...recordModal, data: { ...recordModal.data, 'AMOUNT': e.target.value } })} /></div>
                   <div className="md:col-span-2"><label className="block text-[10px] font-bold text-slate-600 mb-1">COST TYPE</label><input type="text" className="w-full border border-slate-200 rounded-lg p-2 text-xs bg-white text-center uppercase" value={recordModal.data['COST TYPE']} onChange={e => setRecordModal({ ...recordModal, data: { ...recordModal.data, 'COST TYPE': e.target.value } })} /></div>
-                  <div className="md:col-span-2"><label className="block text-[10px] font-bold text-slate-600 mb-1">PAGE NO</label><input type="text" className="w-full border border-slate-200 rounded-lg p-2 text-xs bg-white text-center font-mono" value={recordModal.data['PAGE NO']} onChange={e => setRecordModal({ ...recordModal, data: { ...recordModal.data, 'PAGE NO': e.target.value } })} /></div>
+                  <div className="md:col-span-2"><label className="block text-[10px] font-bold text-slate-600 mb-1">PAGE NO.</label><input type="text" className="w-full border border-slate-200 rounded-lg p-2 text-xs bg-white text-center font-mono" value={recordModal.data['PAGE NO.']} onChange={e => setRecordModal({ ...recordModal, data: { ...recordModal.data, 'PAGE NO.': e.target.value } })} /></div>
                 </div>
                 <div className="flex justify-end gap-3 pt-6 border-t border-slate-100">
                   <button type="button" onClick={() => setRecordModal({ isOpen: false, mode: 'ADD', rowIndex: null, data: initialRecordForm })} className="px-6 py-2.5 rounded-full text-xs font-bold text-slate-600 bg-slate-100 cursor-pointer">Cancel</button>
@@ -2305,13 +2305,13 @@
               {rateModal.mode === 'HISTORY' && (
                 <div className="flex-1 overflow-y-auto custom-scrollbar p-5 bg-white">
                   {isHistoryLoading ? (
-                    <div className="p-8 text-center text-slate-500 text-xs font-bold flex items-center justify-center gap-2"><LoadingSpinner /> Memuatkan sejarah...</div>
+                    <div className="p-8 text-center text-slate-500 text-xs font-bold flex items-center justify-center gap-2"><LoadingSpinner /> Memuatkan history...</div>
                   ) : (
                     <table className="w-full text-left text-xs border-collapse">
                       <thead className="bg-slate-50 border-y border-slate-200">
                         <tr>
                           <th className="p-3 text-[10px] text-slate-500">Date Recorded</th>
-                          <th className="p-3 text-[10px] text-slate-500 text-center">Tempoh / Status</th>
+                          <th className="p-3 text-[10px] text-slate-500 text-center">Period / Status</th>
                           <th className="p-3 text-[10px] text-slate-500 text-center">Changes</th>
                           <th className="p-3 text-[10px] text-slate-500">Remarks</th>
                           <th className="p-3 text-[10px] text-slate-500 text-center">Attachment</th>
@@ -2319,7 +2319,7 @@
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {currentItemHistory.length === 0 ? (
-                          <tr><td colSpan="5" className="p-8 text-center text-slate-400 italic">No rate changes history found for this item.</td></tr>
+                          <tr><td colSpan="5" className="p-8 text-center text-slate-400 italic">No. rate changes history found for this item.</td></tr>
                         ) : (
                           currentItemHistory.map((log, i) => {
                             const isPerm = log.IsPermanent === 'YES' || !log.EndDate || log.EndDate === '-';
@@ -2327,9 +2327,9 @@
                             let badge = isPerm
                               ? <span className="text-[9px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">KEKAL</span>
                               : (todayStr > log.EndDate
-                                  ? <span className="text-[9px] font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full">TAMAT</span>
+ ? <span className="text-[9px] font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full">TAMAT</span>
                                   : <span className="text-[9px] font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full">AKTIF ({log.StartDate} - {log.EndDate})</span>);
-                            return (
+ return (
                               <tr key={i} className="hover:bg-slate-50">
                                 <td className="p-3 font-mono text-[10px] text-slate-500">{log.Timestamp}</td>
                                 <td className="p-3 text-center">{badge}</td>
@@ -2338,7 +2338,7 @@
                                 </td>
                                 <td className="p-3 text-[10px] text-slate-700">{log.Remark || '-'}</td>
                                 <td className="p-3 text-center">
-                                  {log.AttachmentUrl ? <a href={log.AttachmentUrl} target="_blank" rel="noopener noreferrer" className="text-[10px] font-bold bg-blue-600 text-white px-3 py-1 rounded-lg">Dokumen</a> : '-'}
+                                  {log.AttachmentUrl ? <a href={log.AttachmentUrl} target="_blank" rel="noopener noreferrer" className="text-[10px] font-bold bg-blue-600 text-white px-3 py-1 rounded-lg">Document</a> : '-'}
                                 </td>
                               </tr>
                             );
@@ -2366,7 +2366,7 @@
                   <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
                     <label className="flex items-center gap-3 cursor-pointer">
                       <input type="checkbox" className="w-4 h-4 accent-blue-600" checked={rateForm.hasDuration} onChange={e => setRateForm({ ...rateForm, hasDuration: e.target.checked })} />
-                      <span className="text-xs font-bold text-slate-800">Tetapkan Tempoh Aktif (Start & End Date)</span>
+                      <span className="text-xs font-bold text-slate-800">Set Period Active (Start & End Date)</span>
                     </label>
                     {rateForm.hasDuration ? (
                       <div className="grid grid-cols-2 gap-4 mt-3 pt-3 border-t border-slate-200">
@@ -2395,20 +2395,20 @@
                   <div>
                     <label className="block text-[11px] font-bold text-slate-700 mb-1">Supporting Document (Optional)</label>
                     <input type="file" accept=".pdf,image/*" disabled={!activeAccount.folderId} onChange={handleFileChange} className="w-full border border-slate-200 rounded-xl p-2 text-xs bg-white disabled:bg-slate-100" />
-                  </div>
+ </div>
 
-                  <div className="flex justify-end pt-4 border-t border-slate-100">
-                    <button type="submit" disabled={isProcessing} className="px-8 py-3 rounded-full text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 cursor-pointer">
-                      {isProcessing ? 'Merekod...' : 'Update Rate & Save Log'}
-                    </button>
-                  </div>
-                </form>
-              )}
-            </div>
-          </div>
-        )}
+ <div className="flex justify-end pt-4 border-t border-slate-100">
+ <button type="submit" disabled={isProcessing} className="px-8 py-3 rounded-full text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 cursor-pointer">
+ {isProcessing ? 'Merekod...' : 'Update Rate & Save Log'}
+ </button>
+ </div>
+ </form>
+ )}
+ </div>
+ </div>
+ )}
 
-        {/* MODAL: ARAHAN KEMAS KINI DATA BAJET APABILA JOB CODE DIUBAH */}
+ {/* MODAL: ARAHAN UPDATE KINI DATA BUDGET WHEN JOB CODE DIUBAH */}
         {jcSyncModal.isOpen && jcSyncModal.pendingPayload && (
           <div className="fixed inset-0 bg-slate-900/60 z-[99999] flex items-center justify-center p-4 backdrop-blur-sm">
             <div className="bg-white rounded-3xl p-6 max-w-2xl w-full shadow-2xl max-h-[90vh] flex flex-col animate-in zoom-in-95 duration-200">
@@ -2416,10 +2416,10 @@
                 <div>
                   <h3 className="text-sm font-extrabold text-amber-900 flex items-center gap-2">
                     <AlertTriangle className="w-5 h-5 text-amber-500" />
-                    <span>Kesan Perubahan Job Code Pada Data Bajet</span>
+                    <span>Kesan Perubahan Job Code On Data Budget</span>
                   </h3>
                   <p className="text-xs text-slate-500 mt-1">
-                    Sistem mengesan <strong className="text-slate-900">{jcSyncModal.count} rekod</strong> dalam Data Bajet yang menggunakan kod lama{' '}
+                    System mengesan <strong className="text-slate-900">{jcSyncModal.count} rekod</strong> dalam Data Bajet yang menggunakan kod lama{' '}
                     <span className="font-mono font-bold text-emerald-800">{jcSyncModal.pendingPayload.oldMainCode}{jcSyncModal.pendingPayload.oldSubCode}</span>.
                   </p>
                 </div>
@@ -2433,7 +2433,7 @@
               </div>
 
               <div className="overflow-y-auto custom-scrollbar space-y-4 flex-1 pr-1">
-                {/* RINGKASAN PERUBAHAN */}
+                {/* SUMMARY PERUBAHAN */}
                 <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 text-xs flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="text-[10px] font-bold text-slate-400 uppercase">Perubahan Job Code (ID #{jcForm.sno || '-'})</div>
@@ -2449,10 +2449,10 @@
                   </div>
                 </div>
 
-                {/* PILIHAN MEDAN YANG HENDAK DIUBAH DALAM DATABASE BAJET */}
+                {/* OPTION FIELD HENDAK DIUBAH IN DATABASE BUDGET */}
                 <div className="bg-emerald-50/60 p-4 rounded-2xl border border-emerald-200 space-y-2.5">
                   <div className="text-[10px] font-extrabold text-emerald-900 uppercase">
-                    Pilih Medan Untuk Dikemas Kini Dalam Data Bajet (Jika Pilih "Ubah Database")
+                    Select Field For Updated Kini In Data Budget (If Select "Edit Database")
                   </div>
                   <label className="flex items-center gap-2.5 text-xs font-bold text-slate-700 cursor-pointer">
                     <input
@@ -2483,7 +2483,7 @@
                   </label>
                 </div>
 
-                {/* PRATONTON REKOD BAJET TERKESAN */}
+                {/* PREVIEW BUDGET RECORD TERKESAN */}
                 <div>
                   <div className="text-[10px] font-bold text-slate-500 uppercase mb-1.5">
                     Pratonton Rekod Bajet Terkesan ({Math.min(jcSyncModal.samples.length, 10)} daripada {jcSyncModal.count} rekod)
@@ -2492,10 +2492,10 @@
                     <table className="w-full text-left text-[11px] border-collapse">
                       <thead className="bg-slate-100 text-slate-600 font-bold">
                         <tr>
-                          <th className="p-2 text-center">SNO Bajet</th>
+                          <th className="p-2 text-center">SNO Budget</th>
                           <th className="p-2 text-center">EXP / AREA</th>
-                          <th className="p-2 text-center">Kod Lama</th>
-                          <th className="p-2">Details Semasa</th>
+                          <th className="p-2 text-center">Code Old</th>
+                          <th className="p-2">Details During</th>
                           <th className="p-2 text-right">Amount (RM)</th>
                         </tr>
                       </thead>
@@ -2515,14 +2515,14 @@
                 </div>
               </div>
 
-              {/* BUTANG KEPUTUSAN PENGGUNA */}
+              {/* BUTANG KEPUTUSAN USER */}
               <div className="flex flex-wrap justify-end gap-2.5 pt-4 mt-4 border-t border-slate-100 shrink-0">
                 <button
                   type="button"
                   onClick={() => setJcSyncModal(prev => ({ ...prev, isOpen: false }))}
                   className="px-4 py-2 rounded-full text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 cursor-pointer"
                 >
-                  Batal
+                  Cancel
                 </button>
                 <button
                   type="button"
@@ -2530,7 +2530,7 @@
                   onClick={() => executeSaveJobCode(jcSyncModal.pendingPayload, false, null)}
                   className="px-5 py-2 rounded-full text-xs font-bold text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 cursor-pointer"
                 >
-                  Simpan Job Code Sahaja
+                  Save Job Code Only
                 </button>
                 <button
                   type="button"
