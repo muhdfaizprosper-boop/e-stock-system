@@ -1,0 +1,1174 @@
+<script type="text/babel">
+  // =========================================================================
+  // MODUL USER: DASHBOARD (ui_user_dashboard.html)
+  // =========================================================================
+  function UserDashboardModule({
+    t,
+    canUI = () => true,
+    isLoadingData,
+    selectedDashMonth,
+    setSelectedDashMonth,
+    selectedMonthData,
+    unlockedMonths,
+    currentUser,
+    currentRegion,
+    inventory = [],
+    transactions = [],
+    categories = [],
+    minQtyConfig: propMinQtyConfig,
+    setMinQtyConfig: propSetMinQtyConfig,
+    sessionToken,
+    handleSubmitReport,
+    handleRequestMonthUnlock
+  }) {
+    const canShowValue     = canUI('showInventoryValue');
+    const showRecordAccess = canUI('dash_record_access');
+    const showCalendar     = canUI('dash_calendar');
+    const showStockChart   = canUI('dash_stock_chart');
+    const showMinQty       = canUI('dash_min_qty');
+    const canSetMinQty     = canUI('dash_set_min_qty');
+    const showSlowMoving   = canUI('dash_slow_moving');
+    
+    // -----------------------------------------------------------------------
+    // 1. STATE & DATABASE SYNC UNTUK MINIMUM STOCK QUANTITY (GOOGLE SHEET)
+    // -----------------------------------------------------------------------
+    const targetPrefix =
+      (typeof currentRegion === 'string' ? currentRegion : currentRegion?.prefix) ||
+      currentUser?.tabPrefix ||
+      'ALL';
+
+    const storageKey = `estock_min_qty_${targetPrefix}_${currentUser?.id || 'USER'}`;
+
+    const resolveSessionToken = () => {
+      if (sessionToken) return sessionToken;
+      const keys = ['sessionToken', 'estock_session_token', 'estock_token', 'token'];
+      for (const k of keys) {
+        try {
+          const sVal = sessionStorage.getItem(k);
+          if (sVal) return sVal;
+        } catch (e) {}
+        try {
+          const lVal = localStorage.getItem(k);
+          if (lVal) return lVal;
+        } catch (e) {}
+      }
+      return '';
+    };
+
+    const [minQtyConfig, setMinQtyConfig] = useState(() => {
+      if (propMinQtyConfig && typeof propMinQtyConfig === 'object') {
+        return {
+          defaultMin: propMinQtyConfig.defaultMin ?? 5,
+          customMins: propMinQtyConfig.customMins || {}
+        };
+      }
+      try {
+        const saved = localStorage.getItem(storageKey);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          return {
+            defaultMin: parsed.defaultMin ?? 5,
+            customMins: parsed.customMins || {}
+          };
+        }
+      } catch (e) {}
+      return { defaultMin: 5, customMins: {} };
+    });
+
+    const [isMinModalOpen, setIsMinModalOpen] = useState(false);
+    const [isSavingMinQty, setIsSavingMinQty] = useState(false);
+    const [tempDefaultMin, setTempDefaultMin] = useState(minQtyConfig.defaultMin ?? 5);
+    const [tempCustomMins, setTempCustomMins] = useState(minQtyConfig.customMins || {});
+    const [minModalSearch, setMinModalSearch] = useState('');
+
+    // Selaraskan state apabila data baharu dimuatkan daripada Google Sheet
+    useEffect(() => {
+      if (propMinQtyConfig && typeof propMinQtyConfig === 'object') {
+        const normalized = {
+          defaultMin: propMinQtyConfig.defaultMin ?? 5,
+          customMins: propMinQtyConfig.customMins || {}
+        };
+        setMinQtyConfig(normalized);
+        setTempDefaultMin(normalized.defaultMin);
+        setTempCustomMins(normalized.customMins);
+        try {
+          localStorage.setItem(storageKey, JSON.stringify(normalized));
+        } catch (e) {}
+      }
+    }, [propMinQtyConfig, storageKey]);
+
+    const handleOpenMinModal = () => {
+      setTempDefaultMin(minQtyConfig.defaultMin ?? 5);
+      setTempCustomMins({ ...(minQtyConfig.customMins || {}) });
+      setMinModalSearch('');
+      setIsMinModalOpen(true);
+    };
+
+    const handleSaveMinConfig = () => {
+      const validIds = new Set((inventory || []).map(i => String(i.id)));
+      const cleanedCustom = {};
+
+      Object.entries(tempCustomMins || {}).forEach(([itemId, val]) => {
+        if (validIds.size > 0 && !validIds.has(String(itemId))) return;
+        if (val !== '' && val !== null && val !== undefined && !isNaN(parseFloat(val))) {
+          cleanedCustom[String(itemId)] = Math.max(0, parseFloat(val));
+        }
+      });
+
+      const parsedDefault = parseFloat(tempDefaultMin);
+      const updated = {
+        defaultMin: tempDefaultMin === '' || isNaN(parsedDefault) ? 0 : Math.max(0, parsedDefault),
+        customMins: cleanedCustom
+      };
+
+      const applyLocalState = (cfg) => {
+        setMinQtyConfig(cfg);
+        if (typeof propSetMinQtyConfig === 'function') {
+          propSetMinQtyConfig(cfg);
+        }
+        try {
+          localStorage.setItem(storageKey, JSON.stringify(cfg));
+        } catch (e) {}
+      };
+
+      setIsSavingMinQty(true);
+      gsCall('saveUserMinQtyConfig', currentUser?.id, targetPrefix, updated)
+        .then((res) => {
+          setIsSavingMinQty(false);
+          if (res && res.ok) {
+            const savedCfg = res.minQtyConfig || updated;
+            applyLocalState(savedCfg);
+            setIsMinModalOpen(false);
+          } else {
+            alert((res && res.message) || 'Gagal menyimpan tetapan minimum kuantiti ke database.');
+          }
+        })
+        .catch((err) => {
+          setIsSavingMinQty(false);
+          alert('Ralat pelayan: ' + (err?.message || err));
+        });
+    };
+
+    // -----------------------------------------------------------------------
+    // 2. DATA BAR CHART: AMOUNT (RM) & QUANTITY BY STOCK TYPES
+    // -----------------------------------------------------------------------
+    const [chartMetricMode, setChartMetricMode] = useState('BOTH'); // BOTH | AMOUNT | QTY
+    const [chartCategoryFilter, setChartCategoryFilter] = useState('ALL');
+    const [hoveredBarType, setHoveredBarType] = useState(null);
+
+    const stockByTypeData = useMemo(() => {
+      const map = {};
+      (inventory || []).forEach(item => {
+        const typeName = (item.category || 'GENERAL').toUpperCase();
+        if (!map[typeName]) {
+          map[typeName] = {
+            type: typeName,
+            totalAmount: 0,
+            totalQty: 0,
+            skuCount: 0
+          };
+        }
+        map[typeName].totalAmount += parseFloat(item.totalValue) || 0;
+        map[typeName].totalQty += parseFloat(item.balance) || 0;
+        map[typeName].skuCount += 1;
+      });
+
+      let arr = Object.values(map).sort((a, b) => b.totalAmount - a.totalAmount);
+      if (chartCategoryFilter !== 'ALL') {
+        arr = arr.filter(d => d.type === chartCategoryFilter);
+      }
+      return arr;
+    }, [inventory, chartCategoryFilter]);
+
+    const allStockTypes = useMemo(() => {
+      return Array.from(new Set((inventory || []).map(i => (i.category || 'GENERAL').toUpperCase()))).sort();
+    }, [inventory]);
+
+    const maxChartAmount = useMemo(
+      () => Math.max(...stockByTypeData.map(d => d.totalAmount), 1),
+      [stockByTypeData]
+    );
+    const maxChartQty = useMemo(
+      () => Math.max(...stockByTypeData.map(d => d.totalQty), 1),
+      [stockByTypeData]
+    );
+
+    const totalChartSummary = useMemo(() => {
+      return stockByTypeData.reduce(
+        (acc, d) => ({
+          amount: acc.amount + d.totalAmount,
+          qty: acc.qty + d.totalQty
+        }),
+        { amount: 0, qty: 0 }
+      );
+    }, [stockByTypeData]);
+
+    // -----------------------------------------------------------------------
+    // 3. DATA KALENDAR 1 BULAN (DIVISION CALENDAR)
+    // -----------------------------------------------------------------------
+    const activeCalMonth = selectedDashMonth || window.localMonthStr_();
+    const [selectedCalDate, setSelectedCalDate] = useState(() => window.localTodayStr_());
+
+    const calendarMeta = useMemo(() => {
+      const [yStr, mStr] = activeCalMonth.split('-');
+      const year = parseInt(yStr, 10) || new Date().getFullYear();
+      const monthIdx = (parseInt(mStr, 10) || (new Date().getMonth() + 1)) - 1;
+
+      const firstDay = new Date(year, monthIdx, 1);
+      const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
+      const startWeekday = firstDay.getDay(); // 0 = Sun
+      const monthLabel = firstDay.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+      // Peta transaksi harian dalam bulan semasa
+      const txByDate = {};
+      (transactions || []).forEach(tx => {
+        if (!tx.date || !tx.date.startsWith(activeCalMonth)) return;
+        if (!txByDate[tx.date]) {
+          txByDate[tx.date] = { inCount: 0, outCount: 0, otherCount: 0, total: 0 };
+        }
+        txByDate[tx.date].total += 1;
+        if (tx.type === 'TAMBAH' || tx.type === 'OPENING_STOCK' || tx.type === 'REPACK_MASUK') {
+          txByDate[tx.date].inCount += 1;
+        } else if (tx.type === 'KELUAR' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE') {
+          txByDate[tx.date].outCount += 1;
+        } else {
+          txByDate[tx.date].otherCount += 1;
+        }
+      });
+
+      const cells = [];
+      for (let i = 0; i < startWeekday; i++) cells.push(null);
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${year}-${String(monthIdx + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        cells.push({
+          day: d,
+          dateStr,
+          activity: txByDate[dateStr] || null
+        });
+      }
+
+      return { year, monthIdx, monthLabel, cells, txByDate };
+    }, [activeCalMonth, transactions]);
+
+    const shiftCalendarMonth = (offset) => {
+      if (!setSelectedDashMonth) return;
+      const d = new Date(calendarMeta.year, calendarMeta.monthIdx + offset, 1);
+      const nextStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      setSelectedDashMonth(nextStr);
+    };
+
+    const todayStr = window.localTodayStr_();
+    const selectedDayActivity = calendarMeta.txByDate[selectedCalDate] || null;
+
+    // -----------------------------------------------------------------------
+    // 4. GRAPH ITEM MENCAPAI MINIMUM KUANTITI (USER-CONFIGURABLE)
+    // -----------------------------------------------------------------------
+    const lowStockItems = useMemo(() => {
+      const defaultMin = parseFloat(minQtyConfig.defaultMin) || 0;
+      const customMins = minQtyConfig.customMins || {};
+
+      return (inventory || [])
+        .map(item => {
+          const hasCustom = customMins[item.id] !== undefined && customMins[item.id] !== '';
+          const targetMin = hasCustom ? parseFloat(customMins[item.id]) : defaultMin;
+          const currentBal = parseFloat(item.balance) || 0;
+
+          if (targetMin <= 0) return null;
+          if (currentBal > targetMin) return null;
+
+          const pct = Math.min(100, Math.max(0, Math.round((currentBal / targetMin) * 100)));
+          return {
+            id: item.id,
+            code: item.code,
+            name: item.name,
+            category: (item.category || 'GENERAL').toUpperCase(),
+            uom: item.uom || '',
+            currentBal,
+            targetMin,
+            pct,
+            isOut: currentBal <= 0,
+            isCustom: hasCustom
+          };
+        })
+        .filter(Boolean)
+        .sort((a, b) => a.pct - b.pct || a.currentBal - b.currentBal);
+    }, [inventory, minQtyConfig]);
+
+    // -----------------------------------------------------------------------
+    // 5. SLOW MOVING STOCK (>= 6 BULAN DARI TARIKH MULA MASUK - FIFO)
+    // -----------------------------------------------------------------------
+    const slowMovingStocks = useMemo(() => {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const sixMonthsAgo = new Date(today);
+      sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+
+      const results = [];
+
+      (inventory || []).forEach(item => {
+        const currentBal = parseFloat(item.balance) || 0;
+        if (currentBal <= 0) return;
+
+        const inTxs = (transactions || [])
+          .filter(t =>
+            t.itemId === item.id &&
+            (t.type === 'TAMBAH' || t.type === 'OPENING_STOCK' || t.type === 'REPACK_MASUK') &&
+            t.date && /^\d{4}-\d{2}-\d{2}$/.test(String(t.date).trim())
+          )
+          .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+
+        let remainingBal = currentBal;
+        let agedQty = 0;
+        let oldestAgedDate = '';
+
+        inTxs.forEach(tx => {
+          if (remainingBal <= 0) return;
+          const txQty = parseFloat(tx.qty) || 0;
+          if (txQty <= 0) return;
+
+          const qtyFromBatch = Math.min(remainingBal, txQty);
+          remainingBal -= qtyFromBatch;
+
+          const [y, m, d] = String(tx.date).trim().split('-').map(Number);
+          const inDate = new Date(y, m - 1, d);
+
+          if (inDate <= sixMonthsAgo) {
+            agedQty += qtyFromBatch;
+            oldestAgedDate = String(tx.date).trim();
+          }
+        });
+
+        if (agedQty > 0 && oldestAgedDate) {
+          const [oy, om, od] = oldestAgedDate.split('-').map(Number);
+          const oldestDateObj = new Date(oy, om - 1, od);
+          const agingDays = Math.floor((today - oldestDateObj) / (1000 * 60 * 60 * 24));
+          let agingMonths = (today.getFullYear() - oldestDateObj.getFullYear()) * 12 + (today.getMonth() - oldestDateObj.getMonth());
+          if (today.getDate() < oldestDateObj.getDate()) agingMonths -= 1;
+
+          const unitCost = parseFloat(item.avgCost) || (currentBal > 0 ? (parseFloat(item.totalValue) || 0) / currentBal : 0);
+          const estValue = agedQty >= currentBal ? (parseFloat(item.totalValue) || 0) : (agedQty * unitCost);
+
+          results.push({
+            id: item.id,
+            code: item.code,
+            name: item.name,
+            category: item.category || 'GENERAL',
+            uom: item.uom || '',
+            firstEntryDate: oldestAgedDate.split('-').reverse().join('/'),
+            agingMonths,
+            agingDays,
+            agedQty: Number(agedQty.toFixed(2)),
+            currentBal: Number(currentBal.toFixed(2)),
+            estValue
+          });
+        }
+      });
+
+      return results.sort((a, b) => b.agingDays - a.agingDays);
+    }, [inventory, transactions]);
+
+    const totalSlowMovingValue = useMemo(
+      () => slowMovingStocks.reduce((sum, s) => sum + (parseFloat(s.estValue) || 0), 0),
+      [slowMovingStocks]
+    );
+
+    const filteredModalInventory = useMemo(() => {
+      const q = minModalSearch.trim().toLowerCase();
+      if (!q) return inventory || [];
+      return (inventory || []).filter(
+        i =>
+          (i.name || '').toLowerCase().includes(q) ||
+          (i.code || '').toLowerCase().includes(q) ||
+          (i.category || '').toLowerCase().includes(q)
+      );
+    }, [inventory, minModalSearch]);
+
+    return (
+      <div className="space-y-6 w-full animate-in fade-in duration-300 max-w-7xl">
+        {/* ================================================================= */}
+        {/* HEADER HALAMAN DASHBOARD                                          */}
+        {/* ================================================================= */}
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-2xl font-black text-slate-800 tracking-tight">Estate Store Dashboard</h2>
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Overview of monthly record access, stock valuation &amp; quantity by type, calendar schedule, and stock alerts.
+            </p>
+            <div className="flex flex-wrap items-center gap-2 mt-2.5">
+              <span className="inline-block text-[11px] font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3.5 py-1 rounded-full uppercase tracking-wider">
+                {currentRegion?.name || currentUser?.kawasan || 'ESTATE'}
+              </span>
+              <span className="inline-block text-[11px] font-bold text-slate-600 bg-slate-100 border border-slate-200 px-3 py-1 rounded-full uppercase tracking-wider">
+                {currentUser?.role || 'USER'}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* ================================================================= */}
+        {/* BARIS 1: MONTHLY RECORD ACCESS STATUS + DIVISION CALENDAR (1 BLN) */}
+        {/* ================================================================= */}
+        {(showRecordAccess || showCalendar) && (
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
+            {/* DIVISION 1: MONTHLY RECORD ACCESS STATUS */}
+            {showRecordAccess && (
+              <div className={`${showCalendar ? 'xl:col-span-7' : 'xl:col-span-12'} bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden flex flex-col justify-between`}>
+                <div>
+                  <div className="p-6 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center bg-slate-50/50 gap-4">
+                    <div>
+                      <h3 className="font-black text-base text-slate-800 flex items-center gap-2 tracking-tight">
+                        <Lock className="w-4 h-4 text-rose-600" /> Monthly Record Access Status
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Select a month to manage monthly submission and lockdown status.
+                      </p>
+                    </div>
+
+                    <input
+                      type="month"
+                      className="w-full sm:w-auto border border-slate-200 rounded-full px-4 py-2 text-xs outline-none focus:border-emerald-700 font-bold bg-white shadow-sm cursor-pointer text-slate-700"
+                      value={selectedDashMonth}
+                      onChange={(e) => setSelectedDashMonth(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="p-6">
+                    {isLoadingData ? (
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between p-5 rounded-2xl border border-slate-100 bg-white gap-4 animate-pulse">
+                        <div className="flex items-center gap-3">
+                          <div className="h-5 w-40 bg-slate-200 rounded-md"></div>
+                          <div className="h-6 w-28 bg-slate-200 rounded-md"></div>
+                        </div>
+                        <div className="h-10 w-32 bg-slate-200 rounded-full"></div>
+                      </div>
+                    ) : (() => {
+                      const m = selectedMonthData;
+                      if (!m) return null;
+                      const isSubmitted = m.isSubmitted;
+
+                      return (
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between p-5 rounded-2xl border border-slate-200 bg-slate-50/70 shadow-xs gap-4 transition-all">
+                          <div className="flex flex-col gap-2.5">
+                            <div className="flex items-center gap-2.5 flex-wrap">
+                              <span className="text-base font-black font-mono text-slate-800 uppercase tracking-wide">
+                                {m.monthName} {m.year} <span className="text-slate-400 font-medium">({m.monthStr})</span>
+                              </span>
+                              <span className={`px-3 py-1 rounded-md text-[10px] font-bold border uppercase ${m.statusColor}`}>
+                                {m.status}
+                              </span>
+                            </div>
+                            <div>
+                              {isSubmitted ? (
+                                <span className="px-3 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 inline-flex items-center gap-1.5">
+                                  <CheckCircle2 className="w-3.5 h-3.5" /> SUBMITTED
+                                </span>
+                              ) : (
+                                <span className="px-3 py-1 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200 inline-flex items-center gap-1.5">
+                                  <AlertTriangle className="w-3.5 h-3.5" /> PENDING SUBMIT
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="shrink-0 flex flex-wrap items-center gap-2">
+                            {((!isSubmitted && (m.status.includes('ACTIVE') || m.status.includes('UNLOCKED'))) ||
+                              Boolean(unlockedMonths && unlockedMonths[m.monthStr] && (unlockedMonths[m.monthStr].includes('ALL') || unlockedMonths[m.monthStr].includes(currentUser?.tabPrefix)))) && (
+                              <button
+                                type="button"
+                                onClick={() => handleSubmitReport(m.monthStr)}
+                                className="w-full sm:w-auto py-2.5 px-5 bg-blue-600 hover:bg-blue-700 text-white rounded-full text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+                              >
+                                <SendIcon className="w-3.5 h-3.5" /> {isSubmitted ? 'Resubmit Report' : 'Submit Report'}
+                              </button>
+                            )}
+
+                            {m.canRequest ? (
+                              <button
+                                type="button"
+                                onClick={() => handleRequestMonthUnlock(m.monthStr)}
+                                className="w-full sm:w-auto py-2.5 px-5 bg-emerald-800 hover:bg-emerald-900 text-white rounded-full text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+                              >
+                                <Unlock className="w-3.5 h-3.5" /> Request Unlock
+                              </button>
+                            ) : (
+                              <div className="w-full sm:w-auto py-2.5 px-5 bg-white border border-slate-200 rounded-full text-[11px] font-bold text-slate-400 flex items-center justify-center gap-2 cursor-not-allowed">
+                                {m.status.includes('Awaiting') ? <Activity className="w-3.5 h-3.5 animate-pulse" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+                                {m.status.includes('Awaiting') ? 'Awaiting Admin' : 'No Action Needed'}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                </div>
+
+                {/* RINGKASAN PANTAS NILAI & SKU DI BAHAGIAN BAWAH KAD ACCESS */}
+                <div className={`px-6 pb-6 pt-1 grid ${canShowValue ? 'grid-cols-2' : 'grid-cols-1'} gap-3`}>
+                  {canShowValue && (
+                    <div className="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-100 flex items-center justify-between">
+                      <div>
+                        <div className="text-[11px] font-semibold text-emerald-800/80">Total Inventory Value</div>
+                        <div className="text-base sm:text-lg font-black text-emerald-950 mt-0.5">
+                          RM {(inventory || []).reduce((s, i) => s + (parseFloat(i.totalValue) || 0), 0).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </div>
+                      </div>
+                      <span className="text-2xl select-none">💰</span>
+                    </div>
+                  )}
+                  <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
+                    <div>
+                      <div className="text-[11px] font-semibold text-slate-500">Registered Stock SKUs</div>
+                      <div className="text-base sm:text-lg font-black text-slate-800 mt-0.5">
+                        {(inventory || []).length} <span className="text-xs font-medium text-slate-400">Items</span>
+                      </div>
+                    </div>
+                    <span className="text-2xl select-none">📦</span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* DIVISION 2: KALENDAR SEBULAN */}
+            {showCalendar && (
+              <div className={`${showRecordAccess ? 'xl:col-span-5' : 'xl:col-span-12'} bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden flex flex-col justify-between`}>
+                <div>
+                  <div className="p-5 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between gap-2">
+                    <div>
+                      <h3 className="font-black text-base text-slate-800 tracking-tight">Division Calendar</h3>
+                      <p className="text-[11px] text-slate-500">{calendarMeta.monthLabel} • Stock Activity</p>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => shiftCalendarMonth(-1)}
+                        className="w-8 h-8 rounded-full bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center cursor-pointer transition-colors"
+                        title="Previous Month"
+                      >
+                        ←
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => shiftCalendarMonth(1)}
+                        className="w-8 h-8 rounded-full bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center cursor-pointer transition-colors"
+                        title="Next Month"
+                      >
+                        →
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="p-4">
+                    {/* Header Hari */}
+                    <div className="grid grid-cols-7 text-center text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-2">
+                      <div>Sun</div>
+                      <div>Mon</div>
+                      <div>Tue</div>
+                      <div>Wed</div>
+                      <div>Thu</div>
+                      <div>Fri</div>
+                      <div>Sat</div>
+                    </div>
+
+                    {/* Grid Tarikh */}
+                    <div className="grid grid-cols-7 gap-1">
+                      {calendarMeta.cells.map((cell, idx) => {
+                        if (!cell) return <div key={`empty-${idx}`} className="h-9"></div>;
+                        const isToday = cell.dateStr === todayStr;
+                        const isSelected = cell.dateStr === selectedCalDate;
+
+                        return (
+                          <button
+                            key={cell.dateStr}
+                            type="button"
+                            onClick={() => setSelectedCalDate(cell.dateStr)}
+                            className={`h-9 rounded-xl flex flex-col items-center justify-center text-xs font-bold transition-all cursor-pointer relative ${
+                              isSelected
+                                ? 'bg-emerald-800 text-white shadow-sm'
+                                : isToday
+                                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-300'
+                                  : 'hover:bg-slate-100 text-slate-700'
+                            }`}
+                          >
+                            <span className="leading-none">{cell.day}</span>
+                            {cell.activity && (
+                              <span className="flex items-center gap-0.5 mt-1">
+                                {cell.activity.inCount > 0 && (
+                                  <span className={`w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-emerald-300' : 'bg-emerald-500'}`}></span>
+                                )}
+                                {cell.activity.outCount > 0 && (
+                                  <span className={`w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-rose-300' : 'bg-rose-500'}`}></span>
+                                )}
+                                {cell.activity.otherCount > 0 && (
+                                  <span className={`w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-amber-300' : 'bg-amber-500'}`}></span>
+                                )}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Footer Info Tarikh Dipilih & Legend */}
+                <div className="px-4 pb-4 pt-2 border-t border-slate-100 bg-slate-50/40 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                  <div className="font-semibold text-slate-700">
+                    <span className="font-mono font-bold text-emerald-800">{selectedCalDate.split('-').reverse().join('/')}</span>:{' '}
+                    {selectedDayActivity ? (
+                      <span>
+                        {selectedDayActivity.inCount} In, {selectedDayActivity.outCount} Out
+                        {selectedDayActivity.otherCount > 0 ? `, ${selectedDayActivity.otherCount} Adj/Repack` : ''}
+                      </span>
+                    ) : (
+                      <span className="text-slate-400 italic">No transactions</span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2.5 text-[10px] font-bold text-slate-500">
+                    <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-500"></span>In</span>
+                    <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-rose-500"></span>Out</span>
+                    <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-500"></span>Other</span>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ================================================================= */}
+        {/* BARIS 2: BAR CHART (AMOUNT & QTY BY TYPE) + MIN QUANTITY GRAPH    */}
+        {/* ================================================================= */}
+        {(showStockChart || showMinQty) && (() => {
+          const effectiveChartMode = canShowValue ? chartMetricMode : 'QTY';
+          return (
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
+              {/* DIVISION 3: BAR CHART AMOUNT & QUANTITY STOCK BY TYPES */}
+              {showStockChart && (
+                <div className={`${showMinQty ? 'xl:col-span-7' : 'xl:col-span-12'} bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden flex flex-col justify-between`}>
+                  <div className="p-6 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                    <div>
+                      <h3 className="font-black text-base text-slate-800 flex items-center gap-2 tracking-tight">
+                        <BarChart3 className="w-4 h-4 text-emerald-700" /> {canShowValue ? 'Stock Amount & Quantity by Type' : 'Stock Quantity by Type'}
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        {canShowValue
+                          ? 'Comparison of total valuation (RM) and physical balance across stock types'
+                          : 'Comparison of physical stock balance across stock types'}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select
+                        value={chartCategoryFilter}
+                        onChange={(e) => setChartCategoryFilter(e.target.value)}
+                        className="border border-slate-200 rounded-full px-3 py-1.5 text-xs font-bold text-slate-700 bg-slate-50 outline-none focus:border-emerald-700 cursor-pointer"
+                      >
+                        <option value="ALL">All Types</option>
+                        {allStockTypes.map(tp => (
+                          <option key={tp} value={tp}>{tp}</option>
+                        ))}
+                      </select>
+
+                      {canShowValue && (
+                        <select
+                          value={chartMetricMode}
+                          onChange={(e) => setChartMetricMode(e.target.value)}
+                          className="border border-slate-200 rounded-full px-3 py-1.5 text-xs font-bold text-slate-700 bg-slate-50 outline-none focus:border-emerald-700 cursor-pointer"
+                        >
+                          <option value="BOTH">Amount &amp; Qty</option>
+                          <option value="AMOUNT">Amount (RM) Only</option>
+                          <option value="QTY">Quantity Only</option>
+                        </select>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="p-6 flex-1 flex flex-col justify-between">
+                    {/* Ringkasan Angka Atas Graf */}
+                    <div className="flex flex-wrap items-center justify-between gap-4 mb-5 pb-4 border-b border-slate-100">
+                      <div className="flex items-center gap-6">
+                        {canShowValue && (
+                          <>
+                            <div>
+                              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Displayed Amount</div>
+                              <div className="text-lg font-black text-emerald-800">
+                                RM {totalChartSummary.amount.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              </div>
+                            </div>
+                            <div className="h-8 w-px bg-slate-200"></div>
+                          </>
+                        )}
+                        <div>
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Displayed Quantity</div>
+                          <div className="text-lg font-black text-amber-600">
+                            {totalChartSummary.qty.toLocaleString('en-MY', { maximumFractionDigits: 2 })} <span className="text-xs font-medium text-slate-400">Units</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Tooltip Dinamik Apabila Hover Bar */}
+                      {hoveredBarType ? (
+                        <div className="px-3.5 py-2 rounded-2xl bg-slate-900 text-white text-[11px] shadow-md animate-in fade-in duration-150">
+                          <div className="font-extrabold text-emerald-300">{hoveredBarType.type} ({hoveredBarType.skuCount} SKUs)</div>
+                          <div className="mt-0.5 flex items-center gap-3 font-mono">
+                            {canShowValue && (
+                              <>
+                                <span>RM {hoveredBarType.totalAmount.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                                <span>•</span>
+                              </>
+                            )}
+                            <span>Qty: {hoveredBarType.totalQty.toLocaleString('en-MY', { maximumFractionDigits: 2 })}</span>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="text-[11px] text-slate-400 italic hidden sm:block">
+                          Hover over any bar to inspect exact figures
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Kawasan Bar Chart Menegak */}
+                    {isLoadingData ? (
+                      <div className="h-56 flex items-end justify-around gap-4 px-4 animate-pulse">
+                        {[65, 85, 45, 70, 55].map((h, i) => (
+                          <div key={i} className="w-12 bg-slate-100 rounded-t-xl" style={{ height: `${h}%` }}></div>
+                        ))}
+                      </div>
+                    ) : stockByTypeData.length === 0 ? (
+                      <div className="h-56 flex items-center justify-center text-xs text-slate-400 italic">
+                        No stock records available to plot.
+                      </div>
+                    ) : (
+                      <div className="overflow-x-auto pb-2">
+                        <div className="min-w-[360px] h-60 flex flex-col justify-end relative pt-6">
+                          {/* Garis Grid Mendatar */}
+                          <div className="absolute inset-x-0 top-6 bottom-8 flex flex-col justify-between pointer-events-none">
+                            {[100, 75, 50, 25, 0].map(pct => (
+                              <div key={pct} className="border-b border-dashed border-slate-100 w-full flex items-center">
+                                <span className="text-[9px] font-mono text-slate-300 pr-2">{pct}%</span>
+                              </div>
+                            ))}
+                          </div>
+
+                          {/* Bar Berkumpulan Mengikut Type */}
+                          <div className="relative z-10 flex items-end justify-around gap-3 h-48 pl-7 pr-2">
+                            {stockByTypeData.map(item => {
+                              const amountHeightPct = item.totalAmount > 0 ? Math.max(8, Math.round((item.totalAmount / maxChartAmount) * 100)) : 2;
+                              const qtyHeightPct = item.totalQty > 0 ? Math.max(8, Math.round((item.totalQty / maxChartQty) * 100)) : 2;
+
+                              return (
+                                <div
+                                  key={item.type}
+                                  onMouseEnter={() => setHoveredBarType(item)}
+                                  onMouseLeave={() => setHoveredBarType(null)}
+                                  className="flex-1 max-w-[84px] h-full flex flex-col items-center justify-end group cursor-pointer"
+                                >
+                                  <div className="w-full h-full flex items-end justify-center gap-1.5 px-1">
+                                    {(effectiveChartMode === 'BOTH' || effectiveChartMode === 'AMOUNT') && (
+                                      <div
+                                        style={{ height: `${amountHeightPct}%` }}
+                                        className="w-3.5 sm:w-4 bg-emerald-600 group-hover:bg-emerald-700 rounded-t-lg transition-all duration-300 shadow-xs"
+                                        title={`${item.type} Amount: RM ${item.totalAmount.toLocaleString('en-MY', { minimumFractionDigits: 2 })}`}
+                                      ></div>
+                                    )}
+                                    {(effectiveChartMode === 'BOTH' || effectiveChartMode === 'QTY') && (
+                                      <div
+                                        style={{ height: `${qtyHeightPct}%` }}
+                                        className="w-3.5 sm:w-4 bg-amber-400 group-hover:bg-amber-500 rounded-t-lg transition-all duration-300 shadow-xs"
+                                        title={`${item.type} Qty: ${item.totalQty}`}
+                                      ></div>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          {/* Label Kategori X-Axis */}
+                          <div className="flex items-start justify-around gap-3 pl-7 pr-2 pt-2 border-t border-slate-200">
+                            {stockByTypeData.map(item => (
+                              <div
+                                key={item.type}
+                                className="flex-1 max-w-[84px] text-center text-[10px] font-extrabold text-slate-600 truncate"
+                                title={item.type}
+                              >
+                                {item.type}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Legend */}
+                    <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-center gap-6 text-xs font-bold text-slate-600">
+                      {(effectiveChartMode === 'BOTH' || effectiveChartMode === 'AMOUNT') && (
+                        <span className="flex items-center gap-2">
+                          <span className="w-3 h-3 rounded-sm bg-emerald-600 inline-block"></span> Amount (RM)
+                        </span>
+                      )}
+                      {(effectiveChartMode === 'BOTH' || effectiveChartMode === 'QTY') && (
+                        <span className="flex items-center gap-2">
+                          <span className="w-3 h-3 rounded-sm bg-amber-400 inline-block"></span> Quantity (Units)
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* DIVISION 4: GRAPH ITEM MENCAPAI MINIMUM KUANTITI */}
+              {showMinQty && (
+                <div className={`${showStockChart ? 'xl:col-span-5' : 'xl:col-span-12'} bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden flex flex-col justify-between`}>
+                  <div>
+                    <div className="p-6 border-b border-slate-100 flex items-start justify-between gap-3">
+                      <div>
+                        <h3 className="font-black text-base text-slate-800 flex items-center gap-2 tracking-tight">
+                          <AlertTriangle className="w-4 h-4 text-rose-600" /> Minimum Quantity Alert
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          Items at or below user-defined minimum stock level
+                        </p>
+                      </div>
+
+                      {canSetMinQty && (
+                        <button
+                          type="button"
+                          onClick={handleOpenMinModal}
+                          className="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-3.5 py-2 rounded-full flex items-center gap-1.5 shadow-xs cursor-pointer transition-all shrink-0"
+                        >
+                          <SettingsIcon className="w-3.5 h-3.5" /> Set Minimum
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Status Pills */}
+                    <div className="px-6 pt-4 pb-2 flex flex-wrap items-center gap-2">
+                      <span className="text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-full">
+                        {lowStockItems.length} Alert {lowStockItems.length === 1 ? 'Item' : 'Items'}
+                      </span>
+                      <span className="text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200 px-2.5 py-1 rounded-full">
+                        Default Min: {minQtyConfig.defaultMin} Units
+                      </span>
+                    </div>
+
+                    {/* Graf Bar Mendatar Threshold */}
+                    <div className="p-6 pt-3 space-y-3.5 max-h-[340px] overflow-y-auto custom-scrollbar">
+                      {isLoadingData ? (
+                        <div className="space-y-3 animate-pulse">
+                          {[1, 2, 3].map(n => <div key={n} className="h-16 bg-slate-100 rounded-2xl"></div>)}
+                        </div>
+                      ) : lowStockItems.length === 0 ? (
+                        <div className="py-12 text-center">
+                          <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-100 flex items-center justify-center mx-auto mb-2.5">
+                            <CheckCircle2 className="w-5 h-5" />
+                          </div>
+                          <div className="text-xs font-bold text-slate-700">All Stock Levels Healthy</div>
+                          <p className="text-[11px] text-slate-400 mt-1">
+                            No items have reached the configured minimum threshold.
+                          </p>
+                        </div>
+                      ) : (
+                        lowStockItems.map(item => (
+                          <div
+                            key={item.id}
+                            className="p-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/60 hover:bg-white transition-all"
+                          >
+                            <div className="flex items-start justify-between gap-2 mb-2">
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="text-[10px] font-mono font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">
+                                    {item.code}
+                                  </span>
+                                  <span className="text-xs font-extrabold text-slate-800 truncate" title={item.name}>
+                                    {item.name}
+                                  </span>
+                                </div>
+                              </div>
+                              <span
+                                className={`text-[10px] font-black px-2 py-0.5 rounded-full border shrink-0 ${
+                                  item.isOut
+                                    ? 'bg-rose-100 text-rose-800 border-rose-200'
+                                    : item.pct <= 50
+                                      ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                      : 'bg-amber-50 text-amber-800 border-amber-200'
+                                }`}
+                              >
+                                {item.isOut ? 'OUT OF STOCK' : `${item.pct}% of Min`}
+                              </span>
+                            </div>
+
+                            {/* Bar Graf Perbandingan Semasa vs Minimum */}
+                            <div className="w-full h-2.5 bg-slate-200/80 rounded-full overflow-hidden relative">
+                              <div
+                                style={{ width: `${item.pct}%` }}
+                                className={`h-full rounded-full transition-all duration-300 ${
+                                  item.isOut || item.pct <= 50 ? 'bg-rose-600' : 'bg-amber-500'
+                                }`}
+                              ></div>
+                            </div>
+
+                            <div className="flex items-center justify-between text-[11px] mt-2 font-semibold">
+                              <span className="text-slate-700">
+                                Current: <strong className="text-slate-900">{item.currentBal} {item.uom}</strong>
+                              </span>
+                              <span className="text-slate-500">
+                                Min Target: <strong className="text-rose-700">{item.targetMin} {item.uom}</strong>
+                                {item.isCustom && <span className="ml-1 text-[9px] text-indigo-600 font-bold">(Custom)</span>}
+                              </span>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="px-6 py-3 border-t border-slate-100 bg-slate-50/40 text-[11px] text-slate-500 flex items-center justify-between">
+                    <span>Bar shows ratio against minimum target</span>
+                    {canSetMinQty && (
+                      <button
+                        type="button"
+                        onClick={handleOpenMinModal}
+                        className="text-emerald-800 font-bold hover:underline cursor-pointer"
+                      >
+                        Configure Rules →
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
+        {/* ================================================================= */}
+        {/* BARIS 3: DIVISION SLOW MOVING STOCK (≥ 6 BULAN)                   */}
+        {/* ================================================================= */}
+        {showSlowMoving && (
+          <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+            <div className="p-6 border-b border-slate-100 bg-amber-50/50 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="font-black text-base text-slate-800 flex items-center gap-2 tracking-tight">
+                  <Clock className="w-4 h-4 text-amber-600" /> Division Slow Moving Stock (≥ 6 Months)
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Remaining stock aged 6 months or more from initial entry date (FIFO tracking)
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200 px-3 py-1 rounded-full">
+                  {slowMovingStocks.length} {slowMovingStocks.length === 1 ? 'Item' : 'Items'}
+                </span>
+                {canShowValue && slowMovingStocks.length > 0 && (
+                  <span className="text-[11px] font-black bg-rose-50 text-rose-700 border border-rose-200 px-3 py-1 rounded-full">
+                    RM {totalSlowMovingValue.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              {isLoadingData ? (
+                <div className="p-6 space-y-3 animate-pulse">
+                  {[1, 2, 3].map(n => <div key={n} className="h-10 bg-slate-100 rounded-xl"></div>)}
+                </div>
+              ) : slowMovingStocks.length === 0 ? (
+                <div className="p-8 text-center text-xs text-slate-400 italic">
+                  No slow moving stock detected. All remaining inventory is under 6 months old.
+                </div>
+              ) : (
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-slate-50/70 border-b border-slate-100 text-slate-500 font-bold">
+                      <th className="p-3.5 whitespace-nowrap">Code</th>
+                      <th className="p-3.5">Item Name</th>
+                      <th className="p-3.5 text-center whitespace-nowrap">Entry Date</th>
+                      <th className="p-3.5 text-center whitespace-nowrap">Stock Age</th>
+                      <th className="p-3.5 text-right whitespace-nowrap">Aged Qty</th>
+                      {canShowValue && <th className="p-3.5 text-right whitespace-nowrap">Est. Value (RM)</th>}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {slowMovingStocks.map(item => (
+                      <tr key={item.id} className="hover:bg-amber-50/30 transition-colors">
+                        <td className="p-3.5 font-mono font-bold text-emerald-800 whitespace-nowrap">
+                          {item.code}
+                        </td>
+                        <td className="p-3.5">
+                          <div className="font-bold text-slate-800">{item.name}</div>
+                          <div className="text-[10px] text-slate-400 mt-0.5">{item.category}</div>
+                        </td>
+                        <td className="p-3.5 text-center font-mono text-slate-600 whitespace-nowrap">
+                          {item.firstEntryDate}
+                        </td>
+                        <td className="p-3.5 text-center whitespace-nowrap">
+                          <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border ${
+                            item.agingMonths >= 12
+                              ? 'bg-rose-50 text-rose-700 border-rose-200'
+                              : 'bg-amber-50 text-amber-800 border-amber-200'
+                          }`}>
+                            {item.agingMonths} Months ({item.agingDays}d)
+                          </span>
+                        </td>
+                        <td className="p-3.5 text-right whitespace-nowrap">
+                          <div className="font-black text-slate-800">
+                            {item.agedQty} <span className="font-normal text-[10px] text-slate-400">{item.uom}</span>
+                          </div>
+                          {item.agedQty < item.currentBal && (
+                            <div className="text-[10px] text-slate-400">
+                              Total Bal: {item.currentBal}
+                            </div>
+                          )}
+                        </td>
+                        {canShowValue && (
+                          <td className="p-3.5 text-right font-bold text-slate-700 whitespace-nowrap">
+                            {item.estValue.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ================================================================= */}
+        {/* MODAL SETTING MINIMUM KUANTITI (USER CONFIGURABLE)                */}
+        {/* ================================================================= */}
+        {isMinModalOpen && (
+          <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
+            <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[88vh]">
+              <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+                <div>
+                  <h3 className="text-lg font-black text-slate-800">Configure Minimum Stock Quantity</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Set a global default minimum or customize minimum thresholds per stock item.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsMinModalOpen(false)}
+                  className="w-8 h-8 rounded-full bg-white border border-slate-200 hover:bg-slate-100 text-slate-500 font-bold text-sm flex items-center justify-center cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="p-6 overflow-y-auto space-y-5 flex-1">
+                {/* Global Default Minimum */}
+                <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <label className="block text-xs font-extrabold text-emerald-950">
+                      Default Minimum Quantity (All Items)
+                    </label>
+                    <p className="text-[11px] text-emerald-800/80 mt-0.5">
+                      Applies to items without a custom minimum. Set to 0 to monitor custom items only.
+                    </p>
+                  </div>
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={tempDefaultMin}
+                    onChange={(e) => setTempDefaultMin(e.target.value)}
+                    className="w-full sm:w-32 border border-emerald-300 rounded-xl px-3.5 py-2 text-sm font-black text-slate-800 bg-white text-right outline-none focus:border-emerald-700"
+                  />
+                </div>
+
+                {/* Carian & Senarai Custom Minimum Per Item */}
+                <div>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                    <label className="text-xs font-extrabold text-slate-700">
+                      Custom Minimum Per Item (Optional Override)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Search item code or name..."
+                      value={minModalSearch}
+                      onChange={(e) => setMinModalSearch(e.target.value)}
+                      className="w-full sm:w-64 border border-slate-200 rounded-full px-3.5 py-1.5 text-xs bg-white outline-none focus:border-emerald-700"
+                    />
+                  </div>
+
+                  <div className="border border-slate-200 rounded-2xl overflow-hidden max-h-64 overflow-y-auto">
+                    <table className="w-full text-left text-xs border-collapse">
+                      <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold sticky top-0">
+                        <tr>
+                          <th className="p-3">Item</th>
+                          <th className="p-3 text-right">Current Bal</th>
+                          <th className="p-3 text-right w-32">Min Qty</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {filteredModalInventory.length === 0 ? (
+                          <tr>
+                            <td colSpan="3" className="p-6 text-center text-slate-400 italic">
+                              No matching items found.
+                            </td>
+                          </tr>
+                        ) : (
+                          filteredModalInventory.map(item => (
+                            <tr key={item.id} className="hover:bg-slate-50">
+                              <td className="p-3">
+                                <div className="font-bold text-slate-800">
+                                  <span className="font-mono text-emerald-800 mr-1.5">{item.code}</span>
+                                  {item.name}
+                                </div>
+                                <div className="text-[10px] text-slate-400">{item.category} • {item.uom}</div>
+                              </td>
+                              <td className="p-3 text-right font-bold text-slate-600 whitespace-nowrap">
+                                {item.balance} {item.uom}
+                              </td>
+                              <td className="p-3 text-right">
+                                <input
+                                  type="number"
+                                  min="0"
+                                  step="any"
+                                  placeholder={`Default (${tempDefaultMin || 0})`}
+                                  value={tempCustomMins[item.id] ?? ''}
+                                  onChange={(e) =>
+                                    setTempCustomMins(prev => ({
+                                      ...prev,
+                                      [item.id]: e.target.value
+                                    }))
+                                  }
+                                  className="w-28 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold text-right text-slate-800 bg-white outline-none focus:border-emerald-700"
+                                />
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-5 border-t border-slate-100 bg-slate-50/70 flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  disabled={isSavingMinQty}
+                  onClick={() => setIsMinModalOpen(false)}
+                  className="px-5 py-2.5 rounded-full text-xs font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={isSavingMinQty}
+                  onClick={handleSaveMinConfig}
+                  className="px-6 py-2.5 rounded-full text-xs font-bold text-white bg-emerald-800 hover:bg-emerald-900 shadow-sm cursor-pointer flex items-center gap-2 disabled:opacity-60"
+                >
+                  {isSavingMinQty && <Activity className="w-3.5 h-3.5 animate-spin" />}
+                  {isSavingMinQty ? 'Saving to Database...' : 'Save Minimum Settings'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+</script>

@@ -1,0 +1,490 @@
+<script type="text/babel">
+function PaymentModule({ inventory, transactions, filterMonth, setFilterMonth, isLoading }) {
+    const [reportType, setReportType] = useState('WORKER_PAYMENT');
+    const [filterItem, setFilterItem] = useState(''); 
+    const [isGenerating, setIsGenerating] = useState(false);
+    const [isReportGenerated, setIsReportGenerated] = useState(false);
+    const [reportData, setReportData] = useState(null);
+
+    const [expandedBlocks, setExpandedBlocks] = useState({});
+
+    const toggleDetails = (idx) => {
+        setExpandedBlocks(prev => ({ ...prev, [idx]: !prev[idx] }));
+    };
+
+    const repackItems = inventory.filter(i => i.repackConfig);
+
+    const formatRM = (val) => {
+        const num = parseFloat(val) || 0;
+        return num.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    };
+
+    const handleGenerate = () => {
+        setIsGenerating(true);
+        setExpandedBlocks({});
+        
+        setTimeout(() => {
+            const filteredTxs = transactions.filter(tx => tx.date && tx.date.startsWith(filterMonth));
+
+            if (reportType === 'WORKER_PAYMENT') {
+                const workerStats = {};
+                let grandTotalWages = 0;
+                let grandTotalPacks = 0;
+                let grandTotalBags = 0;
+
+                const repackTxs = filteredTxs.filter(t => 
+                    t.type === 'REPACK_MASUK' && 
+                    (!filterItem || t.itemId === filterItem)
+                );
+                
+                repackTxs.forEach(tx => {
+                    let wName = 'No Worker Name (Default)';
+                    if (tx.notes) {
+                        const wMatch = tx.notes.match(/\[Pekerja:\s*(.*?)\]/i);
+                        if (wMatch && wMatch[1]) wName = wMatch[1].trim();
+                    }
+                    
+                    if (!workerStats[wName]) {
+                        workerStats[wName] = { workerName: wName, totalPacks: 0, totalWages: 0, totalBags: 0 };
+                    }
+
+                    const packs = parseFloat(tx.qty) || 0;
+                    const bags = parseFloat(tx.sourceQty) || 0; 
+                    const wages = parseFloat(tx.extraCost) || 0;
+
+                    workerStats[wName].totalPacks += packs;
+                    workerStats[wName].totalBags += bags;
+                    workerStats[wName].totalWages += wages;
+                    
+                    grandTotalPacks += packs;
+                    grandTotalBags += bags;
+                    grandTotalWages += wages;
+                });
+
+                setReportData({
+                    type: 'WORKER_PAYMENT',
+                    month: filterMonth,
+                    itemFiltered: filterItem ? inventory.find(i => i.id === filterItem)?.name : 'All Repack Items',
+                    records: Object.values(workerStats).sort((a,b) => b.totalPacks - a.totalPacks),
+                    grandTotalWages,
+                    grandTotalPacks,
+                    grandTotalBags
+                });
+
+            } else {
+                const blockStats = {};
+                let grandTotalPacks = 0;
+                let grandTotalSeedlings = 0;
+
+                const issueTxs = filteredTxs.filter(t => 
+                    (t.type === 'REPACK_ISSUE' || t.type === 'KELUAR') && 
+                    (inventory.find(i => i.id === t.itemId)?.repackConfig)
+                );
+
+                const seedlingTxs = filteredTxs.filter(t => 
+                    (t.type === 'KELUAR' || t.type === 'PINDAHAN') && 
+                    (inventory.find(i => i.id === t.itemId)?.category?.toUpperCase() === 'SEEDLING')
+                );
+                
+                issueTxs.forEach(tx => {
+                    let bName = tx.destCode;
+                    if (!bName && tx.notes) {
+                        const bMatch = tx.notes.match(/\[Ke:\s*(.*?)\]/i);
+                        if (bMatch && bMatch[1]) bName = bMatch[1].trim();
+                    }
+                    bName = bName || 'No Block / General Use';
+
+                    if (!blockStats[bName]) {
+                        blockStats[bName] = { blockName: bName, totalPacks: 0, totalSeedlings: 0, details: [] };
+                    }
+
+                    const packs = parseFloat(tx.qty) || 0;
+                    blockStats[bName].totalPacks += packs;
+                    grandTotalPacks += packs;
+
+                    blockStats[bName].details.push({
+                        id: tx.id,
+                        date: tx.date,
+                        itemName: tx.itemName || (inventory.find(i=>i.id===tx.itemId)?.name) || 'Unknown Item',
+                        qty: packs,
+                        type: 'PACK (Baja)',
+                        sinNo: tx.issueNote || '-'
+                    });
+                });
+
+                seedlingTxs.forEach(tx => {
+                    let bName = tx.destCode;
+                    if (!bName && tx.notes) {
+                        const bMatch = tx.notes.match(/\[Ke:\s*(.*?)\]/i);
+                        if (bMatch && bMatch[1]) bName = bMatch[1].trim();
+                    }
+                    bName = bName || 'No Block / General Use';
+
+                    if (!blockStats[bName]) {
+                        blockStats[bName] = { blockName: bName, totalPacks: 0, totalSeedlings: 0, details: [] };
+                    }
+
+                    const seedlings = parseFloat(tx.qty) || 0;
+                    blockStats[bName].totalSeedlings += seedlings;
+                    grandTotalSeedlings += seedlings;
+
+                    blockStats[bName].details.push({
+                        id: tx.id,
+                        date: tx.date,
+                        itemName: tx.itemName || (inventory.find(i=>i.id===tx.itemId)?.name) || 'Unknown Item',
+                        qty: seedlings,
+                        type: 'SEEDLING (Pokok)',
+                        sinNo: tx.issueNote || '-'
+                    });
+                });
+
+                Object.values(blockStats).forEach(b => {
+                    if (b.totalSeedlings > 0 && b.totalPacks !== b.totalSeedlings) {
+                        b.remark = `Warning: Quantity mismatch! (Trees: ${b.totalSeedlings}, Packs: ${b.totalPacks})`;
+                        b.remarkColor = 'text-rose-600 bg-rose-50 border border-rose-200';
+                    } else if (b.totalSeedlings > 0 && b.totalPacks === b.totalSeedlings) {
+                        b.remark = 'Matched (1 Tree = 1 Pack)';
+                        b.remarkColor = 'text-emerald-700 bg-emerald-50 border border-emerald-200';
+                    } else if (b.totalSeedlings === 0 && b.totalPacks > 0) {
+                        b.remark = 'Fertilizer issued without seedling record.';
+                        b.remarkColor = 'text-amber-700 bg-amber-50 border border-amber-200';
+                    } else if (b.totalSeedlings > 0 && b.totalPacks === 0) {
+                        b.remark = 'Seedling planted without fertilizer pack issue.';
+                        b.remarkColor = 'text-amber-700 bg-amber-50 border border-amber-200';
+                    } else {
+                        b.remark = '-';
+                        b.remarkColor = 'text-slate-500 bg-transparent';
+                    }
+                });
+
+                setReportData({
+                    type: 'BLOCK_ISSUE',
+                    month: filterMonth,
+                    records: Object.values(blockStats).sort((a,b) => (b.totalPacks + b.totalSeedlings) - (a.totalPacks + a.totalSeedlings)),
+                    grandTotalPacks,
+                    grandTotalSeedlings
+                });
+            }
+            
+            setIsGenerating(false);
+            setIsReportGenerated(true);
+        }, 500);
+    };
+
+    return (
+        <div className="space-y-6 w-full animate-in fade-in duration-300 max-w-7xl">
+            
+            {/* ============================================================ */}
+            {/* TAJUK HALAMAN (Gaya Seakan Dashboard)                        */}
+            {/* ============================================================ */}
+            <div className="text-left print:hidden mb-2">
+                <h1 className="text-2xl font-black text-slate-900 tracking-tight">Payment & Distribution</h1>
+                <p className="text-slate-500 mt-1 text-sm">Select the report type and desired filters below to generate the data.</p>
+            </div>
+
+            {!isReportGenerated ? (
+                /* ============================================================ */
+                /* MENU PILIHAN LAPORAN PAYMENT (Kemas & Padat)                 */
+                /* ============================================================ */
+                <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm print:hidden text-left">
+                    <div className="flex flex-col md:flex-row md:items-end gap-4">
+                        
+                        {/* 1. Report Type */}
+                        <div className="flex-1 min-w-[200px]">
+                            <label className="block text-sm font-bold text-slate-700 mb-2">Report Type</label>
+                            <select 
+                                className="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm bg-white outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 font-bold cursor-pointer text-slate-800 shadow-sm transition-all disabled:opacity-50"
+                                value={reportType}
+                                onChange={e => setReportType(e.target.value)}
+                                disabled={isLoading}
+                            >
+                                <option value="WORKER_PAYMENT">Worker Wages Summary (Repack In)</option>
+                                <option value="BLOCK_ISSUE">Block Distribution Summary (Issue Out)</option>
+                            </select>
+                        </div>
+
+                        {/* 2. Report Month */}
+                        <div className="w-full md:w-48 shrink-0">
+                            <label className="block text-sm font-bold text-slate-700 mb-2">Month</label>
+                            <input 
+                                type="month" 
+                                className="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm bg-white outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 font-bold cursor-pointer text-slate-800 shadow-sm disabled:opacity-50" 
+                                value={filterMonth} 
+                                onChange={e => setFilterMonth(e.target.value)} 
+                                disabled={isLoading}
+                            />
+                        </div>
+
+                        {/* 3. Filter Repack Item (Optional) */}
+                        {reportType === 'WORKER_PAYMENT' && (
+                            <div className="w-full md:w-56 shrink-0">
+                                <label className="block text-sm font-bold text-slate-700 mb-2">Item (Optional)</label>
+                                <select 
+                                    className="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm bg-white outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 font-bold cursor-pointer text-slate-800 shadow-sm disabled:opacity-50"
+                                    value={filterItem}
+                                    onChange={e => setFilterItem(e.target.value)}
+                                    disabled={isLoading}
+                                >
+                                    <option value="">-- All Items --</option>
+                                    {repackItems.map(i => <option key={i.id} value={i.id}>{i.name}</option>)}
+                                </select>
+                            </div>
+                        )}
+
+                        {/* 4. Butang Generate */}
+                        <div className="w-full md:w-auto shrink-0 mt-2 md:mt-0">
+                            <button 
+                                onClick={handleGenerate} 
+                                disabled={isGenerating || isLoading}
+                                className={`w-full md:w-auto font-bold py-2.5 px-6 rounded-xl shadow-sm transition-all active:scale-95 flex justify-center items-center gap-2 cursor-pointer text-sm h-[42px] ${isGenerating || isLoading ? 'bg-emerald-600/50 text-white cursor-not-allowed' : 'bg-emerald-700 hover:bg-emerald-800 text-white'}`}
+                            >
+                                {(isGenerating || isLoading) ? <RefreshCw className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />} 
+                                {isLoading ? 'LOADING...' : isGenerating ? 'GENERATING...' : 'GENERATE'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            ) : (
+                <>
+                    {/* ============================================================ */}
+                    {/* ACTION BAR SELEPAS REPORT DIJANA                             */}
+                    {/* ============================================================ */}
+                    <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-3xl border border-slate-100 shadow-sm print:hidden animate-in slide-in-from-top-4">
+                        <button 
+                            onClick={() => { setIsReportGenerated(false); setReportData(null); }}
+                            className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-6 py-2.5 rounded-full text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors shadow-sm"
+                        >
+                            <span className="text-lg leading-none mb-0.5">←</span> Back to Generator
+                        </button>
+                        
+                        <div className="flex items-center gap-3">
+                            <span className="hidden sm:inline-block text-[10px] font-bold text-emerald-800 bg-emerald-50 px-4 py-2 rounded-full border border-emerald-200 uppercase">
+                                Mode: {reportData?.type.replace(/_/g, ' ')}
+                            </span>
+                            <button 
+                                onClick={() => window.print()} 
+                                className="bg-slate-800 hover:bg-slate-900 text-white px-6 py-2.5 rounded-full text-xs font-bold flex items-center gap-2 cursor-pointer shadow-sm transition-all"
+                            >
+                                <Printer className="w-4 h-4" /> Print Report
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* PAPARAN LAPORAN */}
+                    {reportData && (
+                        <div className="print-range-area bg-white rounded-3xl border border-slate-100 p-6 shadow-sm flex flex-col print:p-0 print:border-0 print:shadow-none animate-in fade-in zoom-in-95 duration-300">
+                            
+                            {/* Header Cetakan Laporan */}
+                            <div className="flex justify-between items-start mb-6 border-b border-slate-200 pb-4 print:border-black print:pb-2">
+                                <div>
+                                    <h1 className="text-base font-black text-slate-900 print:text-black tracking-tight uppercase">
+                                        {reportData.type === 'WORKER_PAYMENT' ? 'WORKER WAGES REPORT (REPACKING)' : 'FIELD BLOCK ISSUE REPORT (SEEDLINGS & FERTILIZER)'}
+                                    </h1>
+                                    <div className="text-xs font-semibold text-slate-500 print:text-slate-800 uppercase mt-0.5">
+                                        RECORD MONTH: {reportData.month}
+                                    </div>
+                                </div>
+                                <div className="text-right text-xs font-mono text-slate-500 print:text-black leading-tight">
+                                    Printed on: {new Date().toLocaleString('en-GB')}
+                                </div>
+                            </div>
+
+                            {/* RUMUSAN SEEDLING & REPACK (Khas untuk Blok) */}
+                            {reportData.type === 'BLOCK_ISSUE' && (
+                                <>
+                                    <div className="bg-blue-50 border border-blue-200 p-4 rounded-xl mb-4 flex flex-col md:flex-row gap-4 md:gap-8 justify-between items-start md:items-center print:border-black print:bg-white">
+                                        <div>
+                                            <h4 className="font-bold text-blue-900 print:text-black text-sm">Planting & Fertilizer Distribution Analysis</h4>
+                                            <p className="text-xs text-blue-800 print:text-black mt-1">
+                                                Comparison of the total seedlings planted with the total fertilizer packs (repack) used this month.
+                                            </p>
+                                        </div>
+                                        <div className="flex gap-6 text-right">
+                                            <div className="bg-white/60 p-3 rounded-lg border border-blue-100 print:border-0 print:p-0">
+                                                <div className="text-[10px] uppercase font-bold text-blue-600 print:text-black">Total Seedlings</div>
+                                                <div className="text-xl font-black text-blue-700 print:text-black">{reportData.grandTotalSeedlings} <span className="text-xs font-medium">Trees</span></div>
+                                            </div>
+                                            <div className="bg-white/60 p-3 rounded-lg border border-blue-100 print:border-0 print:p-0">
+                                                <div className="text-[10px] uppercase font-bold text-emerald-600 print:text-black">Total Fertilizer Packs</div>
+                                                <div className="text-xl font-black text-emerald-700 print:text-black">{reportData.grandTotalPacks} <span className="text-xs font-medium">Packs</span></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div className="bg-amber-50 border border-amber-200 p-4 rounded-xl mb-6 flex gap-3 items-start print:border-black print:bg-white">
+                                        <AlertTriangle className="w-5 h-5 text-amber-600 print:text-black shrink-0 mt-0.5" />
+                                        <div>
+                                            <h4 className="font-bold text-amber-900 print:text-black text-sm">Risk Management Note</h4>
+                                            <p className="text-xs text-amber-800 print:text-black mt-1 leading-relaxed">
+                                                Standard repack distribution policy is: <strong className="bg-amber-100 print:bg-transparent px-1 rounded">1 Pack = 1 Tree</strong>. 
+                                                <br/>The system will automatically generate a "Remark" if the quantity of Seedlings issued does not match the quantity of Fertilizer Packs.
+                                            </p>
+                                        </div>
+                                    </div>
+                                </>
+                            )}
+
+                            {/* RUMUSAN REPACKING BAGS & PACKS (Khas untuk Repack) */}
+                            {reportData.type === 'WORKER_PAYMENT' && (
+                                <div className="bg-emerald-50 border border-emerald-200 p-4 rounded-xl mb-6 flex flex-col md:flex-row gap-4 md:gap-8 justify-between items-start md:items-center print:border-black print:bg-white">
+                                    <div>
+                                        <h4 className="font-bold text-emerald-900 print:text-black text-sm">Repacking Summary: {reportData.itemFiltered}</h4>
+                                        <p className="text-xs text-emerald-800 print:text-black mt-1">
+                                            Total bulk bags used and successful packs produced.
+                                        </p>
+                                    </div>
+                                    <div className="flex gap-6 text-right">
+                                        <div className="bg-white/60 p-3 rounded-lg border border-emerald-100 print:border-0 print:p-0">
+                                            <div className="text-[10px] uppercase font-bold text-emerald-600 print:text-black">Bulk Bags Used</div>
+                                            <div className="text-xl font-black text-rose-700 print:text-black">{reportData.grandTotalBags} <span className="text-xs font-medium">Bags</span></div>
+                                        </div>
+                                        <div className="bg-white/60 p-3 rounded-lg border border-emerald-100 print:border-0 print:p-0">
+                                            <div className="text-[10px] uppercase font-bold text-emerald-600 print:text-black">Packs Produced</div>
+                                            <div className="text-xl font-black text-emerald-700 print:text-black">{reportData.grandTotalPacks} <span className="text-xs font-medium">Packs</span></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Jadual Utama */}
+                            <div className="overflow-x-auto print:overflow-visible">
+                                {reportData.records.length === 0 ? (
+                                    <div className="p-10 text-center text-slate-400 italic border border-dashed border-slate-200 rounded-xl">
+                                        No records found for the selected criteria in the month of {reportData.month}.
+                                    </div>
+                                ) : (
+                                    <table className="w-full text-left text-sm border-collapse print:text-xs">
+                                        <thead>
+                                            <tr className="border-y border-slate-300 print:border-black bg-slate-50 print:bg-transparent text-slate-700 print:text-black font-semibold uppercase text-xs">
+                                                <th className="py-3 px-4 w-12 text-center">No</th>
+                                                <th className="py-3 px-4">{reportData.type === 'WORKER_PAYMENT' ? 'Worker Name' : 'Block Name'}</th>
+                                                
+                                                {reportData.type === 'BLOCK_ISSUE' && (
+                                                    <th className="py-3 px-4 text-center">Total Seedlings</th>
+                                                )}
+                                                
+                                                <th className="py-3 px-4 text-center">Total Quantity (Packs)</th>
+                                                
+                                                {reportData.type === 'WORKER_PAYMENT' && (
+                                                    <th className="py-3 px-4 text-right">Total Wages Paid (RM)</th>
+                                                )}
+
+                                                {reportData.type === 'BLOCK_ISSUE' && (
+                                                    <th className="py-3 px-4 text-left">Remark / Status</th>
+                                                )}
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {reportData.records.map((record, index) => (
+                                                <React.Fragment key={index}>
+                                                    {/* Baris Master */}
+                                                    <tr className="border-b border-slate-200 print:border-black hover:bg-slate-50 transition-colors">
+                                                        <td className="py-3 px-4 text-center font-mono text-slate-500 print:text-black">{index + 1}</td>
+                                                        <td className="py-3 px-4 font-bold text-slate-800 print:text-black">
+                                                            {reportData.type === 'WORKER_PAYMENT' ? record.workerName : record.blockName}
+                                                        </td>
+                                                        
+                                                        {reportData.type === 'BLOCK_ISSUE' && (
+                                                            <td className="py-3 px-4 text-center font-bold text-blue-700 print:text-black">
+                                                                {record.totalSeedlings} Trees
+                                                            </td>
+                                                        )}
+
+                                                        <td className="py-3 px-4 text-center font-bold text-emerald-700 print:text-black">
+                                                            {record.totalPacks} Packs
+                                                        </td>
+                                                        
+                                                        {reportData.type === 'WORKER_PAYMENT' && (
+                                                            <td className="py-3 px-4 text-right font-bold text-slate-800 print:text-black">
+                                                                {formatRM(record.totalWages)}
+                                                            </td>
+                                                        )}
+
+                                                        {reportData.type === 'BLOCK_ISSUE' && (
+                                                            <td className="py-3 px-4">
+                                                                <div className="flex flex-col xl:flex-row items-start xl:items-center gap-2">
+                                                                    <span className={`px-2.5 py-1 rounded-md text-[10px] font-bold ${record.remarkColor} print:border-none print:p-0 print:bg-transparent`}>
+                                                                        {record.remark}
+                                                                    </span>
+                                                                    
+                                                                    {/* BUTANG VIEW DETAILS (DISEMBUNYIKAN SEMASA PRINT) */}
+                                                                    <button 
+                                                                        onClick={() => toggleDetails(index)}
+                                                                        className="print:hidden text-[10px] font-bold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-emerald-700 px-3 py-1.5 rounded-lg cursor-pointer transition-colors shadow-sm whitespace-nowrap"
+                                                                    >
+                                                                        {expandedBlocks[index] ? 'Hide Details' : 'View Details'}
+                                                                    </button>
+                                                                </div>
+                                                            </td>
+                                                        )}
+                                                    </tr>
+
+                                                    {/* Baris Detail (Sub-table) */}
+                                                    {reportData.type === 'BLOCK_ISSUE' && expandedBlocks[index] && (
+                                                        <tr className="border-b border-slate-300 print:border-black bg-slate-50/50 print:bg-transparent">
+                                                            <td></td>
+                                                            <td colSpan="4" className="py-2 px-4 pb-4">
+                                                                <div className="rounded-lg border border-slate-100 print:border-0 print:pl-4 bg-white print:bg-transparent p-3 shadow-sm print:shadow-none">
+                                                                    <table className="w-full text-xs text-slate-500 print:text-black">
+                                                                        <thead>
+                                                                            <tr className="text-slate-400 print:text-black border-b border-slate-100 print:border-black font-semibold">
+                                                                                <th className="pb-1 text-left w-24">Date</th>
+                                                                                <th className="pb-1 text-left w-28">Type</th>
+                                                                                <th className="pb-1 text-left">Inventory Item</th>
+                                                                                <th className="pb-1 text-center w-24">SIN No.</th>
+                                                                                <th className="pb-1 text-center w-24">Quantity</th>
+                                                                            </tr>
+                                                                        </thead>
+                                                                        <tbody>
+                                                                            {record.details.map((detail, dIdx) => (
+                                                                                <tr key={dIdx} className="border-b border-slate-50 print:border-0 last:border-0">
+                                                                                    <td className="py-1.5 whitespace-nowrap">{detail.date}</td>
+                                                                                    <td className="py-1.5 text-xs font-bold text-slate-500 print:text-black">{detail.type}</td>
+                                                                                    <td className="py-1.5 font-medium text-slate-700 print:text-black">{detail.itemName}</td>
+                                                                                    <td className="py-1.5 text-center font-mono">{detail.sinNo}</td>
+                                                                                    <td className={`py-1.5 text-center font-semibold print:text-black ${detail.type.includes('SEEDLING') ? 'text-blue-600' : 'text-emerald-600'}`}>
+                                                                                        {detail.qty}
+                                                                                    </td>
+                                                                                </tr>
+                                                                            ))}
+                                                                        </tbody>
+                                                                    </table>
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    )}
+                                                </React.Fragment>
+                                            ))}
+                                        </tbody>
+                                        <tfoot>
+                                            <tr className="bg-slate-100 print:bg-transparent font-bold text-slate-900 print:text-black text-sm uppercase border-t-2 border-b-2 border-slate-400 print:border-black">
+                                                <td colSpan="2" className="py-4 px-4 text-right">GRAND TOTAL</td>
+                                                
+                                                {reportData.type === 'BLOCK_ISSUE' && (
+                                                    <td className="py-4 px-4 text-center text-blue-800 print:text-black">{reportData.grandTotalSeedlings} POKOK</td>
+                                                )}
+                                                
+                                                <td className="py-4 px-4 text-center text-emerald-800 print:text-black">{reportData.grandTotalPacks} PACKS</td>
+                                                
+                                                {reportData.type === 'WORKER_PAYMENT' && (
+                                                    <td className="py-4 px-4 text-right text-rose-700 print:text-black">RM {formatRM(reportData.grandTotalWages)}</td>
+                                                )}
+
+                                                {reportData.type === 'BLOCK_ISSUE' && (
+                                                    <td className="py-4 px-4"></td>
+                                                )}
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                </>
+            )}
+        </div>
+    );
+}
+
+window.PaymentModule = PaymentModule;
+</script>
