@@ -7572,39 +7572,6 @@
     };
 
     const [txRowsPerPage, setTxRowsPerPage] = useState(10);
-    const [txSort, setTxSort] = useState({ key: null, dir: 'asc' });
-
-    // STATE FILTER HEADER TABLE TRANSACTION LOG SUMMARY
-    const [txColFilters, setTxColFilters] = useState({
-      date: '',
-      txNo: '',
-      item: '',
-      type: '',
-      qty: '',
-      destination: '',
-      issuedTo: ''
-    });
-
-    const updateTxColFilter = (key, value) => {
-      setTxColFilters(prev => ({ ...prev, [key]: value }));
-      setPageTx(1);
-    };
-
-    const resetTxColFilters = () => {
-      setTxColFilters({
-        date: '',
-        txNo: '',
-        item: '',
-        type: '',
-        qty: '',
-        destination: '',
-        issuedTo: ''
-      });
-      setTxSort({ key: null, dir: 'asc' });
-      setPageTx(1);
-    };
-
-    const hasActiveColFilter = Object.values(txColFilters).some(v => String(v || '').trim() !== '');
 
     const handleToggleDashSort = (key) => {
       setDashSort(prev =>
@@ -7613,15 +7580,6 @@
           : { key, dir: 'asc' }
       );
       setPageDash(1);
-    };
-
-    const handleToggleTxSort = (key) => {
-      setTxSort(prev =>
-        prev.key === key
-          ? { key, dir: prev.dir === 'asc' ? 'desc' : 'asc' }
-          : { key, dir: 'asc' }
-      );
-      setPageTx(1);
     };
 
     // OPTION DROPDOWN ITEM DINAMIK FOR STOCK BALANCE
@@ -7775,88 +7733,14 @@
       });
     }, [filteredTxList, inventory]);
 
-    // OPTION DROPDOWN DINAMIK BERDASARKAN DATA DURING
-    const uniqueTxDates = useMemo(
-      () => Array.from(new Set(parsedTxList.map(r => r.tx.date))).filter(Boolean),
-      [parsedTxList]
-    );
-    const uniqueTxItems = useMemo(
-      () => Array.from(new Set(parsedTxList.map(r => r.itm.name))).sort(),
-      [parsedTxList]
-    );
-    const uniqueTxTypes = useMemo(
-      () => Array.from(new Set(parsedTxList.map(r => r.typeLabel))).sort(),
-      [parsedTxList]
-    );
-    const uniqueTxDestinations = useMemo(
-      () => Array.from(new Set(parsedTxList.map(r => r.destinationDisplay))).sort(),
-      [parsedTxList]
-    );
-    const uniqueTxIssuedTo = useMemo(
-      () => Array.from(new Set(parsedTxList.map(r => r.issuedToDisplay))).sort(),
-      [parsedTxList]
-    );
-
-    // TAPIS MENGIKUT HEADER COLUMN & ORDER
-    const colFilteredTxList = useMemo(() => {
-      const filtered = parsedTxList.filter(row => {
-        if (txColFilters.date && row.tx.date !== txColFilters.date) return false;
-        if (txColFilters.txNo && !row.transactionNo.toLowerCase().includes(txColFilters.txNo.trim().toLowerCase())) return false;
-        if (txColFilters.item && row.itm.name !== txColFilters.item) return false;
-        if (txColFilters.type && row.typeLabel !== txColFilters.type) return false;
-        if (txColFilters.qty) {
-          const qSearch = txColFilters.qty.trim().toLowerCase();
-          const qText = `${row.qtySign}${row.tx.qty}${row.itm.uom || ''}`.toLowerCase();
-          if (!qText.includes(qSearch)) return false;
-        }
-        if (txColFilters.destination && row.destinationDisplay !== txColFilters.destination) return false;
-        if (txColFilters.issuedTo && row.issuedToDisplay !== txColFilters.issuedTo) return false;
-        return true;
-      });
-
-      if (!txSort.key) return filtered;
-      const dir = txSort.dir === 'asc' ? 1 : -1;
-      const valueOf = (row) => {
-        switch (txSort.key) {
-          case 'date': return String(row.tx.date || '');
-          case 'txNo': return String(row.transactionNo || '');
-          case 'item': return String(row.itm.name || '');
-          case 'type': return String(row.typeLabel || '');
-          case 'qty': return Number(row.tx.qty) || 0;
-          case 'destination': return String(row.destinationDisplay || '');
-          case 'issuedTo': return String(row.issuedToDisplay || '');
-          default: return '';
-        }
-      };
-      return filtered
-        .map((row, i) => ({ row, i }))
-        .sort((a, b) => {
-          const va = valueOf(a.row), vb = valueOf(b.row);
-          if (va < vb) return -1 * dir;
-          if (va > vb) return 1 * dir;
-          return a.i - b.i;
-        })
-        .map(x => x.row);
-    }, [parsedTxList, txColFilters, txSort]);
+    // Tiada filter/sort pada header jadual Transaction Log lagi: urutan paparan
+    // datang daripada parent (paling terbaru di atas). Carian teks dan penapis
+    // bulan di toolbar atas kekal.
+    const colFilteredTxList = parsedTxList;
 
     const displayPaginatedTx = useMemo(
       () => colFilteredTxList.slice((pageTx - 1) * txRowsPerPage, pageTx * txRowsPerPage),
       [colFilteredTxList, pageTx, txRowsPerPage]
-    );
-
-    // KOMPONEN IKON ANAK PANAH ORDER HEADER (⇅)
-    const SortArrows = ({ activeKey, colKey }) => (
-      <svg
-        className={`w-3 h-3 inline-block ml-1 transition-opacity ${
-          activeKey === colKey ? 'text-emerald-300 opacity-100' : 'text-white/50 opacity-75'
-        }`}
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke="currentColor"
-        strokeWidth="2.2"
-      >
-        <path strokeLinecap="round" strokeLinejoin="round" d="M8 9l4-4 4 4M16 15l-4 4-4-4" />
-      </svg>
     );
 
     // KOMPONEN FOOTER PAGINATION GAYA USER MANAGEMENT
@@ -8291,138 +8175,45 @@
                     {/* ROW 1: KEPALA SCHEDULE GELAP */}
                     <tr className="bg-emerald-900 text-white font-semibold text-[11px]">
                       <th
-                        onClick={() => handleToggleTxSort('date')}
                         className="py-3 pl-5 pr-3 bg-emerald-900 cursor-pointer select-none whitespace-nowrap hover:bg-emerald-800/70 transition-colors"
                       >
-                        Date <SortArrows activeKey={txSort.key} colKey="date" />
+                        Date
                       </th>
                       <th
-                        onClick={() => handleToggleTxSort('txNo')}
                         className="py-3 px-3 bg-emerald-900 cursor-pointer select-none whitespace-nowrap hover:bg-emerald-800/70 transition-colors"
                       >
-                        Transaction No <SortArrows activeKey={txSort.key} colKey="txNo" />
+                        Transaction No
                       </th>
                       <th
-                        onClick={() => handleToggleTxSort('item')}
                         className="py-3 px-3 bg-emerald-900 cursor-pointer select-none whitespace-nowrap hover:bg-emerald-800/70 transition-colors"
                       >
-                        Item <SortArrows activeKey={txSort.key} colKey="item" />
+                        Item
                       </th>
                       <th
-                        onClick={() => handleToggleTxSort('type')}
                         className="py-3 px-3 bg-emerald-900 text-center cursor-pointer select-none whitespace-nowrap hover:bg-emerald-800/70 transition-colors"
                       >
-                        Type <SortArrows activeKey={txSort.key} colKey="type" />
+                        Type
                       </th>
                       <th
-                        onClick={() => handleToggleTxSort('qty')}
                         className="py-3 px-3 bg-emerald-900 text-right cursor-pointer select-none whitespace-nowrap hover:bg-emerald-800/70 transition-colors"
                       >
-                        Qty <SortArrows activeKey={txSort.key} colKey="qty" />
+                        Qty
                       </th>
                       <th
-                        onClick={() => handleToggleTxSort('destination')}
                         className="py-3 px-3 bg-emerald-900 cursor-pointer select-none whitespace-nowrap hover:bg-emerald-800/70 transition-colors"
                       >
-                        Destination <SortArrows activeKey={txSort.key} colKey="destination" />
+                        Destination
                       </th>
                       <th
-                        onClick={() => handleToggleTxSort('issuedTo')}
                         className="py-3 px-3 bg-emerald-900 cursor-pointer select-none whitespace-nowrap hover:bg-emerald-800/70 transition-colors"
                       >
-                        Issued To <SortArrows activeKey={txSort.key} colKey="issuedTo" />
+                        Issued To
                       </th>
                       <th className="py-3 pl-3 pr-5 bg-emerald-900 text-right whitespace-nowrap">
                         Actions
                       </th>
                     </tr>
 
-                    {/* ROW 2: FILTER COLUMN */}
-                    <tr className="border-b border-slate-200 bg-slate-50/95 backdrop-blur-xs">
-                      <th className="py-2 pl-5 pr-2 font-normal bg-slate-50/95">
-                        <select
-                          value={txColFilters.date}
-                          onChange={e => updateTxColFilter('date', e.target.value)}
-                          className="w-full min-w-[105px] border border-slate-200 rounded-full px-2.5 py-1 text-[11px] bg-white text-slate-700 outline-none focus:border-emerald-800 cursor-pointer"
-                        >
-                          <option value="">All Dates</option>
-                          {uniqueTxDates.map(d => <option key={d} value={d}>{d}</option>)}
-                        </select>
-                      </th>
-                      <th className="p-2 font-normal bg-slate-50/95">
-                        <input
-                          type="text"
-                          placeholder="Filter No..."
-                          value={txColFilters.txNo}
-                          onChange={e => updateTxColFilter('txNo', e.target.value)}
-                          className="w-full min-w-[100px] border border-slate-200 rounded-full px-3 py-1 text-[11px] bg-white text-slate-700 outline-none focus:border-emerald-800"
-                        />
-                      </th>
-                      <th className="p-2 font-normal bg-slate-50/95">
-                        <select
-                          value={txColFilters.item}
-                          onChange={e => updateTxColFilter('item', e.target.value)}
-                          className="w-full min-w-[120px] max-w-[160px] border border-slate-200 rounded-full px-2.5 py-1 text-[11px] bg-white text-slate-700 outline-none focus:border-emerald-800 cursor-pointer"
-                        >
-                          <option value="">All Items</option>
-                          {uniqueTxItems.map(name => <option key={name} value={name}>{name}</option>)}
-                        </select>
-                      </th>
-                      <th className="p-2 font-normal bg-slate-50/95">
-                        <select
-                          value={txColFilters.type}
-                          onChange={e => updateTxColFilter('type', e.target.value)}
-                          className="w-full min-w-[95px] border border-slate-200 rounded-full px-2.5 py-1 text-[11px] bg-white text-slate-700 outline-none focus:border-emerald-800 cursor-pointer"
-                        >
-                          <option value="">All Types</option>
-                          {uniqueTxTypes.map(tp => <option key={tp} value={tp}>{tp}</option>)}
-                        </select>
-                      </th>
-                      <th className="p-2 font-normal bg-slate-50/95">
-                        <input
-                          type="text"
-                          placeholder="Qty..."
-                          value={txColFilters.qty}
-                          onChange={e => updateTxColFilter('qty', e.target.value)}
-                          className="w-full min-w-[70px] border border-slate-200 rounded-full px-2.5 py-1 text-[11px] bg-white text-slate-700 text-right outline-none focus:border-emerald-800"
-                        />
-                      </th>
-                      <th className="p-2 font-normal bg-slate-50/95">
-                        <select
-                          value={txColFilters.destination}
-                          onChange={e => updateTxColFilter('destination', e.target.value)}
-                          className="w-full min-w-[105px] max-w-[140px] border border-slate-200 rounded-full px-2.5 py-1 text-[11px] bg-white text-slate-700 outline-none focus:border-emerald-800 cursor-pointer"
-                        >
-                          <option value="">All Dest.</option>
-                          {uniqueTxDestinations.map(dest => <option key={dest} value={dest}>{dest}</option>)}
-                        </select>
-                      </th>
-                      <th className="p-2 font-normal bg-slate-50/95">
-                        <select
-                          value={txColFilters.issuedTo}
-                          onChange={e => updateTxColFilter('issuedTo', e.target.value)}
-                          className="w-full min-w-[115px] max-w-[160px] border border-slate-200 rounded-full px-2.5 py-1 text-[11px] bg-white text-slate-700 outline-none focus:border-emerald-800 cursor-pointer"
-                        >
-                          <option value="">All Issued To</option>
-                          {uniqueTxIssuedTo.map(val => <option key={val} value={val}>{val}</option>)}
-                        </select>
-                      </th>
-                      <th className="py-2 pl-2 pr-5 text-right bg-slate-50/95 whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={resetTxColFilters}
-                          disabled={!hasActiveColFilter && !txSort.key}
-                          className={`px-3 py-1 rounded-full text-[10px] font-bold border transition-colors ${
-                            hasActiveColFilter || txSort.key
-                              ? 'bg-rose-50 hover:bg-rose-100 text-rose-600 border-rose-200 cursor-pointer'
-                              : 'bg-white text-slate-400 border-slate-200 cursor-not-allowed'
-                          }`}
-                          title="Reset all column filters"
-                        >
-                          Reset
-                        </button>
-                      </th>
-                    </tr>
                   </thead>
 
                   <tbody className="divide-y divide-slate-100 bg-white">
@@ -8544,9 +8335,7 @@
                     {!isLoadingData && colFilteredTxList.length === 0 && (
                       <tr>
                         <td colSpan="8" className="py-12 px-5 text-center text-slate-400 italic">
-                          {hasActiveColFilter
-                            ? 'No transactions match the selected column filters.'
-                            : 'No records found for the selected criteria.'}
+                          {'No records found for the selected criteria.'}
                         </td>
                       </tr>
                     )}
@@ -13288,11 +13077,47 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     })
     .map(x => x.tx);
 
+    // Urutan STORAGE = urutan yang disimpan dalam Google Sheet: tarikh menaik
+    // (paling lama di atas, paling terbaru di bawah), dan dalam tarikh yang sama
+    // ikut urutan sebenar transaksi dimasukkan berdasarkan sheetOrder dari load
+    // terakhir (transaksi baharu dalam sesi ini belum ada sheetOrder, jadi
+    // diletakkan selepas transaksi sedia ada pada tarikh sama, disusun ikut ID).
+    // Halaman Transaction Log memaparkan songsangan penuh urutan ini.
+    // ID transaksi dibuat sebagai 'tx' + Date.now() + suffix, jadi 13 digit
+    // pertama selepas 'tx' ialah masa transaksi dimasukkan. Ini digunakan sebagai
+    // urutan utama dalam tarikh yang sama supaya data lama (yang dalam Sheet kini
+    // tersusun ikut jenis transaksi) turut kembali kepada urutan sebenar dibuat
+    // apabila disimpan semula. sheetOrder hanya dipakai bila timestamp sama.
+    const getTxCreatedMs = (tx) => {
+        const m = String(tx?.id || '').match(/^tx(\d{13})/);
+        return m ? Number(m[1]) : null;
+    };
+    const sortTransactionsForStorage = (txList, sheetOrderMap) => (txList || [])
+        .map((tx, idx) => ({ tx, idx }))
+        .sort((a, b) => {
+            const da = String(a.tx.date || ''), db = String(b.tx.date || '');
+            if (da !== db) return da < db ? -1 : 1;
+            const msA = getTxCreatedMs(a.tx), msB = getTxCreatedMs(b.tx);
+            if (msA !== null && msB !== null && msA !== msB) return msA - msB;
+            const orderA = sheetOrderMap ? sheetOrderMap[String(a.tx.id)] : undefined;
+            const orderB = sheetOrderMap ? sheetOrderMap[String(b.tx.id)] : undefined;
+            if (orderA !== undefined && orderB !== undefined && orderA !== orderB) return orderA - orderB;
+            if (orderA !== undefined && orderB === undefined) return -1;
+            if (orderA === undefined && orderB !== undefined) return 1;
+            const idDiff = compareTransactionIds(a.tx.id, b.tx.id);
+            if (idDiff !== 0) return idDiff;
+            return a.idx - b.idx;
+        })
+        .map(x => x.tx);
+
     // ====================================================================
     // FUNGSI PENGIRAAN KRONOLOGI AGAIN (RECALCULATE CHRONOLOGICALLY)
     // ====================================================================
-    const recalculateInventoryChronologically = (invList, txList) => {
+    const recalculateInventoryChronologically = (invList, txList, sheetOrderMap) => {
         const items = JSON.parse(JSON.stringify(invList || []));
+        // Replay untuk kiraan balance kekal ikut tarikh + jenis (inbound dahulu) supaya
+        // semakan stok mencukupi tidak tersilap disebabkan urutan paparan. Senarai yang
+        // dipulangkan (dan disimpan ke Sheet) disusun ikut urutan storan sebenar.
         const txs = sortTransactionsChronologically(JSON.parse(JSON.stringify(txList || [])));
         const EPS = 0.000001;
         const money = (value) => Math.round((Number(value) || 0) * 100) / 100;
@@ -13397,7 +13222,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             tx.avgCostAfter = item.balance > EPS ? item.totalValue / item.balance : 0;
         }
 
-        return { ok: true, inventory: items, transactions: txs };
+        return { ok: true, inventory: items, transactions: sortTransactionsForStorage(txs, sheetOrderMap) };
     };
 
     const formatUnitCost = (val) => {
@@ -13427,7 +13252,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
         }
       });
       setTxSheetOrder(sheetOrder);
-      setTransactions(sortTransactionsChronologically(loadedTransactions));
+      setTransactions(sortTransactionsForStorage(loadedTransactions, sheetOrder));
     };
     const [isLoadingData, setIsLoadingData] = useState(true);
     const resolveUserCompletions = (mcMap, targetUser) => {
@@ -13982,7 +13807,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
           let idsToDelete = txsToDelete.map(t => t.id);
           let rawTxList = newTxList.filter(t => !idsToDelete.includes(t.id));
           
-          const recalculated = recalculateInventoryChronologically(newInventory, rawTxList);
+          const recalculated = recalculateInventoryChronologically(newInventory, rawTxList, txSheetOrder);
           if (!recalculated.ok) return customAlert(recalculated.message);
 
           setGlobalLoading({ active: true, title: 'Saving Data...', message: 'Saving transaction changes...' });
@@ -13991,7 +13816,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               setGlobalLoading({ active: false });
               if (res && res.ok) {
                 setInventory(recalculated.inventory);
-                setTransactions(recalculated.transactions);
+                setTransactionsFromSheet(recalculated.transactions);
                 completeSingleTxUnlockRequest(tx, Array.isArray(res.editRequests) ? res.editRequests : editRequests);
                 customAlert("Success: Transaction has been deleted!");
               } else {
@@ -14650,7 +14475,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               return t;
           });
 
-          const recalculated = recalculateInventoryChronologically(inventory, newTxList);
+          const recalculated = recalculateInventoryChronologically(inventory, newTxList, txSheetOrder);
           if (!recalculated.ok) return customAlert(recalculated.message);
 
           setGlobalLoading({ active: true, title: 'Saving Data...', message: 'Saving repack changes...' });
@@ -14659,7 +14484,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               setGlobalLoading({ active: false });
               if (res && res.ok) {
                 setInventory(recalculated.inventory);
-                setTransactions(recalculated.transactions);
+                setTransactionsFromSheet(recalculated.transactions);
                 completeSingleTxUnlockRequest(oldTx, Array.isArray(res.editRequests) ? res.editRequests : editRequests);
                 setEditingTxId(null);
                 setIsRepackExecModalOpen(false);
@@ -14769,7 +14594,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
           };
 
           const newTxList = transactions.map(t => t.id === editingTxId ? updatedTx : t);
-          const recalculated = recalculateInventoryChronologically(inventory, newTxList);
+          const recalculated = recalculateInventoryChronologically(inventory, newTxList, txSheetOrder);
           if (!recalculated.ok) return customAlert(recalculated.message);
 
           setGlobalLoading({ active: true, title: 'Saving Data...', message: 'Saving repack issue changes...' });
@@ -14778,7 +14603,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               setGlobalLoading({ active: false });
               if (res && res.ok) {
                 setInventory(recalculated.inventory);
-                setTransactions(recalculated.transactions);
+                setTransactionsFromSheet(recalculated.transactions);
                 completeSingleTxUnlockRequest(oldTx, Array.isArray(res.editRequests) ? res.editRequests : editRequests);
                 setEditingTxId(null);
                 setIsRepackIssueModalOpen(false);
@@ -14892,7 +14717,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
           };
 
           const newTxList = transactions.map(t => t.id === editingTxId ? updatedTx : t);
-          const recalculated = recalculateInventoryChronologically(inventory, newTxList);
+          const recalculated = recalculateInventoryChronologically(inventory, newTxList, txSheetOrder);
           if (!recalculated.ok) return customAlert(recalculated.message);
 
           setGlobalLoading({ active: true, title: 'Saving Data...', message: 'Saving transaction changes...' });
@@ -14901,7 +14726,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               setGlobalLoading({ active: false });
               if (res && res.ok) {
                 setInventory(recalculated.inventory);
-                setTransactions(recalculated.transactions);
+                setTransactionsFromSheet(recalculated.transactions);
                 completeSingleTxUnlockRequest(oldTx, Array.isArray(res.editRequests) ? res.editRequests : editRequests);
                 setEditingTxId(null);
                 setIsTxModalOpen(false);
@@ -15249,7 +15074,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
       setGlobalLoading({ active: true, title: 'Saving Data...', message: 'Load record...' });
       
-      const recalculated = recalculateInventoryChronologically(currentInventory, newTxList);
+      const recalculated = recalculateInventoryChronologically(currentInventory, newTxList, txSheetOrder);
       if (!recalculated.ok) {
         setGlobalLoading({ active: false });
         customAlert("Unable to save: " + recalculated.error);
@@ -15261,7 +15086,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
           setGlobalLoading({ active: false });
           if (res && res.ok) {
             setInventory(recalculated.inventory);
-            setTransactions(recalculated.transactions);
+            setTransactionsFromSheet(recalculated.transactions);
             setEditRequests(newRequests);
             
             if (hasPenyelarasan && adjustmentLogs.length > 0) {
@@ -15469,21 +15294,10 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     });
     const paginatedDash = filteredDashInventory.slice((pageDash - 1) * 31, pageDash * 31);
     const txListAll = (() => {
-        // Show newest transaction dates first, and reverse each date's Google Sheet row order.
-        const chron = sortTransactionsChronologically(transactions || []).map((tx, i) => ({ tx, i }));
-        chron.sort((a, b) => {
-            const da = String(a.tx.date || ''), db = String(b.tx.date || '');
-            if (da !== db) return da < db ? 1 : -1;
-            const orderA = txSheetOrder[String(a.tx.id)];
-            const orderB = txSheetOrder[String(b.tx.id)];
-            if (orderA !== undefined && orderB !== undefined) return orderB - orderA;
-            if (orderA === undefined && orderB !== undefined) return -1;
-            if (orderA !== undefined && orderB === undefined) return 1;
-            const idDiff = compareTransactionIds(b.tx.id, a.tx.id);
-            if (idDiff !== 0) return idDiff;
-            return a.i - b.i;
-        });
-        return chron.map(x => x.tx);
+        // Halaman Transaction Log: songsangan tepat urutan storan Google Sheet,
+        // jadi transaksi paling terbaru (tarikh, kemudian urutan masuk) sentiasa di atas,
+        // walaupun beberapa transaksi berkongsi tarikh yang sama.
+        return sortTransactionsForStorage(transactions || [], txSheetOrder).reverse();
     })();
     
     const filteredTxList = txListAll.filter(tx => {
