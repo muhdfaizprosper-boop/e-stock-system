@@ -511,18 +511,11 @@
 
                   <button
                     type="button"
-                    onClick={() => { setTxForm({ ...txForm, type: 'PINDAHAN', selectedCategory: '' }); setIsTxModalOpen(true); }}
+                    onClick={() => { setTxForm({ ...txForm, type: 'PINDAHAN', selectedCategory: '', isNewItem: false, itemId: '', transferTo: '', transferFrom: '' }); setIsTxModalOpen(true); }}
                     className="bg-white border border-indigo-200 hover:bg-indigo-50 hover:border-indigo-300 text-indigo-700 font-semibold px-3.5 py-2 rounded-lg text-xs flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
+                    title="Transfer stock: choose Transfer Out or Transfer In inside the form"
                   >
-                    <MapPin className="w-3.5 h-3.5" /> Transfer Out
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => { setTxForm({ ...txForm, type: 'PINDAHAN_MASUK', selectedCategory: '', isNewItem: false, itemId: '' }); setIsTxModalOpen(true); }}
-                    className="bg-white border border-emerald-200 hover:bg-emerald-50 hover:border-emerald-300 text-emerald-700 font-semibold px-3.5 py-2 rounded-lg text-xs flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
-                  >
-                    <MapPin className="w-3.5 h-3.5" /> Transfer In
+                    <MapPin className="w-3.5 h-3.5" /> Transfer
                   </button>
                 </>
               )}
