@@ -145,11 +145,47 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     })
     .map(x => x.tx);
 
+    // Urutan STORAGE = urutan yang disimpan dalam Google Sheet: tarikh menaik
+    // (paling lama di atas, paling terbaru di bawah), dan dalam tarikh yang sama
+    // ikut urutan sebenar transaksi dimasukkan berdasarkan sheetOrder dari load
+    // terakhir (transaksi baharu dalam sesi ini belum ada sheetOrder, jadi
+    // diletakkan selepas transaksi sedia ada pada tarikh sama, disusun ikut ID).
+    // Halaman Transaction Log memaparkan songsangan penuh urutan ini.
+    // ID transaksi dibuat sebagai 'tx' + Date.now() + suffix, jadi 13 digit
+    // pertama selepas 'tx' ialah masa transaksi dimasukkan. Ini digunakan sebagai
+    // urutan utama dalam tarikh yang sama supaya data lama (yang dalam Sheet kini
+    // tersusun ikut jenis transaksi) turut kembali kepada urutan sebenar dibuat
+    // apabila disimpan semula. sheetOrder hanya dipakai bila timestamp sama.
+    const getTxCreatedMs = (tx) => {
+        const m = String(tx?.id || '').match(/^tx(\d{13})/);
+        return m ? Number(m[1]) : null;
+    };
+    const sortTransactionsForStorage = (txList, sheetOrderMap) => (txList || [])
+        .map((tx, idx) => ({ tx, idx }))
+        .sort((a, b) => {
+            const da = String(a.tx.date || ''), db = String(b.tx.date || '');
+            if (da !== db) return da < db ? -1 : 1;
+            const msA = getTxCreatedMs(a.tx), msB = getTxCreatedMs(b.tx);
+            if (msA !== null && msB !== null && msA !== msB) return msA - msB;
+            const orderA = sheetOrderMap ? sheetOrderMap[String(a.tx.id)] : undefined;
+            const orderB = sheetOrderMap ? sheetOrderMap[String(b.tx.id)] : undefined;
+            if (orderA !== undefined && orderB !== undefined && orderA !== orderB) return orderA - orderB;
+            if (orderA !== undefined && orderB === undefined) return -1;
+            if (orderA === undefined && orderB !== undefined) return 1;
+            const idDiff = compareTransactionIds(a.tx.id, b.tx.id);
+            if (idDiff !== 0) return idDiff;
+            return a.idx - b.idx;
+        })
+        .map(x => x.tx);
+
     // ====================================================================
     // FUNGSI PENGIRAAN KRONOLOGI AGAIN (RECALCULATE CHRONOLOGICALLY)
     // ====================================================================
-    const recalculateInventoryChronologically = (invList, txList) => {
+    const recalculateInventoryChronologically = (invList, txList, sheetOrderMap) => {
         const items = JSON.parse(JSON.stringify(invList || []));
+        // Replay untuk kiraan balance kekal ikut tarikh + jenis (inbound dahulu) supaya
+        // semakan stok mencukupi tidak tersilap disebabkan urutan paparan. Senarai yang
+        // dipulangkan (dan disimpan ke Sheet) disusun ikut urutan storan sebenar.
         const txs = sortTransactionsChronologically(JSON.parse(JSON.stringify(txList || [])));
         const EPS = 0.000001;
         const money = (value) => Math.round((Number(value) || 0) * 100) / 100;
@@ -254,7 +290,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             tx.avgCostAfter = item.balance > EPS ? item.totalValue / item.balance : 0;
         }
 
-        return { ok: true, inventory: items, transactions: txs };
+        return { ok: true, inventory: items, transactions: sortTransactionsForStorage(txs, sheetOrderMap) };
     };
 
     const formatUnitCost = (val) => {
@@ -284,7 +320,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
         }
       });
       setTxSheetOrder(sheetOrder);
-      setTransactions(sortTransactionsChronologically(loadedTransactions));
+      setTransactions(sortTransactionsForStorage(loadedTransactions, sheetOrder));
     };
     const [isLoadingData, setIsLoadingData] = useState(true);
     const resolveUserCompletions = (mcMap, targetUser) => {
@@ -839,7 +875,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
           let idsToDelete = txsToDelete.map(t => t.id);
           let rawTxList = newTxList.filter(t => !idsToDelete.includes(t.id));
           
-          const recalculated = recalculateInventoryChronologically(newInventory, rawTxList);
+          const recalculated = recalculateInventoryChronologically(newInventory, rawTxList, txSheetOrder);
           if (!recalculated.ok) return customAlert(recalculated.message);
 
           setGlobalLoading({ active: true, title: 'Saving Data...', message: 'Saving transaction changes...' });
@@ -848,7 +884,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               setGlobalLoading({ active: false });
               if (res && res.ok) {
                 setInventory(recalculated.inventory);
-                setTransactions(recalculated.transactions);
+                setTransactionsFromSheet(recalculated.transactions);
                 completeSingleTxUnlockRequest(tx, Array.isArray(res.editRequests) ? res.editRequests : editRequests);
                 customAlert("Success: Transaction has been deleted!");
               } else {
@@ -1507,7 +1543,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               return t;
           });
 
-          const recalculated = recalculateInventoryChronologically(inventory, newTxList);
+          const recalculated = recalculateInventoryChronologically(inventory, newTxList, txSheetOrder);
           if (!recalculated.ok) return customAlert(recalculated.message);
 
           setGlobalLoading({ active: true, title: 'Saving Data...', message: 'Saving repack changes...' });
@@ -1516,7 +1552,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               setGlobalLoading({ active: false });
               if (res && res.ok) {
                 setInventory(recalculated.inventory);
-                setTransactions(recalculated.transactions);
+                setTransactionsFromSheet(recalculated.transactions);
                 completeSingleTxUnlockRequest(oldTx, Array.isArray(res.editRequests) ? res.editRequests : editRequests);
                 setEditingTxId(null);
                 setIsRepackExecModalOpen(false);
@@ -1626,7 +1662,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
           };
 
           const newTxList = transactions.map(t => t.id === editingTxId ? updatedTx : t);
-          const recalculated = recalculateInventoryChronologically(inventory, newTxList);
+          const recalculated = recalculateInventoryChronologically(inventory, newTxList, txSheetOrder);
           if (!recalculated.ok) return customAlert(recalculated.message);
 
           setGlobalLoading({ active: true, title: 'Saving Data...', message: 'Saving repack issue changes...' });
@@ -1635,7 +1671,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               setGlobalLoading({ active: false });
               if (res && res.ok) {
                 setInventory(recalculated.inventory);
-                setTransactions(recalculated.transactions);
+                setTransactionsFromSheet(recalculated.transactions);
                 completeSingleTxUnlockRequest(oldTx, Array.isArray(res.editRequests) ? res.editRequests : editRequests);
                 setEditingTxId(null);
                 setIsRepackIssueModalOpen(false);
@@ -1749,7 +1785,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
           };
 
           const newTxList = transactions.map(t => t.id === editingTxId ? updatedTx : t);
-          const recalculated = recalculateInventoryChronologically(inventory, newTxList);
+          const recalculated = recalculateInventoryChronologically(inventory, newTxList, txSheetOrder);
           if (!recalculated.ok) return customAlert(recalculated.message);
 
           setGlobalLoading({ active: true, title: 'Saving Data...', message: 'Saving transaction changes...' });
@@ -1758,7 +1794,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               setGlobalLoading({ active: false });
               if (res && res.ok) {
                 setInventory(recalculated.inventory);
-                setTransactions(recalculated.transactions);
+                setTransactionsFromSheet(recalculated.transactions);
                 completeSingleTxUnlockRequest(oldTx, Array.isArray(res.editRequests) ? res.editRequests : editRequests);
                 setEditingTxId(null);
                 setIsTxModalOpen(false);
@@ -2106,7 +2142,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
       setGlobalLoading({ active: true, title: 'Saving Data...', message: 'Load record...' });
       
-      const recalculated = recalculateInventoryChronologically(currentInventory, newTxList);
+      const recalculated = recalculateInventoryChronologically(currentInventory, newTxList, txSheetOrder);
       if (!recalculated.ok) {
         setGlobalLoading({ active: false });
         customAlert("Unable to save: " + recalculated.error);
@@ -2118,7 +2154,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
           setGlobalLoading({ active: false });
           if (res && res.ok) {
             setInventory(recalculated.inventory);
-            setTransactions(recalculated.transactions);
+            setTransactionsFromSheet(recalculated.transactions);
             setEditRequests(newRequests);
             
             if (hasPenyelarasan && adjustmentLogs.length > 0) {
@@ -2326,21 +2362,10 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     });
     const paginatedDash = filteredDashInventory.slice((pageDash - 1) * 31, pageDash * 31);
     const txListAll = (() => {
-        // Show newest transaction dates first, and reverse each date's Google Sheet row order.
-        const chron = sortTransactionsChronologically(transactions || []).map((tx, i) => ({ tx, i }));
-        chron.sort((a, b) => {
-            const da = String(a.tx.date || ''), db = String(b.tx.date || '');
-            if (da !== db) return da < db ? 1 : -1;
-            const orderA = txSheetOrder[String(a.tx.id)];
-            const orderB = txSheetOrder[String(b.tx.id)];
-            if (orderA !== undefined && orderB !== undefined) return orderB - orderA;
-            if (orderA === undefined && orderB !== undefined) return -1;
-            if (orderA !== undefined && orderB === undefined) return 1;
-            const idDiff = compareTransactionIds(b.tx.id, a.tx.id);
-            if (idDiff !== 0) return idDiff;
-            return a.i - b.i;
-        });
-        return chron.map(x => x.tx);
+        // Halaman Transaction Log: songsangan tepat urutan storan Google Sheet,
+        // jadi transaksi paling terbaru (tarikh, kemudian urutan masuk) sentiasa di atas,
+        // walaupun beberapa transaksi berkongsi tarikh yang sama.
+        return sortTransactionsForStorage(transactions || [], txSheetOrder).reverse();
     })();
     
     const filteredTxList = txListAll.filter(tx => {
