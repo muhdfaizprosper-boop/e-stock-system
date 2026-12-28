@@ -130,10 +130,16 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     .sort((a, b) => {
         const dateDiff = new Date(a.tx.date || 0) - new Date(b.tx.date || 0);
         if (dateDiff !== 0) return dateDiff;
-        const priorityDiff = getTxTypePriority(a.tx) - getTxTypePriority(b.tx);
-        if (priorityDiff !== 0) return priorityDiff;
+        // Opening stock must seed the balance first on its day (incl. year-end B/F rows,
+        // whose tx-bf-* IDs would otherwise sort after same-day transactions).
+        const openA = a.tx.type === 'OPENING_STOCK' ? 0 : 1;
+        const openB = b.tx.type === 'OPENING_STOCK' ? 0 : 1;
+        if (openA !== openB) return openA - openB;
+        // Same-date rows follow ascending transaction ID (entry order), not type.
         const idDiff = compareTransactionIds(a.tx.id, b.tx.id);
         if (idDiff !== 0) return idDiff;
+        const priorityDiff = getTxTypePriority(a.tx) - getTxTypePriority(b.tx);
+        if (priorityDiff !== 0) return priorityDiff;
         return a.idx - b.idx;
     })
     .map(x => x.tx);
