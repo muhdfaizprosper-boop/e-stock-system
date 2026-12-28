@@ -1,0 +1,282 @@
+<script type="text/babel">
+  // =========================================================================
+  // MODUL USER: REPACK (ui_user_repack.html)
+  // =========================================================================
+  function UserRepackModule({
+    t,
+    canUI = () => true,
+    currentUser,
+    currentRegion,
+    transactions,
+    repackItems,
+    repackViewItemId,
+    setRepackViewItemId,
+    repackMonth,
+    setRepackMonth,
+    selectedRepackItem,
+    repackSummaryRows,
+    setIsRepackSetupModalOpen,
+    canSetupRepack,
+    setIsRepackExecModalOpen,
+    setIsRepackIssueModalOpen,
+    setTxForm,
+    setIsTxModalOpen,
+    isDateLockedDown,
+    hasPendingTxRequest = () => false,
+    handleRequestTxEdit,
+    formatRM,
+    setViewTxData,
+    handleOpenEdit,
+    handleDeleteTx,
+    customAlert
+  }) {
+    const showOpening = canUI('canOpeningBalance');
+    const allowEdit = canUI('canEditTx');
+    const allowDelete = canUI('canDeleteTx');
+
+    // Format Month "Sep-26"
+    const [ry, rm] = (repackMonth || '').split('-');
+    const rMonthDate = ry && rm ? new Date(parseInt(ry), parseInt(rm) - 1, 1) : new Date();
+    const formattedRepackMonth = rMonthDate.toLocaleDateString('en-US', { month: 'short' }) + '-' + String(rMonthDate.getFullYear()).slice(-2);
+
+    return (
+      <div className="space-y-6 w-full animate-in fade-in duration-300 text-black max-w-7xl">
+        {/* TAJUK PAGE FULL: REPACK FERTILIZER (TERSEMBUNYI SAAT PRINT) */}
+        <div className="flex flex-wrap items-end justify-between gap-3 print:hidden">
+          <div>
+            <h2 className="text-2xl font-black text-slate-800 tracking-tight">Repack Fertilizer</h2>
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Manage fertilizer repacking setups, batch conversions, and field pack distributions.
+            </p>
+            <span className="inline-block mt-2.5 text-[11px] font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3.5 py-1 rounded-full uppercase tracking-wider">
+              {currentUser?.role || 'USER'}
+            </span>
+          </div>
+        </div>
+
+        {/* BAR FILTER & BUTTON TINDAKAN (TERSEMBUNYI SAAT PRINT) */}
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-[0_2px_10px_-3px_rgba(0,0,0,0.02)] flex flex-col xl:flex-row justify-between items-start xl:items-center gap-5 print:hidden">
+
+          {/* Section Left (Dropdown & Filter) */}
+          <div className="flex flex-wrap items-center gap-4 w-full xl:w-auto">
+            <div>
+              <label className="block text-xs font-semibold text-slate-500 mb-1.5">{t('repack_select_lbl')}</label>
+              <select className="border border-slate-200 rounded-lg px-4 py-2 text-sm outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 bg-white cursor-pointer w-64 shadow-sm text-slate-700" value={repackViewItemId} onChange={e => setRepackViewItemId(e.target.value)}>
+                <option value="">{t('repack_select_ph')}</option>
+                {repackItems.map(i => <option key={i.id} value={i.id}>{i.name} ({i.uom})</option>)}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-500 mb-1.5">Select Month:</label>
+              <input type="month" className="border border-slate-200 rounded-lg px-4 py-2 text-sm bg-white outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 cursor-pointer shadow-sm text-slate-700" value={repackMonth} onChange={e => setRepackMonth(e.target.value)} />
+            </div>
+          </div>
+
+          {/* Section Right (Button Tindakan berhierarki) */}
+          <div className="flex flex-wrap gap-2.5 w-full xl:w-auto">
+            <button
+              type="button"
+              onClick={() => {
+                if (canSetupRepack) {
+                  setIsRepackSetupModalOpen(true);
+                } else {
+                  customAlert("Repack setup is not available for your account. Ask a Developer to enable it in Master Setting.");
+                }
+              }}
+              className="flex-1 sm:flex-none bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-medium px-4 py-2 rounded-lg text-sm shadow-sm cursor-pointer whitespace-nowrap flex items-center justify-center gap-2 transition-all"
+            >
+              <SettingsIcon className="w-4 h-4 text-slate-400" /> 1. Setup Item
+            </button>
+
+            <button type="button" onClick={() => setIsRepackExecModalOpen(true)} className="flex-1 sm:flex-none bg-emerald-700 hover:bg-emerald-800 text-white font-medium px-4 py-2 rounded-lg text-sm shadow-sm cursor-pointer whitespace-nowrap flex items-center justify-center gap-2 transition-all">
+              <RefreshCw className="w-4 h-4" /> {t('btn_exec_repack')}
+            </button>
+
+            <button type="button" onClick={() => setIsRepackIssueModalOpen(true)} className="flex-1 sm:flex-none bg-white hover:bg-rose-50 border border-rose-200 text-rose-700 font-medium px-4 py-2 rounded-lg text-sm shadow-sm cursor-pointer whitespace-nowrap flex items-center justify-center gap-2 transition-all">
+              <ArrowRightLeft className="w-4 h-4" /> {t('btn_issue_repack')}
+            </button>
+
+            {/* Button Opening Repack — Dikawal from Master Setting & Tanpa Password */}
+            {showOpening && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!repackViewItemId) return customAlert("Please select repack item first.");
+                  setTxForm(prev => ({ ...prev, type: 'OPENING_STOCK', isNewItem: false, itemId: repackViewItemId }));
+                  setIsTxModalOpen(true);
+                }}
+                className="flex-1 sm:flex-none bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-medium px-4 py-2 rounded-lg text-sm shadow-sm cursor-pointer whitespace-nowrap flex items-center justify-center gap-2 transition-all"
+              >
+                <Folder className="w-4 h-4 text-slate-500" /> Opening
+              </button>
+            )}
+
+            <button type="button" onClick={() => window.print()} className="flex-1 sm:flex-none bg-slate-800 hover:bg-slate-900 text-white font-medium px-4 py-2 rounded-lg text-sm shadow-sm cursor-pointer whitespace-nowrap flex items-center justify-center gap-2 transition-all ml-auto">
+              <Printer className="w-4 h-4 text-slate-300" /> {t('btn_print')}
+            </button>
+          </div>
+        </div>
+
+        {/* CONTENTS REPORT REPACKING */}
+        <div className="print-range-area bg-white rounded-3xl border border-slate-100 p-6 shadow-sm flex flex-col print:p-0 print:border-0 print:shadow-none">
+          <div className="flex justify-between items-start mb-4">
+            <div>
+              <h1 className="text-base font-black text-black tracking-tight uppercase">
+                REPACKING : {selectedRepackItem ? selectedRepackItem.name.toUpperCase() : 'ITEM'}
+              </h1>
+              <div className="text-xs font-black text-black uppercase mt-0.5">
+                DIVISION: {currentRegion?.name || currentUser?.kawasan || 'ESTATE'}
+              </div>
+            </div>
+            <div className="text-right text-xs font-bold text-black font-mono leading-tight">
+              <div>{formattedRepackMonth}</div>
+              <div className="hidden print:block">PAGE 1/1</div>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto print:overflow-visible">
+            <table className="w-full text-left text-xs border-collapse border-2 border-black">
+              <thead>
+                <tr className="border-b-2 border-black text-black font-bold text-[11px] bg-white">
+                  <th rowSpan="2" className="border border-black py-2 px-2 text-center align-middle w-[80px]">C/F (Packs)</th>
+                  <th colSpan="7" className="border border-black py-1.5 px-2 text-center">IN</th>
+                  <th colSpan="3" className="border border-black py-1.5 px-2 text-center">OUT</th>
+                  <th rowSpan="2" className="border border-black py-2 px-2 text-center align-middle w-[95px]">Balance (Packs)</th>
+                  <th rowSpan="2" className="border border-black py-2 px-2 text-center align-middle w-[150px]">Remark</th>
+                  <th rowSpan="2" className="border border-black py-2 px-2 text-center align-middle w-[75px]">% Lost /<br/>Gain</th>
+                  <th rowSpan="2" className="border border-black py-2 px-2 text-center align-middle w-[80px] print:hidden">{t('actions')}</th>
+                </tr>
+
+                <tr className="border-b-2 border-black text-black font-bold text-[10px] bg-white">
+                  <th className="border border-black py-1.5 px-2 text-center w-[85px]">Date</th>
+                  <th className="border border-black py-1.5 px-2 text-center w-[75px]">Batch</th>
+                  <th className="border border-black py-1.5 px-2 text-center w-[85px]">Quantity (Bag)</th>
+                  <th className="border border-black py-1.5 px-2 text-center w-[70px]">Est. Packs</th>
+                  <th className="border border-black py-1.5 px-2 text-center w-[75px]">Actual Packs</th>
+                  <th className="border border-black py-1.5 px-2 text-center w-[75px]">Block</th>
+                  <th className="border border-black py-1.5 px-2 text-center w-[75px] bg-emerald-50">Labour Cost (RM)</th>
+                  <th className="border border-black py-1.5 px-2 text-center w-[75px]">SIN No</th>
+                  <th className="border border-black py-1.5 px-2 text-center w-[75px]">Block</th>
+                  <th className="border border-black py-1.5 px-2 text-center w-[70px]">No.. Packs</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {repackViewItemId ? (
+                  repackSummaryRows.length > 0 ? (
+                    repackSummaryRows.map((row, idx) => {
+                      const tx = (transactions || []).find(t => t.id === row.id);
+ const isLocked = tx ? isDateLockedDown(tx) : false;
+ const isPendingApproval = tx && isLocked && hasPendingTxRequest(tx);
+
+ return (
+                        <tr key={idx} className="hover:bg-slate-50 transition-colors text-black text-[11px]">
+                          <td className="border border-black py-1.5 px-2 text-center font-bold">{row.openingBal}</td>
+                          <td className="border border-black py-1.5 px-2 text-center font-mono whitespace-nowrap">{row.formattedDate}</td>
+                          <td className="border border-black py-1.5 px-2 text-center">{row.batchNo}</td>
+                          <td className="border border-black py-1.5 px-2 text-center font-bold">{row.sourceQty}</td>
+                          <td className="border border-black py-1.5 px-2 text-center">{row.estPacks}</td>
+                          <td className="border border-black py-1.5 px-2 text-center font-bold">{row.actualPacks}</td>
+                          <td className="border border-black py-1.5 px-2 text-center font-bold">{row.inBlock}</td>
+                          <td className="border border-black py-1.5 px-2 text-center font-bold bg-emerald-50/50">
+                            {row.laborCost !== '' ? formatRM(row.laborCost) : '-'}
+                          </td>
+                          <td className="border border-black py-1.5 px-2 text-center font-mono">{row.sinNo}</td>
+                          <td className="border border-black py-1.5 px-2 text-center font-bold">{row.block}</td>
+                          <td className="border border-black py-1.5 px-2 text-center font-bold">{row.bilPacks}</td>
+                          <td className="border border-black py-1.5 px-2 text-center font-bold">{row.balance}</td>
+                          <td className="border border-black py-1.5 px-2 text-left text-[10px] leading-tight truncate max-w-[150px]" title={row.remark}>{row.remark}</td>
+                          <td className="border border-black py-1.5 px-2 text-center font-bold">{row.percentDiff}</td>
+
+                          <td className="border border-black py-1.5 px-2 text-center whitespace-nowrap space-x-1 print:hidden">
+                            {tx ? (
+                              <div className="flex items-center justify-center gap-1">
+                                <button type="button" onClick={() => setViewTxData(tx)} className="p-1 text-slate-500 hover:text-blue-600 rounded transition-colors cursor-pointer" title="View"><Eye className="w-3.5 h-3.5" /></button>
+                                {!isLocked ? (
+                                  <>
+                                    {allowEdit && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleOpenEdit(tx)}
+                                        className="p-1 text-slate-500 hover:text-amber-600 hover:bg-amber-50 rounded transition-colors cursor-pointer"
+                                        title="Edit Transaction"
+                                      >
+                                        <Edit className="w-3.5 h-3.5" />
+                                      </button>
+                                    )}
+                                    {allowDelete && (
+                                      <button type="button" onClick={() => handleDeleteTx(tx)} className="p-1 text-slate-500 hover:text-rose-600 rounded transition-colors cursor-pointer" title="Delete"><Trash2 className="w-3.5 h-3.5" /></button>
+                                    )}
+                                  </>
+                                ) : (
+ (allowEdit || allowDelete) && (
+ isPendingApproval ? (
+                                      <span className="px-2 py-1 text-[9px] font-bold text-slate-500 bg-slate-100 border border-slate-200 rounded inline-flex items-center gap-1">
+                                        <Clock className="w-3 h-3" /> Pending
+                                      </span>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleRequestTxEdit && handleRequestTxEdit(tx)}
+                                        className="px-2 py-1 text-[9px] font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded inline-flex items-center gap-1 cursor-pointer"
+                                        title="Locked transaction — Click to request edit approval for this transaction only"
+                                      >
+                                        <Unlock className="w-3 h-3" /> Request
+                                      </button>
+                                    )
+                                  )
+                                )}
+                              </div>
+                            ) : '-'}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  ) : (
+                    <tr><td colSpan="15" className="border border-black p-6 text-center text-slate-400 italic">No repack transactions for {formattedRepackMonth}.</td></tr>
+                  )
+                ) : (
+                  <tr><td colSpan="15" className="border border-black p-8 text-center text-slate-400 italic font-bold">Please Choose an Item.</td></tr>
+                )}
+              </tbody>
+
+              {repackViewItemId && repackSummaryRows.length > 0 && (() => {
+                const currentRepackTotals = {
+                  totalQty: repackSummaryRows.reduce((sum, r) => sum + (parseFloat(r.sourceQty) || 0), 0),
+                  totalEst: repackSummaryRows.reduce((sum, r) => sum + (parseFloat(r.estPacks) || 0), 0),
+                  totalActual: repackSummaryRows.reduce((sum, r) => sum + (parseFloat(r.actualPacks) || 0), 0),
+                  totalLabor: repackSummaryRows.reduce((sum, r) => sum + (parseFloat(r.laborCost) || 0), 0),
+                  totalBilPacks: repackSummaryRows.reduce((sum, r) => sum + (parseFloat(r.bilPacks) || 0), 0)
+                };
+                return (
+                  <tfoot>
+                    <tr className="border-t-2 border-black font-bold text-[11px] text-black bg-white" style={{ borderBottom: '3px double #000' }}>
+                      <td colSpan="3" className="border border-black py-2 px-2 text-center tracking-wider">TOTAL</td>
+                      <td className="border border-black py-2 px-2 text-center">{currentRepackTotals.totalQty || ''}</td>
+                      <td className="border border-black py-2 px-2 text-center">{currentRepackTotals.totalEst || ''}</td>
+                      <td className="border border-black py-2 px-2 text-center">{currentRepackTotals.totalActual || ''}</td>
+                      <td className="border border-black py-2 px-2 text-center"></td>
+                      <td className="border border-black py-2 px-2 text-center bg-emerald-50">{repackSummaryRows.length > 0 ? formatRM(currentRepackTotals.totalLabor) : ''}</td>
+                      <td className="border border-black py-2 px-2 text-center"></td>
+                      <td className="border border-black py-2 px-2 text-center"></td>
+                      <td className="border border-black py-2 px-2 text-center">{currentRepackTotals.totalBilPacks || ''}</td>
+                      <td className="border border-black py-2 px-2 text-center"></td>
+                      <td className="border border-black py-2 px-2 text-center"></td>
+                      <td className="border border-black py-2 px-2 text-center"></td>
+                      <td className="border border-black py-2 px-2 print:hidden"></td>
+                    </tr>
+                  </tfoot>
+                );
+              })()}
+            </table>
+          </div>
+
+          <div className="mt-4 pt-2 text-[11px] font-bold text-black uppercase tracking-wider">
+            END REPORT
+          </div>
+        </div>
+      </div>
+    );
+  }
+</script>

@@ -1,0 +1,191 @@
+<script type="text/babel">
+  // =========================================================================
+  // KOMPONEN: SCREEN LOG IN (ui_login.html)
+  // =========================================================================
+  function LoginScreen({ onLoginSuccess, publicBranding, isLoginSuccess }) {
+    const [form, setForm] = useState({ id: '', password: '' });
+    const [error, setError] = useState('');
+    const [loading, setLoading] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
+
+    const handleSubmit = (e) => {
+      e.preventDefault();
+      // Elak submission berganda if user menekan Enter berkali-kali
+      if (loading) return;
+
+      setError('');
+      if (!form.id.trim() || !form.password) {
+        setError('Please enter your User ID and Password.');
+        return;
+      }
+
+      setLoading(true);
+      gsCall('login', form.id.trim(), form.password)
+        .then((res) => {
+          setLoading(false);
+            if (res && res.ok) {
+            window.SESSION_TOKEN = res.sessionToken;
+            sessionStorage.setItem('estock_session_token', res.sessionToken);
+            onLoginSuccess(res.user, res.sessionToken, res.bootstrap);
+          } else {
+            setError((res && res.message) || 'Login failed.');
+          }
+        })
+        .catch((err) => {
+          setLoading(false);
+          setError('Server connection error: ' + (err && err.message ? err.message : err));
+        });
+    };
+
+    return (
+      <div className={`fixed inset-0 z-40 flex items-center justify-center p-4 font-sans transition-colors duration-700 ${isLoginSuccess ? 'bg-transparent pointer-events-none' : 'bg-slate-100'}`}>
+        <div className={`transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] flex flex-col md:flex-row overflow-y-auto md:overflow-hidden ${
+          isLoginSuccess
+            ? 'fixed top-0 left-0 translate-x-0 translate-y-0 !w-64 !h-full !max-w-none !min-h-0 !rounded-none shadow-2xl bg-emerald-800 z-50'
+            : 'fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[92%] max-w-4xl min-h-[520px] max-h-[92vh] md:h-[520px] bg-white rounded-[2rem] shadow-2xl z-40'
+        }`}>
+          
+          {/* PANEL LEFT */}
+          <div className={`bg-emerald-800 text-white flex flex-col justify-between items-center text-center transition-all duration-700 shrink-0 ${
+            isLoginSuccess ? 'w-full h-full p-6' : 'w-full md:w-5/12 md:h-full p-6 md:p-10'
+          }`}>
+            <div className="w-full flex flex-col items-center">
+              <p className={`text-emerald-200 text-xs font-semibold mb-1 tracking-wide transition-opacity duration-300 ${isLoginSuccess ? 'opacity-0 hidden' : 'opacity-100'}`}>Hello,</p>
+              <h2 className={`text-2xl font-light mb-5 tracking-wide text-white transition-opacity duration-300 ${isLoginSuccess ? 'opacity-0 hidden' : 'opacity-100'}`}>Welcome!</h2>
+             
+              {/* LOGO WITH LOADING SKELETON */}
+              <div className="mb-3 flex justify-center">
+                {publicBranding === null ? (
+                  <div className="w-16 h-16 rounded-2xl bg-emerald-700/60 animate-pulse border border-emerald-600/40 shadow-inner" />
+                ) : publicBranding?.logoUrl ? (
+                  <img src={publicBranding.logoUrl} alt="Logo" className="w-16 h-16 rounded-2xl object-cover shadow-md bg-white p-1" />
+                ) : (
+                  <div className="w-16 h-16 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center shadow-md">
+                    <Package className="w-8 h-8 text-emerald-200" />
+                  </div>
+                )}
+              </div>
+             
+              {/* NAME SYSTEM & SUBTAJUK */}
+              {publicBranding === null ? (
+                <div className="flex flex-col items-center gap-2 w-full my-1">
+                  <div className="h-5 w-48 bg-emerald-700/60 rounded-lg animate-pulse" />
+                  <div className="h-2.5 w-24 bg-emerald-700/40 rounded animate-pulse" />
+                </div>
+              ) : (
+                <>
+                  <h1 className="text-base font-extrabold tracking-tight text-white px-2">
+                    {publicBranding?.name || 'e-Stock System'}
+                  </h1>
+                  {publicBranding?.subtitle && (
+                    <span className="text-[9px] font-bold text-emerald-300 tracking-widest uppercase mt-0.5">
+                      {publicBranding.subtitle}
+                    </span>
+                  )}
+                </>
+              )}
+             
+              <p className={`text-[10px] text-emerald-100/80 leading-relaxed max-w-[85%] font-light mt-3 transition-opacity duration-300 ${isLoginSuccess ? 'opacity-0 hidden' : 'opacity-100'}`}>
+                Integrated stock management system.
+              </p>
+            </div>
+
+            {/* BADGE BOTTOM */}
+            <div className={`w-full pt-4 mt-4 md:mt-0 border-t border-emerald-700/60 transition-opacity duration-300 ${isLoginSuccess ? 'opacity-0' : 'opacity-100'}`}>
+              <div className="bg-emerald-900/50 p-2.5 rounded-xl border border-emerald-700/40 text-[9px] text-emerald-200 flex items-center justify-center gap-1.5 min-h-[34px]">
+                <Shield className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                {publicBranding === null ? (
+                  <div className="h-2.5 w-36 bg-emerald-800 rounded animate-pulse" />
+                ) : (
+                  <span>{publicBranding?.name || 'Smart Stock Monitoring System'}</span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* PANEL RIGHT */}
+          <div className={`w-full md:w-7/12 md:h-full p-8 md:p-12 flex flex-col justify-center bg-white transition-all duration-500 ease-in-out ${
+            isLoginSuccess ? 'opacity-0 translate-x-14 pointer-events-none w-0 p-0 overflow-hidden' : 'opacity-100 translate-x-0'
+          }`}>
+            <div className="text-center mb-6">
+              <h2 className="text-xl font-bold text-slate-800">Account Login</h2>
+              <p className="text-xs text-slate-400 mt-1">Please enter your ID and password</p>
+            </div>
+           
+            <form onSubmit={handleSubmit} className="space-y-6 max-w-[280px] mx-auto w-full">
+              <div className="relative">
+                <label className="block text-xs font-bold text-slate-700 mb-1">User ID</label>
+                <div className="relative flex items-center border-b-2 border-slate-200 focus-within:border-emerald-700 transition-colors">
+                  <input
+                    type="text"
+                    disabled={loading}
+                    autoComplete="username"
+                    value={form.id}
+                    onChange={(e) => setForm({ ...form, id: e.target.value })}
+                    className="w-full py-2 pr-7 text-xs outline-none bg-transparent text-slate-800 placeholder-slate-300 font-medium disabled:opacity-60"
+                    placeholder="Enter your User ID"
+                  />
+                  <UserCheck className="w-4 h-4 text-emerald-600 absolute right-1" />
+                </div>
+              </div>
+
+              <div className="relative">
+                <label className="block text-xs font-bold text-slate-700 mb-1">Password</label>
+                <div className="relative flex items-center border-b-2 border-slate-200 focus-within:border-emerald-700 transition-colors">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    disabled={loading}
+                    autoComplete="current-password"
+                    value={form.password}
+                    onChange={(e) => setForm({ ...form, password: e.target.value })}
+                    className="w-full py-2 pr-8 text-xs outline-none bg-transparent text-slate-800 placeholder-slate-300 font-medium disabled:opacity-60"
+                    placeholder="Enter password"
+                  />
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-1 text-emerald-600 cursor-pointer"
+                  >
+                    {showPassword && typeof EyeOff !== 'undefined' ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {error && (
+                <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-[11px] font-semibold flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              <div className="pt-4 flex justify-end">
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full py-3 text-white font-bold rounded-full text-xs bg-emerald-800 hover:bg-emerald-900 disabled:opacity-80 disabled:cursor-not-allowed active:scale-95 transition-all cursor-pointer shadow-md flex items-center justify-center gap-2"
+                >
+                  {loading ? (
+                    <>
+                      <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      Signing In...
+                    </>
+                  ) : (
+                    'Sign In'
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    );
+  }
+</script>

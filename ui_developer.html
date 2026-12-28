@@ -1,0 +1,2505 @@
+<script type="text/babel">
+  // =========================================================================
+  // PORTAL BERSEPADU TUNGGAL (ui_developer.html)
+  // Managing all view: Developer, Admin, Estate User & Account Custom
+  // =========================================================================
+  function DeveloperConsole({
+    currentUser, users, setUsers, availableRegions, systemBranding, publicBranding,
+    setSystemBranding, setPublicBranding,
+    systemNotifications, setSystemNotifications, userLogs,
+    unlockedMonths, setUnlockedMonths, editRequests, setEditRequests,
+    allSettings, setAllSettings,
+    accountPermissions, setAccountPermissions,
+    persist, monthlyCompletion, setMonthlyCompletion,
+    handleLogout, setGlobalLoading, customAlert, customConfirm,
+    lang, setLang, t
+  }) {
+    const [previewUser, setPreviewUser] = useState(null);
+    const activeUser = previewUser || currentUser;
+    const isRealDeveloper = String(currentUser?.role || '').trim().toUpperCase() === 'DEVELOPER';
+
+    const effectivePerms = useMemo(
+      () => window.getEffectivePermissions(accountPermissions, activeUser),
+      [accountPermissions, activeUser]
+    );
+    const canPage = (key) => Boolean(effectivePerms?.pages?.[key]);
+    const canUI = (key) => Boolean(effectivePerms?.ui?.[key]);
+    const canClosingHub = canPage('admin_submissions') || canPage('admin_approval');
+
+    const [activeTab, setActiveTab] = useState('');
+    const [inspectingEstate, setInspectingEstate] = useState(null);
+
+    const estateUsers = useMemo(
+      () => (users || []).filter(u => u.sheetId && u.sheetId !== 'N/A' && !String(u.sheetId).includes('SEMENTARA')),
+      [users]
+    );
+
+    const getAllowedEstatesForUser = (targetUser) => {
+      const role = String(targetUser?.role || '').toUpperCase();
+      if (role === 'DEVELOPER') return estateUsers;
+      const targetPerms = window.getEffectivePermissions(accountPermissions, targetUser);
+      if (role === 'USER' && !targetPerms?.pages?.admin_monitoring) {
+        return estateUsers.filter(u => u.id === targetUser?.id);
+      }
+      const assigned = targetUser?.assignedRegions || [];
+      if (assigned.includes('ALL')) return estateUsers;
+      return estateUsers.filter(u =>
+        assigned.includes(u.id) || assigned.includes(u.tabPrefix) || u.id === targetUser?.id
+      );
+    };
+
+    const monitoredEstates = useMemo(
+      () => getAllowedEstatesForUser(activeUser),
+      [estateUsers, activeUser, accountPermissions]
+    );
+
+    const [selectedEstateRegion, setSelectedEstateRegion] = useState({
+      prefix: activeUser?.tabPrefix && activeUser.tabPrefix !== 'ALL' ? activeUser.tabPrefix : '',
+      name: activeUser?.kawasan || ''
+    });
+
+    const activeEstateUser = useMemo(() => {
+      if (inspectingEstate) return inspectingEstate;
+      if (selectedEstateRegion?.prefix) {
+        const matched = monitoredEstates.find(e => e.tabPrefix === selectedEstateRegion.prefix);
+        if (matched) return matched;
+      }
+      return activeUser;
+    }, [inspectingEstate, selectedEstateRegion?.prefix, monitoredEstates, activeUser]);
+
+    // Segerakkan area estate default when activeUser / list estate berubah
+    useEffect(() => {
+      if (activeUser?.tabPrefix && activeUser.tabPrefix !== 'ALL') {
+        setSelectedEstateRegion({ prefix: activeUser.tabPrefix, name: activeUser.kawasan || activeUser.name });
+      } else if (monitoredEstates.length > 0) {
+        const stillValid = monitoredEstates.some(e => e.tabPrefix === selectedEstateRegion.prefix);
+        if (!selectedEstateRegion.prefix || !stillValid) {
+          setSelectedEstateRegion({ prefix: monitoredEstates[0].tabPrefix, name: monitoredEstates[0].kawasan });
+        }
+      } else {
+        setSelectedEstateRegion({ prefix: '', name: activeUser?.kawasan || '' });
+      }
+    }, [activeUser?.id, monitoredEstates.length]);
+
+    // Auto select tab first dibenarkan (termasuk alih admin_approval -> admin_submissions)
+    useEffect(() => {
+      const isInspectingStock = inspectingEstate && activeTab.startsWith('stock_');
+      if (activeTab === 'admin_approval' && canClosingHub) {
+        setActiveTab('admin_submissions');
+        return;
+      }
+      const isAllowedCurrent = activeTab === 'admin_submissions'
+        ? canClosingHub
+        : (activeTab !== 'admin_approval' && canPage(activeTab));
+
+      if (!activeTab || (!isAllowedCurrent && !isInspectingStock)) {
+        const firstAllowed = window.SYSTEM_MODULES.find(m =>
+          m.key === 'admin_submissions'
+            ? canClosingHub
+            : (m.key !== 'admin_approval' && canPage(m.key))
+        );
+        if (firstAllowed) setActiveTab(firstAllowed.key);
+      }
+    }, [effectivePerms, activeTab, inspectingEstate, canClosingHub]);
+
+    // Start / Exit Mode Preview with selamat tanpa menjejaskan sesi Developer
+    const handleStartPreview = (targetUser) => {
+      if (!targetUser) return;
+      setInspectingEstate(null);
+      const allowedList = getAllowedEstatesForUser(targetUser);
+      if (targetUser.tabPrefix && targetUser.tabPrefix !== 'ALL') {
+        setSelectedEstateRegion({ prefix: targetUser.tabPrefix, name: targetUser.kawasan || targetUser.name });
+      } else if (allowedList.length > 0) {
+        setSelectedEstateRegion({ prefix: allowedList[0].tabPrefix, name: allowedList[0].kawasan });
+      } else {
+        setSelectedEstateRegion({ prefix: '', name: targetUser.kawasan || '' });
+      }
+      setPreviewUser(targetUser);
+    };
+
+    const handleExitPreview = () => {
+      setPreviewUser(null);
+      setInspectingEstate(null);
+      if (estateUsers.length > 0) {
+        setSelectedEstateRegion({ prefix: estateUsers[0].tabPrefix, name: estateUsers[0].kawasan });
+      } else {
+        setSelectedEstateRegion({ prefix: '', name: '' });
+      }
+      setActiveTab('dev_master_setting');
+    };
+
+    // Lindungi Developer from ter-log out if komponen anak memanggil handleLogout during preview
+    const safeChildLogout = () => {
+      if (previewUser) {
+        handleExitPreview();
+        return;
+      }
+      if (typeof handleLogout === 'function') {
+        handleLogout();
+      }
+    };
+
+    const handleJumpToEstateStock = (estateUser) => {
+      setInspectingEstate(estateUser);
+      setSelectedEstateRegion({ prefix: estateUser.tabPrefix, name: estateUser.kawasan });
+      setActiveTab('stock_dashboard');
+    };
+
+    const [submitCheckMonth, setSubmitCheckMonth] = useState(() => window.localMonthStr_ ? window.localMonthStr_() : new Date().toISOString().slice(0, 7));
+    const [closingSubTab, setClosingSubTab] = useState('SUBMISSIONS'); // 'SUBMISSIONS' | 'UNLOCK_REQUESTS' | 'HISTORY'
+    const [submissionSearch, setSubmissionSearch] = useState('');
+    const [pageUsers, setPageUsers] = useState(1);
+    const [usersPerPage, setUsersPerPage] = useState(10);
+    const [userSearch, setUserSearch] = useState('');
+    const [userRoleFilter, setUserRoleFilter] = useState('ALL');
+    const [userStatusFilter, setUserStatusFilter] = useState('ALL');
+    const [userEstateFilter, setUserEstateFilter] = useState('ALL');
+    const [activeUserDropdown, setActiveUserDropdown] = useState(null); // 'ROLE' | 'STATUS' | 'ESTATE' | null
+    const [userSort, setUserSort] = useState({ key: 'name', dir: 'asc' });
+    const [selectedUserIds, setSelectedUserIds] = useState([]);
+    const [openUserMenuId, setOpenUserMenuId] = useState(null);
+    const [pageSubmissions, setPageSubmissions] = useState(1);
+    useEffect(() => { setPageSubmissions(1); }, [submissionSearch, submitCheckMonth]);
+    const [isSyncing, setIsSyncing] = useState(false);
+    const [dataRefreshTick, setDataRefreshTick] = useState(0);
+    const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+    const [isNotifOpen, setIsNotifOpen] = useState(false);
+    const [lastReadTime, setLastReadTime] = useState(parseInt(localStorage.getItem(`notif_time_${currentUser?.id}`) || '0'));
+    const myNotifications = useMemo(() => {
+      return (systemNotifications || []).filter(n =>
+        n.recipientUserId === activeUser?.id ||
+        n.recipientUserId === 'ALL_DATA_ENTRY' ||
+        (canPage('admin_monitoring') && n.recipientUserId === 'SYSTEM_LOG')
+      );
+    }, [systemNotifications, activeUser?.id, effectivePerms]);
+    const unreadNotifCount = myNotifications.filter(n => new Date(n.date).getTime() > lastReadTime).length;
+
+    const [isAddUserModalOpen, setIsAddUserModalOpen] = useState(false);
+    const [newUserForm, setNewUserForm] = useState({
+      id: '', password: '', role: 'USER', name: '', email: '', tabPrefix: '', kawasan: '',
+      assignedRegions: [],
+      permissions: window.PERMISSION_TEMPLATES.ESTATE_USER.build()
+    });
+
+    const [passwordModal, setPasswordModal] = useState({ isOpen: false, user: null, oldId: '', newId: '', newPassword: '' });
+    const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
+    const [isBroadcastModalOpen, setIsBroadcastModalOpen] = useState(false);
+    const [emailDraftForm, setEmailDraftForm] = useState({
+      recipientUserId: 'ALL_DATA_ENTRY',
+      subject: 'Reminder: Estate Stock Update Pending',
+      message: 'Good Day,\n\nPlease review and update your estate stock records before the monthly lockdown date.'
+    });
+    const [assignModal, setAssignModal] = useState({ isOpen: false, adminId: '', adminName: '', selectedRegions: [] });
+    const [folderModal, setFolderModal] = useState({ isOpen: false, userId: '', userName: '', folderId: '' });
+
+    const getModuleIcon = (key) => {
+      switch (key) {
+        case 'stock_dashboard': return <BarChart3 className="w-4 h-4" />;
+ case 'stock_transactions': return <ArrowRightLeft className="w-4 h-4" />;
+ case 'stock_repack': return <RefreshCw className="w-4 h-4" />;
+ case 'stock_payment': return <Activity className="w-4 h-4" />;
+ case 'stock_report': return <FileText className="w-4 h-4" />;
+ case 'stock_settings': return <SettingsIcon className="w-4 h-4" />;
+ case 'admin_monitoring': return <MapPin className="w-4 h-4" />;
+ case 'admin_approval': return <Unlock className="w-4 h-4" />;
+ case 'admin_submissions': return <CheckCircle2 className="w-4 h-4" />;
+ case 'mode_budget': return <TrendingUp className="w-4 h-4" />;
+ case 'mode_hr': return <Users className="w-4 h-4" />;
+ case 'mode_checkroll': return <Clock className="w-4 h-4" />;
+ case 'dev_users': return <UserCheck className="w-4 h-4" />;
+ case 'dev_master_setting': return <Shield className="w-4 h-4" />;
+ case 'dev_branding': return <Folder className="w-4 h-4" />;
+ default: return <Package className="w-4 h-4" />;
+      }
+    };
+
+    const monitoredIdsSet = useMemo(
+      () => new Set(monitoredEstates.map(u => String(u.id))),
+      [monitoredEstates]
+    );
+
+    const scopedEditRequests = useMemo(() => {
+      const list = editRequests || [];
+      if (String(activeUser?.role || '').toUpperCase() === 'DEVELOPER') return list;
+      const assigned = activeUser?.assignedRegions || [];
+      if (assigned.includes('ALL')) return list;
+      return list.filter(r => monitoredIdsSet.has(String(r.userId)) || String(r.userId) === String(activeUser?.id));
+    }, [editRequests, activeUser, monitoredIdsSet]);
+
+    const pendingRequestsList = useMemo(
+      () => scopedEditRequests.filter(r => r.status === 'PENDING'),
+      [scopedEditRequests]
+    );
+
+    const processedRequestsList = useMemo(
+      () => scopedEditRequests.filter(r => r.status && r.status !== 'PENDING').slice().reverse(),
+      [scopedEditRequests]
+    );
+
+    const isEstateSubmittedForMonth = (u, ym) => Boolean(
+      monthlyCompletion?.[ym]?.[u.id] ||
+      monthlyCompletion?.[u.id]?.[ym] ||
+      u?.monthlyCompletion?.[ym]
+    );
+
+    const filteredSubmissions = useMemo(() => {
+      const q = submissionSearch.trim().toLowerCase();
+      if (!q) return monitoredEstates;
+      return monitoredEstates.filter(u =>
+        String(u.kawasan || '').toLowerCase().includes(q) ||
+        String(u.name || '').toLowerCase().includes(q) ||
+        String(u.id || '').toLowerCase().includes(q) ||
+        String(u.tabPrefix || '').toLowerCase().includes(q)
+      );
+    }, [monitoredEstates, submissionSearch]);
+
+    const submittedEstatesCount = useMemo(
+      () => monitoredEstates.filter(u => isEstateSubmittedForMonth(u, submitCheckMonth)).length,
+      [monitoredEstates, monthlyCompletion, submitCheckMonth]
+    );
+
+    // NOTIFICATION LENCANA MERAH SIDEBAR FOR HR & LEAVE (PENDING)
+    const [hrPendingLeaves, setHrPendingLeaves] = useState([]);
+
+    const fetchHrPendingCount = () => {
+      const canSeeHrNotif = canPage('mod_hr') && canUI('hr_tab_approval_notif');
+      if (!canSeeHrNotif) {
+        setHrPendingLeaves([]);
+        return;
+      }
+      gsCall('getPendingHrLeaves')
+        .then(res => {
+          if (res && res.ok) setHrPendingLeaves(res.data || []);
+        })
+        .catch(() => {});
+    };
+
+    useEffect(() => {
+      fetchHrPendingCount();
+    }, [activeUser?.id, effectivePerms]);
+
+    const visibleHrPendingCount = useMemo(() => {
+      let list = hrPendingLeaves || [];
+      const role = String(activeUser?.role || '').toUpperCase();
+      if (role !== 'DEVELOPER' && activeUser) {
+        if (role === 'ADMIN') {
+          const assigned = activeUser.assignedRegions || [];
+          if (!assigned.includes('ALL')) {
+            list = list.filter(item => {
+              const owner = (users || []).find(u => String(u.id) === String(item.userId));
+              return String(item.userId) === String(activeUser.id) || assigned.includes(item.userId) || (owner && assigned.includes(owner.tabPrefix));
+            });
+          }
+        } else {
+          list = list.filter(item => String(item.userId) === String(activeUser.id));
+        }
+      }
+      return list.length;
+    }, [hrPendingLeaves, activeUser, users]);
+
+    const handleToggleUserSort = (key) => {
+      setUserSort(prev =>
+        prev.key === key
+          ? { key, dir: prev.dir === 'asc' ? 'desc' : 'asc' }
+          : { key, dir: 'asc' }
+      );
+    };
+
+    const filteredUsers = useMemo(() => {
+      const q = userSearch.trim().toLowerCase();
+      const list = (users || []).filter(u => {
+        const roleVal = String(u.role || '').toUpperCase();
+        const statusVal = String(u.status || 'ACTIVE').toUpperCase();
+        const estateVal = String(u.kawasan || '');
+
+        if (userRoleFilter !== 'ALL' && roleVal !== userRoleFilter) return false;
+        if (userStatusFilter !== 'ALL' && statusVal !== userStatusFilter) return false;
+        if (userEstateFilter !== 'ALL' && estateVal !== userEstateFilter) return false;
+
+        if (!q) return true;
+        return (
+          String(u.name || '').toLowerCase().includes(q) ||
+          String(u.id || '').toLowerCase().includes(q) ||
+          String(u.email || '').toLowerCase().includes(q) ||
+          estateVal.toLowerCase().includes(q) ||
+          roleVal.toLowerCase().includes(q)
+        );
+      });
+
+      return [...list].sort((a, b) => {
+        const valA = String(a?.[userSort.key] || '').toLowerCase();
+        const valB = String(b?.[userSort.key] || '').toLowerCase();
+        if (valA < valB) return userSort.dir === 'asc' ? -1 : 1;
+        if (valA > valB) return userSort.dir === 'asc' ? 1 : -1;
+        return 0;
+      });
+    }, [users, userSearch, userRoleFilter, userStatusFilter, userEstateFilter, userSort]);
+
+    useEffect(() => {
+      setPageUsers(1);
+    }, [userSearch, userRoleFilter, userStatusFilter, userEstateFilter, usersPerPage]);
+
+    const paginatedUsers = filteredUsers.slice((pageUsers - 1) * usersPerPage, pageUsers * usersPerPage);
+
+    const handleExportUsersCsv = () => {
+      const targetList = selectedUserIds.length > 0
+        ? filteredUsers.filter(u => selectedUserIds.includes(u.id))
+        : filteredUsers;
+      if (targetList.length === 0) return customAlert('No user record for dieksport.');
+
+      const headers = ['Full Name', 'Email', 'Username (ID)', 'Status', 'Role', 'Estate / Area', 'Active Pages'];
+      const rows = targetList.map(u => {
+        const tabCount = Object.values(window.getEffectivePermissions(accountPermissions, u).pages || {}).filter(Boolean).length;
+        return [
+          `"${String(u.name || '').replace(/"/g, '""')}"`,
+ `"${String(u.email || '-').replace(/"/g, '""')}"`,
+          `"${String(u.id || '').replace(/"/g, '""')}"`,
+ `"${String(u.status || 'ACTIVE')}"`,
+ `"${String(u.role || 'USER')}"`,
+ `"${String(u.kawasan || '-').replace(/"/g, '""')}"`,
+          tabCount
+        ].join(',');
+      });
+
+      const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
+      const link = document.createElement('a');
+      link.setAttribute('href', encodeURI(csvContent));
+      link.setAttribute('download', `User_Management_${window.localTodayStr_()}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    };
+    const paginatedSubmissions = filteredSubmissions.slice((pageSubmissions - 1) * 10, pageSubmissions * 10);
+
+    const renderPagination = (page, setPage, totalItems, itemsPerPage = 10) => {
+      const totalPages = Math.ceil(totalItems / itemsPerPage) || 1;
+      if (totalPages <= 1) return null;
+      return (
+        <div className="flex items-center justify-between px-6 py-3 border-t bg-white border-slate-100 rounded-b-3xl shrink-0">
+          <button type="button" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="px-4 py-1.5 text-xs font-bold rounded-full bg-white border border-slate-200 text-slate-600 disabled:opacity-40 cursor-pointer">Previous</button>
+          <span className="text-xs font-bold text-slate-500">Page {page} / {totalPages}</span>
+          <button type="button" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages} className="px-4 py-1.5 text-xs font-bold rounded-full bg-white border border-slate-200 text-slate-600 disabled:opacity-40 cursor-pointer">Next</button>
+        </div>
+      );
+    };
+
+    const handleCreateUser = (e) => {
+      e.preventDefault();
+      if (!newUserForm.id.trim()) return customAlert("Please enter User ID.");
+      if (!newUserForm.password || newUserForm.password.trim().length < 12) return customAlert("Word password mestilah at least 12 aksara.");
+      if (!newUserForm.name.trim()) return customAlert("Please enter Full Name.");
+      if (!newUserForm.email.trim()) return customAlert("Please enter Email Address.");
+
+      const selectedPagesCount = Object.values(newUserForm.permissions?.pages || {}).filter(Boolean).length;
+      if (selectedPagesCount === 0) return customAlert("Please select at least 1 page for account this.");
+
+      const stockPageKeys = ['stock_dashboard', 'stock_transactions', 'stock_repack', 'stock_payment', 'stock_report', 'stock_settings'];
+      const hasStockPage = stockPageKeys.some((k) => newUserForm.permissions?.pages?.[k]);
+      if (newUserForm.role === 'USER' && hasStockPage && !newUserForm.kawasan.trim()) {
+        return customAlert("Please enter Estate / Area for file naming Google Sheet & account folder.");
+      }
+
+      if ((users || []).some(u => String(u.id).toLowerCase() === String(newUserForm.id).toLowerCase())) {
+        return customAlert("Error: User ID this already exists.");
+      }
+
+      setGlobalLoading({
+        active: true,
+        title: 'Registering Account & Building Sheet...',
+        message: `Saving account ${newUserForm.id}& generating Google Sheet file in account folder...`
+      });
+
+      gsCall('createUser', currentUser.id, newUserForm, systemBranding?.driveFolderId || '')
+        .then((res) => {
+          setGlobalLoading({ active: false });
+          if (!res || !res.ok) return customAlert("Failed registering: " + ((res && res.message) || 'Server error.'));
+
+          setUsers([...(users || []), res.user]);
+          if (res.accountPermissions && typeof setAccountPermissions === 'function') {
+            setAccountPermissions(res.accountPermissions);
+          }
+          setNewUserForm({
+            id: '', password: '', role: 'USER', name: '', email: '', tabPrefix: '', kawasan: '',
+            assignedRegions: [],
+            permissions: window.PERMISSION_TEMPLATES.ESTATE_USER.build()
+          });
+          setIsAddUserModalOpen(false);
+
+          const sheetSummary = [];
+          if (res.user?.sheetUrl) sheetSummary.push('1. Stock Google Sheet (Inventory)');
+          if (res.user?.settingsSheetUrl) sheetSummary.push('2. Google Estate Settings Sheet');
+          const extraMsg = sheetSummary.length > 0
+            ? `\n\nFail terbina in account folder:\n${sheetSummary.join('\n')}`
+            : '';
+
+          customAlert(`Successfully! Account ${res.user.name}(${res.user.id}) has been registered.${extraMsg}`);
+        })
+        .catch((err) => {
+          setGlobalLoading({ active: false });
+          customAlert("Server error: " + err.message);
+        });
+    };
+
+    const handleSavePasswordModal = (e) => {
+      e.preventDefault();
+      const { oldId, newId, newPassword } = passwordModal;
+      const cleanNewId = String(newId || '').trim();
+      if (!cleanNewId) return customAlert("New User ID cannot be empty.");
+      if (!newPassword || newPassword.length < 12) return customAlert("New password must be at least 12 characters.");
+      if (cleanNewId.toLowerCase() !== String(oldId).toLowerCase() && (users || []).some(u => String(u.id).toLowerCase() === cleanNewId.toLowerCase())) {
+        return customAlert("Error: User ID new this is already in use by account other.");
+      }
+
+      setIsUpdatingPassword(true);
+      setGlobalLoading({ active: true, title: 'Saving...', message: `Updating account ${oldId}...` });
+      gsCall('updateUserPassword', currentUser.id, oldId, newPassword, cleanNewId)
+        .then(res => {
+          setGlobalLoading({ active: false });
+          setIsUpdatingPassword(false);
+          if (res && res.ok) {
+            setUsers((users || []).map(u => u.id === oldId ? { ...u, id: cleanNewId } : u));
+            if (oldId !== cleanNewId && typeof setAccountPermissions === 'function') {
+              setAccountPermissions(prev => {
+                if (!prev || !prev[oldId]) return prev;
+                const next = { ...prev, [cleanNewId]: prev[oldId] };
+                delete next[oldId];
+                return next;
+              });
+            }
+            setPasswordModal({ isOpen: false, user: null, oldId: '', newId: '', newPassword: '' });
+            customAlert("Successfully updated kini (password has been disulitkan di server).");
+          } else {
+            customAlert('Failed: ' + (res?.message || ''));
+          }
+        })
+        .catch(err => {
+          setGlobalLoading({ active: false });
+          setIsUpdatingPassword(false);
+          customAlert(err.message);
+        });
+    };
+
+    const clearLocalSubmissionState = (targetUserId, targetMonth, updatedUsersFromServer = null) => {
+      setMonthlyCompletion(prev => {
+        const next = JSON.parse(JSON.stringify(prev || {}));
+        if (next[targetMonth] && next[targetMonth][targetUserId]) delete next[targetMonth][targetUserId];
+        if (next[targetUserId] && next[targetUserId][targetMonth]) delete next[targetUserId][targetMonth];
+        return next;
+      });
+      if (Array.isArray(updatedUsersFromServer)) {
+        setUsers(updatedUsersFromServer);
+      } else {
+        setUsers(prev => (prev || []).map(u => {
+          if (String(u.id) !== String(targetUserId) || !u.monthlyCompletion) return u;
+          const nextComp = { ...u.monthlyCompletion };
+          delete nextComp[targetMonth];
+          return { ...u, monthlyCompletion: nextComp };
+        }));
+      }
+    };
+
+    const handleProcessApproval = (req, isApprove) => {
+      setGlobalLoading({ active: true, title: isApprove ? 'Meluluskan...' : 'Menolak...', message: 'Updating status request di server...' });
+      const isSingleTxReq = req.requestType === 'UNLOCK_TX_SINGLE' || req.requestType === 'UNLOCK_TX_7D' || Boolean(req.targetTxId);
+      const shouldUnlockMonth = isApprove && req.requestType !== 'UNLOCK_SETTINGS' && !isSingleTxReq && Boolean(req.month);
+
+      // Tahap 10 (K1): keputusan dibuat & saved FULLY di server.
+      // Client only submit requestId + approveflag; status/processedBy/unlockedMonths
+      // ditentukan by processEditRequest di Code.gs.
+      gsCall('processEditRequest', currentUser.id, req.id, isApprove)
+        .then((res) => {
+          setGlobalLoading({ active: false });
+          if (!res || !res.ok) {
+            customAlert('Failed processing request: ' + ((res && res.message) || 'Server error.'));
+            return;
+          }
+          if (Array.isArray(res.editRequests)) setEditRequests(res.editRequests);
+          if (shouldUnlockMonth) {
+            if (res.unlockedMonths) setUnlockedMonths(res.unlockedMonths);
+            clearLocalSubmissionState(req.userId, req.month, null);
+          }
+          customAlert(
+            isApprove
+              ? (isSingleTxReq
+                  ? `Request APPROVED. Only transaction "${req.targetItemName || req.targetTxId}" (${req.targetDate}) dibenarkan for diedit.`
+                  : shouldUnlockMonth
+                    ? `Request APPROVED & overall month ${req.month}has been dibuka.`
+                    : 'Settings access request has been APPROVED.')
+              : 'Request has been REJECTED.'
+          );
+        })
+        .catch(e => { setGlobalLoading({ active: false }); customAlert(e.message); });
+    };
+
+    const handleRevokeSubmission = (userId, estateName) => {
+      customConfirm(`Cancel status 'SUBMITTED' for ${estateName}(${submitCheckMonth})?`, () => {
+        setGlobalLoading({ active: true, title: 'Cancel Status...', message: 'Updating...' });
+        gsCall('adminRemoveSubmission', currentUser.id, userId, submitCheckMonth)
+          .then((res) => {
+            setGlobalLoading({ active: false });
+            if (res && res.ok) {
+              clearLocalSubmissionState(userId, submitCheckMonth, res.users);
+              customAlert(`Status submission ${estateName}has been dibatalkan.`);
+            } else {
+              customAlert('Failed cancel status: ' + (res?.message || 'Server error.'));
+            }
+          })
+          .catch(e => { setGlobalLoading({ active: false }); customAlert(e.message); });
+      });
+    };
+
+    const handleToggleUserLockdown = (user) => {
+      const currentList = (unlockedMonths && unlockedMonths[submitCheckMonth]) ? unlockedMonths[submitCheckMonth] : [];
+      const userKey = user.tabPrefix || user.id;
+      const isCurrentlyUnlocked = currentList.includes('ALL') || currentList.includes(userKey);
+      const nextUnlockedState = !isCurrentlyUnlocked;
+
+      setGlobalLoading({ active: true, title: 'Mengubah Policy...', message: `Updating ${user.kawasan}...` });
+      // Tahap 10 (K1): lock month ditentukan di server (setMonthUnlock),
+      // termasuk pengembangan list 'ALL' and semakan area tugasan Admin.
+      gsCall('setMonthUnlock', currentUser.id, user.id, submitCheckMonth, nextUnlockedState)
+        .then((res) => {
+          setGlobalLoading({ active: false });
+          if (res && res.ok) {
+            if (res.unlockedMonths) setUnlockedMonths(res.unlockedMonths);
+            customAlert("Policy lockdown updated successfully.");
+          } else {
+            customAlert('Failed updating policy: ' + ((res && res.message) || 'Server error.'));
+          }
+        })
+        .catch(e => { setGlobalLoading({ active: false }); customAlert(e.message); });
+    };
+
+    const handleSendNotification = (e) => {
+      e.preventDefault();
+      setGlobalLoading({ active: true, title: 'Sending Mesej...', message: 'Sending notification ke tab account...' });
+      gsCall('sendNotification', emailDraftForm.recipientUserId, emailDraftForm.message, 'NOTIF')
+        .then((res) => {
+          setGlobalLoading({ active: false });
+          if (res && res.ok) {
+            if (Array.isArray(res.notifications)) setSystemNotifications(res.notifications);
+            setIsBroadcastModalOpen(false);
+            customAlert(`Notification successfully submitted (${res.count || 1}penerima).`);
+          } else {
+            customAlert('Failed submitting: ' + (res?.message || 'Server error.'));
+          }
+        })
+        .catch(err => { setGlobalLoading({ active: false }); customAlert(err.message); });
+    };
+
+    const handleClearMyNotifications = () => {
+      customConfirm('Kosongkan all notification in Inbox anda? (Record log transaction not will be deleted)', () => {
+        setGlobalLoading({ active: true, title: 'Clearing Inbox...', message: 'Deleting notification...' });
+        gsCall('clearMyNotifications')
+          .then((res) => {
+            setGlobalLoading({ active: false });
+            if (res && res.ok) {
+              if (Array.isArray(res.notifications)) {
+                setSystemNotifications(res.notifications);
+              } else {
+                setSystemNotifications(prev => (prev || []).filter(n => n.recipientUserId !== currentUser?.id));
+              }
+              const now = Date.now();
+              setLastReadTime(now);
+              localStorage.setItem(`notif_time_${currentUser?.id}`, String(now));
+              customAlert('All notifications have been cleared.');
+            } else {
+              customAlert('Failed clearing: ' + (res?.message || 'Error.'));
+            }
+          })
+          .catch(err => { setGlobalLoading({ active: false }); customAlert(err.message); });
+      });
+    };
+
+    const handleAssignLogNotifSheet = () => {
+      const url = String(systemBranding?.logNotifSheetUrl || '').trim();
+      if (!url) return customAlert('Please enter Google Sheet URL for Log & Notification first.');
+      setGlobalLoading({ active: true, title: 'Synchronising Sheet Log & Notification...', message: 'Mencipta 1 tab bagi each account...' });
+      gsCall('assignLogNotifSheetUrl', currentUser.id, url)
+        .then((res) => {
+          setGlobalLoading({ active: false });
+          if (res && res.ok) {
+            if (res.branding) setSystemBranding(res.branding);
+            customAlert(`Successfully! Google Sheet Log & Notification has been linked (${res.tabCount || 0}tab account tersedia).`);
+          } else {
+            customAlert(res?.message || 'Failed linking Google Sheet.');
+          }
+        })
+        .catch(err => { setGlobalLoading({ active: false }); customAlert(err.message); });
+    };
+
+    const handleSyncDatabase = () => {
+      setIsSyncing(true);
+      setGlobalLoading({ active: true, title: 'Syncing Data...', message: 'Synchronising database data utama...' });
+      gsCall('syncDatabase', currentUser.id, currentUser.role)
+        .then((res) => {
+          setGlobalLoading({ active: false });
+          setIsSyncing(false);
+          if (!res || !res.ok) return customAlert("Failed: " + (res?.message || ''));
+          if (res.notifications) setSystemNotifications(res.notifications);
+          if (res.editRequests) setEditRequests(res.editRequests);
+          if (res.unlockedMonths) setUnlockedMonths(res.unlockedMonths);
+          if (res.users) setUsers(res.users);
+          if (res.accountPermissions) setAccountPermissions(res.accountPermissions);
+          if (res.monthlyCompletion) setMonthlyCompletion(JSON.parse(JSON.stringify(res.monthlyCompletion)));
+          // AMEND 2: paksa UserInterface reload inventory after sync,
+          // walaupun estateUser.id / currentRegion.prefix not berubah.
+          setDataRefreshTick(v => v + 1);
+          fetchHrPendingCount();
+          customAlert("Successfully! Database data & permission UI has been adjusted.");
+        })
+        .catch((err) => { setGlobalLoading({ active: false }); setIsSyncing(false); customAlert(err.message); });
+    };
+
+    const handleDeleteUser = (userId) => {
+      customConfirm(`Delete user ${userId}? Google Sheet personal will dipindahkan ke Trash.`, () => {
+        setGlobalLoading({ active: true, title: 'Deleting Account...', message: 'Please wait...' });
+        gsCall('deleteUser', currentUser.id, userId).then((res) => {
+          setGlobalLoading({ active: false });
+          if (res && res.ok) {
+            setUsers((users || []).filter(u => u.id !== userId));
+            if (typeof setAccountPermissions === 'function') {
+              setAccountPermissions(prev => {
+                if (!prev || !prev[userId]) return prev;
+                const next = { ...prev };
+                delete next[userId];
+                return next;
+              });
+            }
+            customAlert("Account deleted successfully.");
+          } else {
+            customAlert(res?.message || 'Failed.');
+          }
+        }).catch(err => { setGlobalLoading({ active: false }); customAlert(err.message); });
+      });
+    };
+
+    const handleToggleBlockUser = (userId) => {
+      setGlobalLoading({ active: true, title: 'Mengubah Status...', message: 'Please wait...' });
+      gsCall('toggleBlockUser', currentUser.id, userId).then((res) => {
+        setGlobalLoading({ active: false });
+        if (res && res.ok) {
+          setUsers(users.map(x => x.id === userId ? { ...x, status: res.status } : x));
+          customAlert(`Status account ${userId}: ${res.status}`);
+        }
+      }).catch(err => { setGlobalLoading({ active: false }); customAlert(err.message); });
+    };
+
+    const handleSaveSystemSettings = (e) => {
+      if (e && e.preventDefault) e.preventDefault();
+      setGlobalLoading({ active: true, title: 'Saving...', message: 'Saving konfigurasi system...' });
+      persist('systemBranding', systemBranding)
+        .then(() => { setGlobalLoading({ active: false }); customAlert("Settings system saved."); })
+        .catch(err => { setGlobalLoading({ active: false }); customAlert(err.message); });
+    };
+
+    const handleLogoFileUpload = (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      setGlobalLoading({ active: true, title: 'Load Up Logo...', message: 'Please wait...' });
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        const base64 = evt.target.result.split(',')[1];
+        gsCall('uploadLogo', base64, file.type, file.name).then((res) => {
+          if (!res || !res.ok) { setGlobalLoading({ active: false }); return customAlert('Upload failed: ' + ((res && res.message) || 'Server error.')); }
+          const updated = { ...systemBranding, logoUrl: res.url };
+          return persist('systemBranding', updated).then(() => {
+            setSystemBranding(updated);
+            if (typeof setPublicBranding === 'function') setPublicBranding(updated);
+            setGlobalLoading({ active: false });
+            customAlert("Logo system updated successfully.");
+          });
+        }).catch(err => { setGlobalLoading({ active: false }); customAlert(err.message); });
+      };
+      reader.readAsDataURL(file);
+    };
+
+    const isStockTab = activeTab && activeTab.startsWith('stock_');
+    const stockTabName = isStockTab ? activeTab.replace('stock_', '') : 'dashboard';
+    const sidebarGroups = ['ESTATE & STOCK', 'OPERATIONS', 'CORPORATE', 'SYSTEM CONTROL'];
+
+    return (
+      <div className="fixed inset-0 flex flex-col h-screen w-screen overflow-hidden bg-slate-50 text-slate-800 font-sans print:static print:h-auto print:overflow-visible">
+        
+        {/* BANNER PREVIEW ACCOUNT (IF DEVELOPER MENGUJI ACCOUNT OTHER) */}
+        {previewUser && (
+          <div className="bg-amber-600 text-white px-6 py-2 flex items-center justify-between text-xs z-50 shrink-0 print:hidden">
+            <div className="flex items-center gap-2 font-bold">
+              <Eye className="w-4 h-4" />
+              <span>Mod Pratonton Akaun: {previewUser.name} ({previewUser.id}) — {previewUser.role}</span>
+            </div>
+            <button
+              type="button"
+              onClick={handleExitPreview}
+              className="bg-white text-amber-900 font-bold px-4 py-1 rounded-full cursor-pointer hover:bg-amber-50"
+            >
+              Exit Preview
+            </button>
+          </div>
+        )}
+
+        {/* BANNER SEMAKAN ESTATE (IF ADMIN OPEN ESTATE FROM ESTATE MONITORING) */}
+        {inspectingEstate && isStockTab && (
+          <div className="bg-emerald-900 text-white px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs z-40 shrink-0 print:hidden border-b border-emerald-800">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-bold text-emerald-200">Semakan Ladang: {inspectingEstate.kawasan}</span>
+              {['stock_dashboard', 'stock_transactions', 'stock_repack', 'stock_payment', 'stock_report', 'stock_settings'].map(k => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setActiveTab(k)}
+                  className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${
+                    activeTab === k ? 'bg-white text-emerald-900' : 'bg-white/10 text-emerald-100 hover:bg-white/20'
+                  }`}
+                >
+                  {k.replace('stock_', '').toUpperCase()}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => { setInspectingEstate(null); setActiveTab('admin_monitoring'); }}
+              className="bg-white text-emerald-900 font-bold px-3.5 py-1 rounded-full cursor-pointer hover:bg-emerald-50"
+            >
+              ← Back
+            </button>
+          </div>
+        )}
+
+        {/* NAVIGASI MOBILE (sidebar disembunyikan below md) */}
+        <div className="md:hidden shrink-0 bg-emerald-800 text-white shadow-md z-30 print:hidden">
+          <div className="flex items-center gap-2 px-3 py-2 overflow-x-auto custom-scrollbar">
+            {window.SYSTEM_MODULES.filter(m => {
+              if (m.key === 'admin_approval') return false;
+              if (m.key === 'admin_submissions') return canClosingHub;
+              return canPage(m.key);
+            }).map(mod => (
+              <button
+                key={mod.key}
+                type="button"
+                onClick={() => {
+                  if (!mod.key.startsWith('stock_')) setInspectingEstate(null);
+                  setActiveTab(mod.key);
+                }}
+                className={`shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-full text-[11px] font-bold cursor-pointer ${activeTab === mod.key ? 'bg-white text-emerald-900' : 'bg-white/10 text-emerald-100'}`}
+              >
+                {getModuleIcon(mod.key)}
+                <span>{mod.key === 'admin_submissions' ? 'Submissions & Unlock' : mod.label}</span>
+                {mod.key === 'admin_submissions' && pendingRequestsList.length > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full text-[9px] font-black bg-rose-500 text-white">{pendingRequestsList.length}</span>
+                )}
+                {mod.key === 'mod_hr' && visibleHrPendingCount > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full text-[9px] font-black bg-rose-500 text-white">{visibleHrPendingCount}</span>
+                )}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => { setIsNotifOpen(true); const now = Date.now(); setLastReadTime(now); localStorage.setItem(`notif_time_${currentUser?.id}`, String(now)); }}
+              title="Notifications"
+              className="shrink-0 relative p-2 bg-white/10 border border-emerald-600 text-emerald-100 rounded-full cursor-pointer"
+            >
+              <Bell className="w-4 h-4" />
+              {unreadNotifCount > 0 && <span className="absolute -top-1 -right-1 bg-rose-500 text-white text-[9px] font-black px-1.5 rounded-full animate-pulse">{unreadNotifCount}</span>}
+            </button>
+            <button
+              type="button"
+              onClick={async () => { setIsLoggingOut(true); await handleLogout(); }}
+              disabled={isLoggingOut}
+              title="Log Out"
+              className="shrink-0 p-2 bg-white/10 border border-emerald-600 text-emerald-100 rounded-full cursor-pointer disabled:opacity-50"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* BODY CONTAINER */}
+        <div className="flex-1 flex flex-row min-h-0 overflow-hidden print:block print:overflow-visible">
+          
+          {/* SIDEBAR DINAMIK */}
+          <aside className="hidden md:flex md:w-56 lg:w-64 h-full shrink-0 bg-emerald-800 text-white flex-col justify-between shadow-xl z-20 overflow-hidden print:hidden">
+            <div className="pt-4 pb-4 space-y-4 overflow-y-auto custom-scrollbar flex-1">
+              {/* ===== TITLE SYSTEM IN SIDEBAR ===== */}
+              <div className="px-5 pb-4 border-b border-emerald-700/60">
+                <div className="flex items-center gap-3">
+                  {(systemBranding?.logoUrl || publicBranding?.logoUrl) ? (
+                    <img src={systemBranding?.logoUrl || publicBranding?.logoUrl} alt="Logo" className="w-10 h-10 rounded-2xl object-cover shadow-xs bg-white border border-emerald-600 p-1 shrink-0" />
+                  ) : (
+                    <div className="w-10 h-10 rounded-2xl bg-white/10 text-white flex items-center justify-center shadow-xs shrink-0">
+                      <Code2 className="w-5 h-5 text-emerald-200" />
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <h1 className="font-extrabold text-sm tracking-tight text-white leading-snug">
+                      {systemBranding?.name || t('app_title')}
+                    </h1>
+                    <span className="inline-block mt-1 text-[10px] px-2 py-0.5 rounded-md font-bold bg-emerald-700 text-emerald-100 border border-emerald-600 uppercase tracking-wider">
+                      {activeUser?.role || 'PORTAL'}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 mt-3 text-xs text-emerald-200">
+                  {isStockTab && monitoredEstates.length > 1 ? (
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] font-bold text-emerald-300 uppercase">ACTIVE ESTATE:</span>
+                      <select
+                        value={selectedEstateRegion.prefix}
+                        onChange={e => {
+                          const found = monitoredEstates.find(x => x.tabPrefix === e.target.value);
+                          if (found) {
+                            setSelectedEstateRegion({ prefix: found.tabPrefix, name: found.kawasan });
+                            if (inspectingEstate) setInspectingEstate(found);
+                          }
+                        }}
+                        className="text-[11px] font-extrabold text-white bg-emerald-900 border border-emerald-600 px-2 py-0.5 rounded-md outline-none cursor-pointer"
+                      >
+                        {monitoredEstates.map(est => (
+                          <option key={est.id} value={est.tabPrefix}>{est.kawasan} ({est.tabPrefix})</option>
+                        ))}
+                      </select>
+                    </div>
+                  ) : (
+                    <span className="text-[11px] font-extrabold text-emerald-50 bg-white/10 border border-emerald-600 px-2 py-0.5 rounded-md truncate">
+                      {selectedEstateRegion.name || activeUser?.kawasan || 'Unified Management Portal'}
+                    </span>
+                  )}
+                </div>
+              </div>
+              {/* ===== TAMAT TITLE SYSTEM ===== */}
+              {sidebarGroups.map(groupName => {
+                const visibleModules = window.SYSTEM_MODULES.filter(m => {
+                  if (m.group !== groupName) return false;
+                  if (m.key === 'admin_approval') return false; // Digabungkan into admin_submissions
+                  if (m.key === 'admin_submissions') return canClosingHub;
+                  return canPage(m.key);
+                });
+                if (visibleModules.length === 0) return null;
+                return (
+                  <div key={groupName} className="space-y-1">
+                    <div className="text-[10px] font-bold text-emerald-300 uppercase tracking-wider px-6 mb-1.5">
+                      {groupName}
+                    </div>
+                    {visibleModules.map(mod => (
+                      <button
+                        key={mod.key}
+                        type="button"
+                        onClick={() => {
+                          if (!mod.key.startsWith('stock_')) setInspectingEstate(null);
+                          setActiveTab(mod.key);
+                        }}
+                        className={`w-full flex items-center justify-between px-6 py-3 transition-all text-xs cursor-pointer ${
+                          activeTab === mod.key
+                            ? 'border-l-4 border-emerald-300 text-white bg-white/15 font-bold rounded-r-2xl'
+                            : 'text-emerald-100 hover:text-white hover:bg-white/10 rounded-r-2xl'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          {getModuleIcon(mod.key)}
+                          <span>{mod.key === 'admin_submissions' ? 'Submissions & Unlock' : mod.label}</span>
+                        </div>
+                        {mod.key === 'admin_submissions' && pendingRequestsList.length > 0 && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-500 text-white animate-pulse shadow-sm">
+                            {pendingRequestsList.length}
+                          </span>
+                        )}
+                        {mod.key === 'mod_hr' && visibleHrPendingCount > 0 && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-500 text-white animate-pulse shadow-sm">
+                            {visibleHrPendingCount}
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="p-4 border-t border-emerald-700/60 bg-emerald-900/40 shrink-0 space-y-3">
+              {/* Button tindakan (dipindahkan from header old) */}
+              <div className="flex items-center gap-2.5">
+                <button type="button" onClick={handleSyncDatabase} disabled={isSyncing} title="Sync Database" className="p-2 bg-white/10 border border-emerald-600 hover:bg-white/20 text-emerald-100 rounded-full cursor-pointer shadow-xs disabled:opacity-50">
+                  <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsNotifOpen(true);
+                    const now = Date.now();
+                    setLastReadTime(now);
+                    localStorage.setItem(`notif_time_${currentUser?.id}`, String(now));
+                  }}
+                  title="Notifications"
+                  className="relative p-2 bg-white/10 border border-emerald-600 hover:bg-white/20 text-emerald-100 rounded-full cursor-pointer shadow-xs"
+                >
+                  <Bell className="w-4 h-4" />
+                  {unreadNotifCount > 0 && (
+                    <span className="absolute -top-1 -right-1 bg-rose-500 text-white text-[9px] font-black px-1.5 rounded-full animate-pulse">
+                      {unreadNotifCount}
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => { setIsLoggingOut(true); await handleLogout(); }}
+                  disabled={isLoggingOut}
+                  title="Log Out"
+                  className="p-2 bg-white/10 border border-emerald-600 hover:bg-rose-50 hover:text-rose-600 text-gray-100 rounded-full cursor-pointer shadow-xs disabled:opacity-50"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="flex items-center gap-3 p-3 bg-emerald-900/60 rounded-2xl border border-emerald-700/50">
+                <div className="w-8 h-8 rounded-xl bg-emerald-700 text-white flex items-center justify-center font-bold text-xs">
+                  {activeUser?.name ? activeUser.name.charAt(0).toUpperCase() : <UserCheck className="w-4 h-4" />}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-bold truncate text-white">{activeUser?.name}</div>
+                  <div className="text-[10px] text-emerald-300 font-mono truncate">{activeUser?.id} • {activeUser?.role}</div>
+                </div>
+              </div>
+            </div>
+          </aside>
+
+          {/* CONTENTS UTAMA */}
+          <main className="flex-1 h-full min-h-0 overflow-hidden p-4 sm:p-5 flex flex-col w-full print:p-0 print:overflow-visible print:block">
+            
+            {/* 1. ALL 6 TAB STOCK */}
+            {isStockTab && (
+              <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar print:overflow-visible">
+                <UserInterface
+                  embeddedMode={true}
+                  externalTab={stockTabName}
+                  canUI={canUI}
+                  currentUser={activeUser}
+                  activeEstateUser={activeEstateUser}
+                  isPreviewMode={Boolean(previewUser)}
+                  sessionToken={window.SESSION_TOKEN || ''}
+                  dataRefreshTick={dataRefreshTick}
+                  currentRegion={selectedEstateRegion}
+                  setCurrentRegion={setSelectedEstateRegion}
+                  viewAsUserMode={activeUser?.id !== currentUser?.id || String(activeUser?.role).toUpperCase() !== 'USER'}
+                  handleExitUserView={() => {
+                    if (previewUser) {
+                      handleExitPreview();
+                    } else {
+                      setInspectingEstate(null);
+                      setActiveTab('admin_monitoring');
+                    }
+                  }}
+                  systemBranding={systemBranding}
+                  publicBranding={publicBranding}
+                  systemNotifications={systemNotifications}
+                  setSystemNotifications={setSystemNotifications}
+                  editRequests={editRequests}
+                  setEditRequests={setEditRequests}
+                  unlockedMonths={unlockedMonths}
+                  setUnlockedMonths={setUnlockedMonths}
+                  persist={persist}
+                  availableRegions={availableRegions}
+                  viewerAllowedRegions={[]}
+                  allSettings={allSettings}
+                  setAllSettings={setAllSettings}
+                  userSheetUrl={activeEstateUser?.sheetUrl || activeUser?.sheetUrl || ''}
+                  handleLogout={safeChildLogout}
+                  setGlobalLoading={setGlobalLoading}
+                  customAlert={customAlert}
+                  customConfirm={customConfirm}
+                  monthlyCompletion={monthlyCompletion}
+                  setMonthlyCompletion={setMonthlyCompletion}
+                  lang={lang}
+                  setLang={setLang}
+                  t={t}
+                />
+              </div>
+            )}
+
+            {/* 2. ESTATE MONITORING */}
+            {activeTab === 'admin_monitoring' && (
+              <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar space-y-5">
+                <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
+                  <h2 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                    <MapPin className="w-5 h-5 text-emerald-700" /> Estate Monitoring
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-1">Select estate below for directly opening data estate stock that.</p>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {monitoredEstates.map(u => (
+                    <div key={u.id} className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between gap-4">
+                      <div>
+                        <div className="flex justify-between items-start mb-1.5">
+                          <h3 className="font-bold text-slate-800 text-sm">{u.kawasan}</h3>
+                          <span className={`px-2 py-0.5 rounded text-[9px] font-bold ${u.status === 'BLOCKED' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-800'}`}>
+                            {u.status || 'ACTIVE'}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-slate-500 font-mono">ID: {u.id} | Prefix: {u.tabPrefix}</div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleJumpToEstateStock(u)}
+                        disabled={u.status === 'BLOCKED'}
+                        className="w-full py-2.5 rounded-full text-xs font-bold bg-emerald-800 hover:bg-emerald-900 text-white disabled:bg-slate-200 disabled:text-slate-400 cursor-pointer flex items-center justify-center gap-2"
+                      >
+                        <Eye className="w-4 h-4" /> Open Record Stock Estate
+                      </button>
+                    </div>
+                  ))}
+                  {monitoredEstates.length === 0 && (
+                    <div className="col-span-full p-10 text-center text-xs text-slate-400 bg-white rounded-3xl border border-dashed border-slate-200">
+                      No estate registered below pemantauan anda.
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* 3 & 4. GABUNGAN: SUBMISSIONS, LOCKDOWN POLICY & UNLOCK REQUESTS */}
+            {activeTab === 'admin_submissions' && (
+              <div className="flex-1 flex flex-col min-h-0 overflow-hidden gap-3.5">
+
+                {/* BAR HEADER + SUMMARY FAST + PEMILIH MONTH */}
+                <div className="bg-white px-5 py-4 rounded-3xl border border-slate-100 shadow-sm space-y-3 shrink-0">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="font-extrabold text-sm sm:text-base text-slate-900 flex items-center gap-2">
+                        <CheckCircle2 className="w-5 h-5 text-emerald-700" />
+                        <span>Submissions, Lockdown Policy & Unlock Requests</span>
+                      </h2>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Pantau submission report monthly, manage policy lock manual & luluskan request open lock in satu place.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-2xl">
+                        <span className="text-[10px] font-bold text-emerald-700 uppercase">Month:</span>
+                        <input
+                          type="month"
+                          value={submitCheckMonth}
+                          onChange={e => setSubmitCheckMonth(e.target.value)}
+                          className="bg-transparent text-xs font-extrabold text-emerald-950 outline-none cursor-pointer"
+                        />
+                      </div>
+                      {canUI('canSendWarning') && (
+                        <button
+                          type="button"
+                          onClick={() => setIsBroadcastModalOpen(true)}
+                          className="bg-emerald-800 hover:bg-emerald-900 text-white font-bold py-2 px-4 rounded-2xl text-xs flex items-center gap-1.5 cursor-pointer shadow-xs"
+                        >
+                          <SendIcon className="w-3.5 h-3.5" /> Broadcast
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* JALUR SUMMARY KPI FAST */}
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1">
+                    <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl px-3.5 py-2.5 flex items-center justify-between">
+                      <div>
+                        <div className="text-[10px] font-bold text-emerald-700 uppercase">Submitted</div>
+                        <div className="text-lg font-black text-emerald-900 leading-tight mt-0.5">
+                          {submittedEstatesCount} <span className="text-xs font-semibold text-emerald-600">/ {monitoredEstates.length}</span>
+                        </div>
+                      </div>
+                      <CheckCircle2 className="w-5 h-5 text-emerald-600 opacity-70" />
+                    </div>
+
+                    <div className="bg-rose-50/70 border border-rose-200 rounded-2xl px-3.5 py-2.5 flex items-center justify-between">
+                      <div>
+                        <div className="text-[10px] font-bold text-rose-700 uppercase">Not Submitted</div>
+                        <div className="text-lg font-black text-rose-900 leading-tight mt-0.5">
+                          {Math.max(0, monitoredEstates.length - submittedEstatesCount)}
+                        </div>
+                      </div>
+                      <AlertTriangle className="w-5 h-5 text-rose-500 opacity-70" />
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setClosingSubTab('UNLOCK_REQUESTS')}
+                      className={`text-left rounded-2xl px-3.5 py-2.5 border flex items-center justify-between transition-all cursor-pointer ${
+                        pendingRequestsList.length > 0
+                          ? 'bg-amber-50 border-amber-300 hover:bg-amber-100/80 ring-1 ring-amber-200'
+                          : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      <div>
+                        <div className={`text-[10px] font-bold uppercase ${pendingRequestsList.length > 0 ? 'text-amber-800' : 'text-slate-500'}`}>
+                          Unlock Pending
+                        </div>
+                        <div className={`text-lg font-black leading-tight mt-0.5 ${pendingRequestsList.length > 0 ? 'text-amber-900' : 'text-slate-700'}`}>
+                          {pendingRequestsList.length}
+                        </div>
+                      </div>
+                      <Unlock className={`w-5 h-5 ${pendingRequestsList.length > 0 ? 'text-amber-600' : 'text-slate-400'}`} />
+                    </button>
+
+                    <div className="bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+                      <div>
+                        <div className="text-[10px] font-bold text-slate-500 uppercase">Policy Auto-Lock</div>
+                        <div className="text-[11px] font-extrabold text-slate-800 mt-0.5 leading-snug">
+                          Bulanan: Hari ke-{systemBranding?.lockdownDay || 5}
+                        </div>
+                        <div className="text-[10px] font-bold text-emerald-800">
+                          Transaksi: Had {systemBranding?.txLockDays ?? 7} hari lepas
+                        </div>
+                      </div>
+                      {canPage('dev_branding') ? (
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('dev_branding')}
+                          className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-emerald-50 hover:text-emerald-800 text-[10px] font-bold text-slate-600 cursor-pointer shrink-0"
+                        >
+                          Edit
+                        </button>
+                      ) : (
+                        <Lock className="w-5 h-5 text-slate-400 shrink-0" />
+                      )}
+                    </div>
+                  </div>
+
+                  {/* BAR SUB-TAB MULTIPAGE */}
+                  <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => setClosingSubTab('SUBMISSIONS')}
+                      className={`px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                        closingSubTab === 'SUBMISSIONS'
+                          ? 'bg-emerald-800 text-white shadow-xs'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>Status Penghantaran & Lockdown ({monitoredEstates.length})</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setClosingSubTab('UNLOCK_REQUESTS')}
+                      className={`px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                        closingSubTab === 'UNLOCK_REQUESTS'
+                          ? 'bg-emerald-800 text-white shadow-xs'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      <Unlock className="w-3.5 h-3.5" />
+                      <span>Request Unlock</span>
+                      {pendingRequestsList.length > 0 && (
+                        <span className="px-2 py-0.2 rounded-full text-[10px] font-black bg-rose-500 text-white animate-pulse">
+                          {pendingRequestsList.length}
+                        </span>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setClosingSubTab('HISTORY')}
+                      className={`px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                        closingSubTab === 'HISTORY'
+                          ? 'bg-emerald-800 text-white shadow-xs'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      <Clock className="w-3.5 h-3.5" />
+                      <span>Sejarah Unlock ({processedRequestsList.length})</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* SUB-TAB 1: SUBMISSION STATUS & LOCKDOWN MANUAL */}
+                {closingSubTab === 'SUBMISSIONS' && (
+                  <div className="flex-1 flex flex-col min-h-0 rounded-3xl shadow-sm border bg-white border-slate-100 overflow-hidden">
+                    {pendingRequestsList.length > 0 && (
+                      <div className="px-5 py-2.5 bg-amber-50 border-b border-amber-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                        <div className="text-xs font-bold text-amber-900 flex items-center gap-2">
+                          <Unlock className="w-4 h-4 text-amber-600 shrink-0" />
+                          <span>Terdapat <strong>{pendingRequestsList.length}</strong> request open lock (Unlock Request) currently menunggu approval.</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setClosingSubTab('UNLOCK_REQUESTS')}
+                          className="px-3.5 py-1 rounded-full text-[11px] font-bold bg-amber-600 hover:bg-amber-700 text-white cursor-pointer"
+                        >
+                          Check Request →
+                        </button>
+                      </div>
+                    )}
+
+                    <div className="px-5 py-3 border-b border-slate-100 bg-slate-50/50 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                      <span className="text-xs font-bold text-slate-600">
+                        Senarai Ladang ({filteredSubmissions.length} ladang)
+                      </span>
+                      <input
+                        type="text"
+                        placeholder="Search estate Name, User ID or prefix..."
+                        value={submissionSearch}
+                        onChange={e => setSubmissionSearch(e.target.value)}
+                        className="w-full sm:w-64 rounded-full px-3.5 py-1.5 text-xs border border-slate-200 bg-white outline-none focus:border-emerald-600"
+                      />
+                    </div>
+
+                    <div className="flex-1 min-h-0 overflow-auto custom-scrollbar">
+                      <table className="w-full text-left text-xs border-collapse">
+                        <thead className="sticky top-0 bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px]">
+                          <tr>
+                            <th className="p-3.5">Estate</th>
+                            <th className="p-3.5 text-center">ID & Prefix</th>
+                            <th className="p-3.5 text-center">Status Report</th>
+                            <th className="p-3.5 text-center">Request Unlock</th>
+                            <th className="p-3.5 text-center">Lockdown Manual</th>
+                            <th className="p-3.5 text-center">Tindakan</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {paginatedSubmissions.length === 0 ? (
+                            <tr><td colSpan="6" className="p-8 text-center text-slate-400 italic">No estate found.</td></tr>
+                          ) : paginatedSubmissions.map(u => {
+                            const isSubmitted = isEstateSubmittedForMonth(u, submitCheckMonth);
+                            const currentUnlocks = unlockedMonths?.[submitCheckMonth] || [];
+                            const isUnlocked = currentUnlocks.includes('ALL') || currentUnlocks.includes(u.tabPrefix || u.id);
+                            const userPendingReqs = pendingRequestsList.filter(r => String(r.userId) === String(u.id));
+
+ return (
+                              <tr key={u.id} className="hover:bg-slate-50/80">
+                                <td className="p-3.5">
+                                  <div className="font-bold text-slate-800">{u.kawasan}</div>
+                                  <div className="text-[10px] text-slate-500">{u.name}</div>
+                                </td>
+                                <td className="p-3.5 text-center font-mono text-[11px]">{u.id} [{u.tabPrefix}]</td>
+                                <td className="p-3.5 text-center">
+                                  {isSubmitted ? (
+                                    <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                      SUBMITTED
+                                    </span>
+                                  ) : (
+                                    <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200">
+                                      PENDING
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="p-3.5 text-center">
+                                  {userPendingReqs.length > 0 ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => setClosingSubTab('UNLOCK_REQUESTS')}
+                                      className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200 cursor-pointer animate-pulse"
+                                    >
+                                      {userPendingReqs.length} Pending
+                                    </button>
+                                  ) : (
+                                    <span className="text-[10px] text-slate-400">-</span>
+                                  )}
+                                </td>
+                                <td className="p-3.5 text-center">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleToggleUserLockdown(u)}
+                                    className={`px-3 py-1 rounded-lg text-[10px] font-bold cursor-pointer border transition-colors ${
+                                      isUnlocked
+                                        ? 'bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100'
+                                        : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
+                                    }`}
+                                  >
+                                    {isUnlocked ? 'UNLOCKED (Click for Lock)' : 'LOCKED (Unlock Manual)'}
+                                  </button>
+                                </td>
+                                <td className="p-3.5 text-center whitespace-nowrap">
+                                  <div className="flex items-center justify-center gap-1.5">
+                                    {canPage('admin_monitoring') && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleJumpToEstateStock(u)}
+                                        className="text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg hover:bg-emerald-100 cursor-pointer"
+                                      >
+                                        Stock
+                                      </button>
+                                    )}
+                                    {isSubmitted ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleRevokeSubmission(u.id, u.kawasan)}
+                                        className="text-[10px] font-bold text-rose-600 bg-white border border-rose-200 px-2.5 py-1 rounded-lg hover:bg-rose-50 cursor-pointer"
+                                      >
+                                        Revoke
+                                      </button>
+                                    ) : (
+ !canPage('admin_monitoring') && <span className="text-slate-400">-</span>
+                                    )}
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                    {renderPagination(pageSubmissions, setPageSubmissions, filteredSubmissions.length, 10)}
+                  </div>
+                )}
+
+                {/* SUB-TAB 2: REQUEST UNLOCK (PENDING) */}
+                {closingSubTab === 'UNLOCK_REQUESTS' && (
+                  <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar bg-white rounded-3xl p-5 sm:p-6 border border-slate-100 shadow-sm space-y-3">
+                    <div className="border-b border-slate-100 pb-3 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                          <Unlock className="w-4 h-4 text-amber-600" /> Permohonan Buka Kunci Menunggu Tindakan ({pendingRequestsList.length})
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-0.5">Approval will cancel submission status affected month so that estate can updating data.</p>
+                      </div>
+                    </div>
+
+                    {pendingRequestsList.length === 0 ? (
+                      <div className="p-10 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 space-y-2">
+                        <CheckCircle2 className="w-9 h-9 text-emerald-500 mx-auto" />
+                        <div className="text-xs font-bold text-slate-700">No Request Unlock Menunggu</div>
+                        <div className="text-[11px] text-slate-400">All unlock requests have been processed.</div>
+                      </div>
+                    ) : (
+                      pendingRequestsList.map(req => {
+                        const reqOwner = (users || []).find(u => String(u.id) === String(req.userId));
+ const reqSubmitted = reqOwner ? isEstateSubmittedForMonth(reqOwner, req.month) : false;
+ return (
+                          <div key={req.id} className="p-4 rounded-2xl border border-amber-200 bg-amber-50/40 hover:bg-amber-50/70 transition-all flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+                            <div className="space-y-1.5 flex-1 min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-xs font-extrabold text-amber-950">
+                                  {reqOwner?.kawasan || req.userName}
+                                </span>
+                                <span className="font-mono text-[10px] font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full border border-amber-200">
+                                  {req.userName} ({req.userId})
+                                </span>
+                                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                                  (req.requestType === 'UNLOCK_TX_SINGLE' || req.requestType === 'UNLOCK_TX_7D' || req.targetTxId)
+                                    ? 'bg-blue-50 text-blue-800 border-blue-200'
+                                    : 'bg-white text-slate-700 border-slate-200'
+                                }`}>
+                                  {req.requestType === 'UNLOCK_SETTINGS'
+                                    ? 'Open Settings'
+                                    : (req.requestType === 'UNLOCK_TX_SINGLE' || req.requestType === 'UNLOCK_TX_7D' || req.targetTxId)
+                                      ? `Transaction Tunggal: ${req.targetItemName || req.targetTxId}(${req.targetDate || req.month})`
+                                      : `Open Month Full: ${req.month}`}
+                                </span>
+                                {req.requestType !== 'UNLOCK_SETTINGS' && !req.targetTxId && req.requestType !== 'UNLOCK_TX_SINGLE' && (
+                                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${reqSubmitted ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>
+                                    {reqSubmitted ? 'Report: SUBMITTED' : 'Report: NOT SUBMITTED'}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-xs text-slate-700 bg-white p-3 rounded-xl border border-amber-100 italic">
+                                "{req.reason}"
+                              </div>
+                            </div>
+
+                            {canUI('canApproveRequest') ? (
+                              <div className="flex items-center gap-2 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => handleProcessApproval(req, false)}
+                                  className="px-4 py-2 text-xs font-bold rounded-full bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 cursor-pointer"
+                                >
+                                  Tolak
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleProcessApproval(req, true)}
+                                  className="px-5 py-2 text-xs font-bold rounded-full bg-emerald-700 text-white hover:bg-emerald-800 cursor-pointer shadow-xs"
+                                >
+                                  ✓ Luluskan
+                                </button>
+                              </div>
+                            ) : (
+                              <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-3 py-1.5 rounded-full">
+                                Mode Semakan Only
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                )}
+
+                {/* SUB-TAB 3: HISTORY REQUEST UNLOCK */}
+                {closingSubTab === 'HISTORY' && (
+                  <div className="flex-1 flex flex-col min-h-0 rounded-3xl shadow-sm border bg-white border-slate-100 overflow-hidden">
+                    <div className="flex-1 min-h-0 overflow-auto custom-scrollbar">
+                      <table className="w-full text-left text-xs border-collapse">
+                        <thead className="sticky top-0 bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px]">
+                          <tr>
+                            <th className="p-3.5">Applicant / Estate</th>
+                            <th className="p-3.5 text-center">Month / Type</th>
+                            <th className="p-3.5">Sebab Request</th>
+                            <th className="p-3.5 text-center">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {processedRequestsList.length === 0 ? (
+                            <tr><td colSpan="4" className="p-10 text-center text-slate-400 italic">Not yet ada history request unlock has been processed.</td></tr>
+                          ) : processedRequestsList.map((req, idx) => {
+                            const reqOwner = (users || []).find(u => String(u.id) === String(req.userId));
+ const isApproved = req.status === 'LULUS' || req.status === 'APPROVED';
+ return (
+                              <tr key={req.id || idx} className="hover:bg-slate-50/70">
+                                <td className="p-3.5">
+                                  <div className="font-bold text-slate-800">{reqOwner?.kawasan || req.userName}</div>
+                                  <div className="text-[10px] font-mono text-slate-500">{req.userName} ({req.userId})</div>
+                                </td>
+                                <td className="p-3.5 text-center font-mono font-bold text-slate-700">
+                                  {req.requestType === 'UNLOCK_SETTINGS'
+                                    ? 'Settings'
+                                    : (req.requestType === 'UNLOCK_TX_SINGLE' || req.requestType === 'UNLOCK_TX_7D' || req.targetTxId)
+                                      ? `Tx: ${req.targetItemName || req.targetTxId}(${req.targetDate || req.month})`
+                                      : (req.month || '-')}
+                                </td>
+                                <td className="p-3.5 text-slate-600 italic">{req.reason || '-'}</td>
+                                <td className="p-3.5 text-center">
+                                  <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border ${
+                                    isApproved
+                                      ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                                      : req.status === 'SELESAI'
+                                        ? 'bg-blue-50 text-blue-700 border-blue-200'
+                                        : 'bg-rose-100 text-rose-700 border-rose-200'
+                                  }`}>
+                                    {req.status}
+                                  </span>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+              </div>
+            )}
+
+            {/* 5. BUDGET MANAGEMENT */}
+            {activeTab === 'mod_budget' && (
+              <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1">
+                <PengurusanBajet users={users} currentUser={activeUser} canUI={canUI} setGlobalLoading={setGlobalLoading} customAlert={customAlert} customConfirm={customConfirm} />
+              </div>
+            )}
+
+            {/* 6. HR & LEAVE */}
+            {activeTab === 'mod_hr' && (
+              <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1">
+                <PengurusanHR
+                  users={users}
+                  currentUser={activeUser}
+                  canUI={canUI}
+                  initialPendingLeaves={hrPendingLeaves}
+                  onPendingLeavesSync={setHrPendingLeaves}
+                  setGlobalLoading={setGlobalLoading}
+                  customAlert={customAlert}
+                  customConfirm={customConfirm}
+                />
+              </div>
+            )}
+
+            {/* 6B. POCKET CHECKROLL */}
+            {activeTab === 'mod_checkroll' && (
+              <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1">
+                <PocketCheckroll
+                  users={users}
+                  currentUser={activeUser}
+                  canUI={canUI}
+                  setGlobalLoading={setGlobalLoading}
+                  customAlert={customAlert}
+                  customConfirm={customConfirm}
+                />
+              </div>
+            )}
+
+            {/* 7. USER MANAGEMENT */}
+            {activeTab === 'dev_users' && (() => {
+              const totalUserPages = Math.ceil(filteredUsers.length / usersPerPage) || 1;
+              const allVisibleSelected = paginatedUsers.length > 0 && paginatedUsers.every(u => selectedUserIds.includes(u.id));
+              const uniqueEstates = Array.from(new Set((users || []).map(u => u.kawasan).filter(Boolean)));
+
+              const toggleSelectAllVisible = () => {
+                if (allVisibleSelected) {
+                  const visibleSet = new Set(paginatedUsers.map(u => u.id));
+                  setSelectedUserIds(prev => prev.filter(id => !visibleSet.has(id)));
+                } else {
+                  const merged = new Set([...selectedUserIds, ...paginatedUsers.map(u => u.id)]);
+                  setSelectedUserIds(Array.from(merged));
+                }
+              };
+
+              const toggleSelectOneUser = (id) => {
+                setSelectedUserIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+              };
+
+              const getPageNumbers = () => {
+                if (totalUserPages <= 5) {
+                  return Array.from({ length: totalUserPages }, (_, i) => i + 1);
+                }
+                if (pageUsers <= 3) return [1, 2, 3, '...', totalUserPages];
+                if (pageUsers >= totalUserPages - 2) return [1, '...', totalUserPages - 2, totalUserPages - 1, totalUserPages];
+                return [1, '...', pageUsers, '...', totalUserPages];
+              };
+
+              const SortArrows = ({ colKey }) => (
+                <svg
+                  className={`w-3 h-3 inline-block ml-1 transition-opacity ${
+                    userSort.key === colKey ? 'text-emerald-300 opacity-100' : 'text-white/50 opacity-75'
+                  }`}
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M8 9l4-4 4 4M16 15l-4 4-4-4" />
+                </svg>
+              );
+
+ return (
+                <div className="flex-1 flex flex-col min-h-0 overflow-hidden bg-white rounded-3xl border border-slate-200/80 shadow-xs">
+                  
+                  {/* BACKDROP CLOSE DROPDOWN FILTER */}
+                  {activeUserDropdown && (
+                    <div className="fixed inset-0 z-30" onClick={() => setActiveUserDropdown(null)} />
+                  )}
+
+                  {/* TOOLBAR ABOVE: SEARCH, ROLE, STATUS, ESTATE, EXPORT & + ADD USER */}
+                  <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 shrink-0 bg-white">
+                    
+                    {/* LEFT: KOTAK CARIAN & 3 FILTER PIL */}
+                    <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[260px]">
+                      {/* SEARCH INPUT */}
+                      <div className="relative w-full sm:w-60">
+                        <svg
+                          className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
+                          <circle cx="11" cy="11" r="8" />
+                          <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-4.35-4.35" />
+                        </svg>
+                        <input
+                          type="text"
+                          value={userSearch}
+                          onChange={e => setUserSearch(e.target.value)}
+                          placeholder="Search"
+                          className="w-full pl-10 pr-8 py-2 text-xs bg-white border border-slate-200 rounded-full outline-none focus:border-emerald-800 text-slate-800 placeholder:text-slate-400 transition-colors"
+                        />
+                        {userSearch && (
+                          <button
+                            type="button"
+                            onClick={() => setUserSearch('')}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                          >
+                            <XIcon className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+
+                      {/* FILTER 1: ROLE */}
+                      <div className="relative z-40">
+                        <button
+                          type="button"
+                          onClick={() => setActiveUserDropdown(prev => prev === 'ROLE' ? null : 'ROLE')}
+                          className={`px-3.5 py-2 rounded-full text-xs font-semibold border flex items-center gap-2 cursor-pointer transition-colors ${
+                            userRoleFilter !== 'ALL'
+                              ? 'bg-emerald-50 border-emerald-300 text-emerald-900 font-bold'
+                              : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                          }`}
+                        >
+                          <UserCheck className="w-3.5 h-3.5 text-slate-500" />
+                          <span>{userRoleFilter === 'ALL' ? 'Role' : userRoleFilter}</span>
+                          <svg className="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                          </svg>
+                        </button>
+
+                        {activeUserDropdown === 'ROLE' && (
+                          <div className="absolute left-0 mt-1.5 w-44 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-50">
+                            {['ALL', 'DEVELOPER', 'ADMIN', 'USER'].map(r => (
+                              <button
+                                key={r}
+                                type="button"
+                                onClick={() => { setUserRoleFilter(r); setActiveUserDropdown(null); }}
+                                className={`w-full px-4 py-2 text-left text-xs flex items-center justify-between cursor-pointer ${
+                                  userRoleFilter === r ? 'bg-emerald-50 text-emerald-900 font-bold' : 'text-slate-700 hover:bg-slate-50'
+                                }`}
+                              >
+                                <span>{r === 'ALL' ? 'All Roles' : r}</span>
+                                {userRoleFilter === r && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* FILTER 2: STATUS */}
+                      <div className="relative z-40">
+                        <button
+                          type="button"
+                          onClick={() => setActiveUserDropdown(prev => prev === 'STATUS' ? null : 'STATUS')}
+                          className={`px-3.5 py-2 rounded-full text-xs font-semibold border flex items-center gap-2 cursor-pointer transition-colors ${
+                            userStatusFilter !== 'ALL'
+                              ? 'bg-emerald-50 border-emerald-300 text-emerald-900 font-bold'
+                              : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                          }`}
+                        >
+                          <Shield className="w-3.5 h-3.5 text-slate-500" />
+                          <span>{userStatusFilter === 'ALL' ? 'Status' : userStatusFilter}</span>
+                          <svg className="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                          </svg>
+                        </button>
+
+                        {activeUserDropdown === 'STATUS' && (
+                          <div className="absolute left-0 mt-1.5 w-44 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-50">
+                            {['ALL', 'ACTIVE', 'BLOCKED'].map(st => (
+                              <button
+                                key={st}
+                                type="button"
+                                onClick={() => { setUserStatusFilter(st); setActiveUserDropdown(null); }}
+                                className={`w-full px-4 py-2 text-left text-xs flex items-center justify-between cursor-pointer ${
+                                  userStatusFilter === st ? 'bg-emerald-50 text-emerald-900 font-bold' : 'text-slate-700 hover:bg-slate-50'
+                                }`}
+                              >
+                                <span>{st === 'ALL' ? 'All Status' : st}</span>
+                                {userStatusFilter === st && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* FILTER 3: ESTATE / AREA */}
+                      <div className="relative z-40">
+                        <button
+                          type="button"
+                          onClick={() => setActiveUserDropdown(prev => prev === 'ESTATE' ? null : 'ESTATE')}
+                          className={`px-3.5 py-2 rounded-full text-xs font-semibold border flex items-center gap-2 cursor-pointer transition-colors ${
+                            userEstateFilter !== 'ALL'
+                              ? 'bg-emerald-50 border-emerald-300 text-emerald-900 font-bold'
+                              : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                          }`}
+                        >
+                          <MapPin className="w-3.5 h-3.5 text-slate-500" />
+                          <span className="max-w-[120px] truncate">{userEstateFilter === 'ALL' ? 'Estate' : userEstateFilter}</span>
+                          <svg className="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                          </svg>
+                        </button>
+
+                        {activeUserDropdown === 'ESTATE' && (
+                          <div className="absolute left-0 mt-1.5 w-56 max-h-60 overflow-y-auto custom-scrollbar bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-50">
+                            <button
+                              type="button"
+                              onClick={() => { setUserEstateFilter('ALL'); setActiveUserDropdown(null); }}
+                              className={`w-full px-4 py-2 text-left text-xs flex items-center justify-between cursor-pointer ${
+                                userEstateFilter === 'ALL' ? 'bg-emerald-50 text-emerald-900 font-bold' : 'text-slate-700 hover:bg-slate-50'
+                              }`}
+                            >
+                              <span>All Estates</span>
+                              {userEstateFilter === 'ALL' && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />}
+                            </button>
+                            {uniqueEstates.map(est => (
+                              <button
+                                key={est}
+                                type="button"
+                                onClick={() => { setUserEstateFilter(est); setActiveUserDropdown(null); }}
+                                className={`w-full px-4 py-2 text-left text-xs flex items-center justify-between cursor-pointer ${
+                                  userEstateFilter === est ? 'bg-emerald-50 text-emerald-900 font-bold' : 'text-slate-700 hover:bg-slate-50'
+                                }`}
+                              >
+                                <span className="truncate">{est}</span>
+                                {userEstateFilter === est && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {(userSearch || userRoleFilter !== 'ALL' || userStatusFilter !== 'ALL' || userEstateFilter !== 'ALL') && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setUserSearch('');
+                            setUserRoleFilter('ALL');
+                            setUserStatusFilter('ALL');
+                            setUserEstateFilter('ALL');
+                          }}
+                          className="text-[11px] font-bold text-rose-600 hover:underline px-2 cursor-pointer"
+                        >
+                          Reset
+                        </button>
+                      )}
+                    </div>
+
+                    {/* RIGHT: BUTTON EXPORT & + ADD USER */}
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={handleExportUsersCsv}
+                        className="px-4 py-2 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer transition-colors"
+                      >
+                        <UploadCloud className="w-3.5 h-3.5 text-slate-500" />
+                        <span>Export{selectedUserIds.length > 0 ? `(${selectedUserIds.length})` : ''}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setIsAddUserModalOpen(true)}
+                        className="bg-emerald-900 hover:bg-emerald-950 text-white font-bold py-2 px-4 rounded-full text-xs shadow-xs flex items-center gap-1.5 cursor-pointer transition-all active:scale-95"
+                      >
+                        <UserPlus className="w-3.5 h-3.5" />
+                        <span>Add User</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* SCHEDULE USER WITH KEPALA GELAP */}
+                  <div className="flex-1 min-h-0 overflow-auto custom-scrollbar">
+                    <table className="w-full text-left text-xs border-collapse">
+                      <thead className="sticky top-0 z-20 bg-emerald-900 text-white font-semibold text-[11px]">
+                        <tr>
+                          <th className="py-3 pl-5 pr-2 w-10">
+                            <input
+                              type="checkbox"
+                              checked={allVisibleSelected}
+                              onChange={toggleSelectAllVisible}
+                              className="w-4 h-4 rounded border-white/40 accent-emerald-500 cursor-pointer align-middle"
+                            />
+                          </th>
+                          <th
+                            onClick={() => handleToggleUserSort('name')}
+                            className="py-3 px-3 cursor-pointer select-none whitespace-nowrap hover:bg-emerald-800/70 transition-colors"
+                          >
+                            Full Name <SortArrows colKey="name" />
+                          </th>
+                          <th
+                            onClick={() => handleToggleUserSort('email')}
+                            className="py-3 px-3 cursor-pointer select-none whitespace-nowrap hover:bg-emerald-800/70 transition-colors"
+                          >
+                            Email <SortArrows colKey="email" />
+                          </th>
+                          <th
+                            onClick={() => handleToggleUserSort('id')}
+                            className="py-3 px-3 cursor-pointer select-none whitespace-nowrap hover:bg-emerald-800/70 transition-colors"
+                          >
+                            Username <SortArrows colKey="id" />
+                          </th>
+                          <th
+                            onClick={() => handleToggleUserSort('status')}
+                            className="py-3 px-3 cursor-pointer select-none whitespace-nowrap hover:bg-emerald-800/70 transition-colors"
+                          >
+                            Status <SortArrows colKey="status" />
+                          </th>
+                          <th
+                            onClick={() => handleToggleUserSort('role')}
+                            className="py-3 px-3 cursor-pointer select-none whitespace-nowrap hover:bg-emerald-800/70 transition-colors"
+                          >
+                            Role <SortArrows colKey="role" />
+                          </th>
+                          <th
+                            onClick={() => handleToggleUserSort('kawasan')}
+                            className="py-3 px-3 cursor-pointer select-none whitespace-nowrap hover:bg-emerald-800/70 transition-colors"
+                          >
+                            Assigned Access <SortArrows colKey="kawasan" />
+                          </th>
+                          <th className="py-3 px-3 whitespace-nowrap">Permissions &amp; Drive</th>
+                          <th className="py-3 pl-3 pr-5 text-right whitespace-nowrap">Actions</th>
+                        </tr>
+                      </thead>
+
+                      <tbody className="divide-y divide-slate-100">
+                        {paginatedUsers.length === 0 ? (
+                          <tr>
+                            <td colSpan="9" className="py-14 px-6 text-center text-slate-400">
+                              <Users className="w-8 h-8 mx-auto mb-2 text-slate-300" />
+                              <div className="text-xs font-bold text-slate-600">No user record found</div>
+                              <div className="text-[11px] text-slate-400 mt-0.5">Cuba edit carian or filter at the top.</div>
+                            </td>
+                          </tr>
+                        ) : paginatedUsers.map(u => {
+                          const effPerms = window.getEffectivePermissions(accountPermissions, u);
+                          const tabCount = Object.values(effPerms.pages || {}).filter(Boolean).length;
+                          const isBlocked = String(u.status || '').toUpperCase() === 'BLOCKED';
+                          const isSelected = selectedUserIds.includes(u.id);
+                          const isAdminOrMonitor = u.role === 'ADMIN' || effPerms.pages?.admin_monitoring;
+                          const initials = String(u.name || u.id || 'U')
+                            .split(' ')
+                            .filter(Boolean)
+                            .slice(0, 2)
+                            .map(w => w[0].toUpperCase())
+ .join('');
+
+ const roleFormatted = u.role
+ ? u.role.charAt(0).toUpperCase() + u.role.slice(1).toLowerCase()
+ : 'User';
+
+ return (
+                            <tr
+                              key={u.id}
+                              className={`transition-colors ${
+                                isSelected
+                                  ? 'bg-emerald-50/50'
+                                  : isBlocked
+                                    ? 'bg-rose-50/30 hover:bg-rose-50/60'
+                                    : 'bg-white hover:bg-slate-50/90'
+                              }`}
+                            >
+                              {/* CHECKBOX */}
+                              <td className="py-3 pl-5 pr-2 align-middle">
+                                <input
+                                  type="checkbox"
+                                  checked={isSelected}
+                                  onChange={() => toggleSelectOneUser(u.id)}
+                                  className="w-4 h-4 rounded border-slate-300 accent-emerald-800 cursor-pointer align-middle"
+                                />
+                              </td>
+
+                              {/* FULL NAME + AVATAR BULAT */}
+                              <td className="py-3 px-3 align-middle whitespace-nowrap">
+                                <div className="flex items-center gap-2.5">
+                                  <div
+                                    className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-[11px] shrink-0 border ${
+                                      u.role === 'DEVELOPER'
+                                        ? 'bg-purple-100 text-purple-800 border-purple-200'
+                                        : u.role === 'ADMIN'
+                                          ? 'bg-emerald-100 text-emerald-900 border-emerald-200'
+                                          : 'bg-slate-100 text-slate-700 border-slate-200'
+                                    }`}
+                                  >
+                                    {initials}
+                                  </div>
+                                  <span className="font-semibold text-slate-800 text-xs">{u.name}</span>
+                                </div>
+                              </td>
+
+                              {/* EMAIL */}
+                              <td className="py-3 px-3 align-middle text-slate-600 text-xs whitespace-nowrap">
+                                {u.email || '-'}
+                              </td>
+
+                              {/* USERNAME (USER ID) */}
+                              <td className="py-3 px-3 align-middle font-mono text-slate-700 text-xs whitespace-nowrap">
+                                {u.id}
+                              </td>
+
+                              {/* STATUS PIL BERWARNA FULL */}
+                              <td className="py-3 px-3 align-middle whitespace-nowrap">
+                                <span
+                                  className={`inline-flex items-center justify-center px-3 py-0.5 rounded-full text-[10px] font-bold tracking-wide text-white shadow-2xs ${
+                                    isBlocked ? 'bg-rose-500' : 'bg-emerald-500'
+                                  }`}
+                                >
+                                  {isBlocked ? 'Blocked' : 'Active'}
+                                </span>
+                              </td>
+
+                              {/* ROLE */}
+                              <td className="py-3 px-3 align-middle font-medium text-slate-700 text-xs whitespace-nowrap">
+                                {roleFormatted}
+                              </td>
+
+                              {/* ASSIGNED ACCESS / ESTATE */}
+                              <td className="py-3 px-3 align-middle whitespace-nowrap">
+                                {isAdminOrMonitor ? (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setAssignModal({
+                                        isOpen: true,
+                                        adminId: u.id,
+                                        adminName: u.name,
+                                        selectedRegions: u.assignedRegions || []
+                                      })
+                                    }
+                                    className="text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-0.5 rounded-full hover:bg-blue-100 cursor-pointer transition-colors"
+                                  >
+                                    Manage ({(u.assignedRegions || []).length})
+                                  </button>
+                                ) : (
+                                  <span className="text-xs text-slate-600 font-medium">{u.kawasan || '-'}</span>
+                                )}
+                              </td>
+
+                              {/* PERMISSIONS (PAGE ACTIVE) & DRIVE FOLDER */}
+                              <td className="py-3 px-3 align-middle whitespace-nowrap">
+                                <div className="flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => setActiveTab('dev_master_setting')}
+                                    className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 cursor-pointer transition-colors"
+                                    title="Manage page di Master Setting"
+                                  >
+                                    {tabCount} Halaman
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setFolderModal({
+                                        isOpen: true,
+                                        userId: u.id,
+                                        userName: u.name,
+                                        folderId: u.driveFolderId || ''
+                                      })
+                                    }
+                                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border cursor-pointer transition-colors ${
+                                      u.driveFolderId
+                                        ? 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+                                        : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'
+                                    }`}
+                                  >
+                                    {u.driveFolderId ? 'Drive' : 'Set Drive'}
+                                  </button>
+                                </div>
+                              </td>
+
+                              {/* ACTIONS: IKON SEBARIS (PREVIEW, EDIT ID/PASS, BLOCK, DELETE) */}
+                              <td className="py-3 pl-3 pr-5 text-right align-middle whitespace-nowrap">
+                                {u.role !== 'DEVELOPER' ? (
+                                  <div className="inline-flex items-center justify-end gap-1">
+                                    {isRealDeveloper && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleStartPreview(u)}
+                                        className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-800 hover:bg-emerald-50 cursor-pointer transition-colors"
+                                        title="Uji View Account This"
+                                      >
+                                        <Eye className="w-4 h-4" />
+                                      </button>
+                                    )}
+
+                                    {/* Edit ID & Password (Ikon Pensel) */}
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setPasswordModal({
+                                          isOpen: true,
+                                          user: u,
+                                          oldId: u.id,
+                                          newId: u.id,
+                                          newPassword: ''
+                                        })
+                                      }
+                                      className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-800 hover:bg-emerald-50 cursor-pointer transition-colors"
+                                      title="Update ID & Password"
+                                    >
+                                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.9">
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125" />
+                                      </svg>
+                                    </button>
+
+                                    {/* Block / Unblock */}
+                                    <button
+                                      type="button"
+                                      onClick={() => handleToggleBlockUser(u.id)}
+                                      className={`p-1.5 rounded-lg cursor-pointer transition-colors ${
+                                        isBlocked
+                                          ? 'text-emerald-700 hover:bg-emerald-50'
+                                          : 'text-amber-600 hover:bg-amber-50'
+                                      }`}
+                                      title={isBlocked ? 'Unblock User' : 'Block User'}
+                                    >
+                                      {isBlocked ? <Unlock className="w-4 h-4" /> : <Ban className="w-4 h-4" />}
+                                    </button>
+
+                                    {/* Delete (Ikon Tong Sampah Merah) */}
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteUser(u.id)}
+                                      className="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 cursor-pointer transition-colors"
+                                      title="Delete User"
+                                    >
+                                      <Trash2 className="w-4 h-4" />
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <span className="text-[10px] font-bold text-slate-400 pr-2">Protected</span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* FOOTER PAGINATION: ROWS PER PAGE + NAVIGASI PAGE BULAT */}
+                  <div className="px-5 py-3 border-t border-slate-100 bg-white flex flex-wrap items-center justify-between gap-3 shrink-0">
+                    <div className="flex items-center gap-2 text-xs text-slate-600">
+                      <span>Rows per page</span>
+                      <select
+                        value={usersPerPage}
+                        onChange={e => setUsersPerPage(Number(e.target.value))}
+                        className="border border-slate-200 rounded-full px-2.5 py-1 text-xs font-bold text-slate-800 bg-white outline-none focus:border-emerald-800 cursor-pointer"
+                      >
+                        {[10, 20, 50].map(n => (
+                          <option key={n} value={n}>{n}</option>
+                        ))}
+                      </select>
+                      <span className="text-slate-500">of {filteredUsers.length} rows</span>
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setPageUsers(1)}
+                        disabled={pageUsers === 1}
+                        className="w-8 h-8 rounded-full border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-35 flex items-center justify-center text-xs font-bold cursor-pointer"
+                        title="First Page"
+                      >
+                        «
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPageUsers(p => Math.max(1, p - 1))}
+                        disabled={pageUsers === 1}
+                        className="w-8 h-8 rounded-full border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-35 flex items-center justify-center text-xs font-bold cursor-pointer"
+                        title="Previous Page"
+                      >
+                        ‹
+                      </button>
+
+                      {getPageNumbers().map((item, i) =>
+                        item === '...' ? (
+                          <span key={`dots-${i}`} className="w-7 text-center text-xs text-slate-400 select-none">
+                            ...
+                          </span>
+                        ) : (
+                          <button
+                            key={item}
+                            type="button"
+                            onClick={() => setPageUsers(item)}
+                            className={`w-8 h-8 rounded-full text-xs font-bold cursor-pointer transition-colors ${
+                              pageUsers === item
+                                ? 'bg-emerald-900 text-white shadow-2xs'
+                                : 'text-slate-600 hover:bg-slate-100'
+                            }`}
+                          >
+                            {item}
+                          </button>
+                        )
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => setPageUsers(p => Math.min(totalUserPages, p + 1))}
+                        disabled={pageUsers === totalUserPages}
+                        className="w-8 h-8 rounded-full border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-35 flex items-center justify-center text-xs font-bold cursor-pointer"
+                        title="Next Page"
+                      >
+                        ›
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPageUsers(totalUserPages)}
+                        disabled={pageUsers === totalUserPages}
+                        className="w-8 h-8 rounded-full border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-35 flex items-center justify-center text-xs font-bold cursor-pointer"
+                        title="Last Page"
+                      >
+                        »
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* 8. MASTER SETTING */}
+            {activeTab === 'dev_master_setting' && (
+              <MasterSetting
+                currentUser={currentUser}
+                users={users}
+                systemBranding={systemBranding}
+                setSystemBranding={setSystemBranding}
+                accountPermissions={accountPermissions}
+                setAccountPermissions={setAccountPermissions}
+                setGlobalLoading={setGlobalLoading}
+                customAlert={customAlert}
+                customConfirm={customConfirm}
+                onPreviewUser={isRealDeveloper ? (u) => handleStartPreview(u) : null}
+              />
+            )}
+
+            {/* 9. BRANDING, POLICY AUTO-LOCK & LOG/NOTIF SHEET */}
+            {activeTab === 'dev_branding' && (
+              <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar max-w-4xl w-full space-y-4">
+                <div className="rounded-3xl p-6 shadow-sm border bg-white border-slate-100">
+                  <h3 className="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2 border-b border-slate-100 pb-3">
+                    <Folder className="w-5 h-5 text-emerald-800" /> Branding, Policy Auto-Lock & Master Google Drive
+                  </h3>
+                  <form onSubmit={handleSaveSystemSettings} className="space-y-4">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">System Name</label>
+                      <input type="text" required className="w-full rounded-xl p-2.5 text-xs border border-slate-200 bg-slate-50 font-bold" value={systemBranding?.name || ''} onChange={e => setSystemBranding({ ...systemBranding, name: e.target.value })} />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-emerald-50/50 p-4 rounded-2xl border border-emerald-100">
+                      <div>
+                        <label className="block text-xs font-bold text-emerald-900 mb-1">Auto-Lock Monthly (Day ke-1 hingga 28)</label>
+                        <input
+                          type="number"
+                          min="1"
+                          max="28"
+                          className="w-36 rounded-xl p-2.5 text-xs border border-emerald-200 bg-white font-bold"
+                          value={systemBranding?.lockdownDay ?? 5}
+                          onChange={e => setSystemBranding({ ...systemBranding, lockdownDay: Math.max(1, Math.min(28, parseInt(e.target.value, 10) || 5)) })}
+                        />
+                        <p className="text-[10px] text-slate-500 mt-1">Month terdahulu dikunci automatically bermula today each month.</p>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-emerald-900 mb-1">Auto-Lock Transaction Past (Bilangan Day)</label>
+                        <input
+                          type="number"
+                          min="0"
+                          max="60"
+                          className="w-36 rounded-xl p-2.5 text-xs border border-emerald-200 bg-white font-bold"
+                          value={systemBranding?.txLockDays ?? 7}
+                          onChange={e => setSystemBranding({ ...systemBranding, txLockDays: Math.max(0, parseInt(e.target.value, 10) || 0) })}
+                        />
+                        <p className="text-[10px] text-slate-500 mt-1">Default: <strong>7 day</strong>. Transaction melebihi limit this perlukan approval Admin (0 = disable).</p>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">Master Google Drive Folder ID</label>
+                      <input type="text" className="w-full rounded-xl p-2.5 text-xs border border-slate-200 bg-slate-50 font-mono" value={systemBranding?.driveFolderId || ''} onChange={e => setSystemBranding({ ...systemBranding, driveFolderId: e.target.value })} />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1.5">System Logo</label>
+                      <div className="flex items-center gap-4 bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                        <div className="w-16 h-16 rounded-2xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden">
+                          {systemBranding?.logoUrl ? <img src={systemBranding.logoUrl} className="w-full h-full object-contain p-1" alt="Logo" /> : <Package className="w-7 h-7 text-slate-300" />}
+                        </div>
+                        <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-700">
+                          <UploadCloud className="w-4 h-4" /> Upload New Logo
+                          <input type="file" accept="image/*" className="hidden" onChange={handleLogoFileUpload} />
+ </label>
+ </div>
+ </div>
+
+ <div className="pt-3 border-t border-slate-100 flex justify-end">
+ <button type="submit" className="bg-emerald-800 hover:bg-emerald-900 text-white font-bold py-2.5 px-7 rounded-full text-xs cursor-pointer">Save Settings</button>
+ </div>
+ </form>
+ </div>
+
+ {/* GOOGLE SHEET LINK SPECIAL LOG TRANSACTION & NOTIFICATION (1 ACCOUNT = 1 TAB) */}
+                <div className="rounded-3xl p-6 shadow-sm border bg-white border-slate-100 space-y-3">
+                  <div className="border-b border-slate-100 pb-3">
+                    <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+                      <Bell className="w-5 h-5 text-emerald-800" /> Google Sheet Special: Log Transaction & Notification (1 Account = 1 Sheet Tab)
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Separate log transaction & notification from Master Sheet. Each account will get 1 tab special automatically inside this file.
+                    </p>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Google Sheet URL (Log & Notification)</label>
+                    <input
+                      type="url"
+                      placeholder="https://docs.google.com/spreadsheets/d/..."
+                      className="w-full rounded-xl p-2.5 text-xs border border-slate-200 bg-slate-50 font-mono"
+                      value={systemBranding?.logNotifSheetUrl || ''}
+                      onChange={e => setSystemBranding({ ...systemBranding, logNotifSheetUrl: e.target.value })}
+                    />
+                  </div>
+                  <div className="flex justify-end pt-1">
+                    <button
+                      type="button"
+                      onClick={handleAssignLogNotifSheet}
+                      className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 px-6 rounded-full text-xs cursor-pointer shadow-xs"
+                    >
+                      Assign URL & Inisialisasi Tab Account
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+          </main>
+        </div>
+
+        {/* MODAL: ADD NEW USER + OPTION PAGE & UI DIRECTLY */}
+        {isAddUserModalOpen && (
+          <div className="fixed inset-0 bg-slate-900/60 z-[99999] flex items-center justify-center p-4 backdrop-blur-sm">
+            <div className="bg-white rounded-3xl p-6 max-w-4xl w-full shadow-2xl max-h-[92vh] flex flex-col">
+              <div className="flex justify-between items-center border-b border-slate-100 pb-4 mb-4 shrink-0">
+                <div>
+                  <h2 className="text-sm font-extrabold uppercase tracking-wider flex items-center gap-2 text-slate-900">
+                    <UserPlus className="w-4 h-4 text-emerald-800" /> Register New Account & Set Page Permissions
+                  </h2>
+                  <p className="text-[11px] text-slate-500 mt-0.5">Fill in information account and select tab page dibenarkan for user this.</p>
+                </div>
+                <button type="button" onClick={() => setIsAddUserModalOpen(false)} className="text-slate-400 hover:text-rose-500 p-1.5 cursor-pointer"><XIcon className="w-5 h-5" /></button>
+              </div>
+
+              <form onSubmit={handleCreateUser} className="overflow-y-auto custom-scrollbar pr-1 space-y-5 flex-1">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">User ID *</label>
+                    <input type="text" required placeholder="Cth: user3 / hr_staff" className="w-full rounded-xl p-2.5 text-xs border border-slate-200 font-mono" value={newUserForm.id} onChange={e => setNewUserForm({ ...newUserForm, id: e.target.value })} />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Password *</label>
+                    <input type="text" required minLength={12} placeholder="Min. 12 aksara..." className="w-full rounded-xl p-2.5 text-xs border border-slate-200 font-mono" value={newUserForm.password} onChange={e => setNewUserForm({ ...newUserForm, password: e.target.value })} />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Full Name *</label>
+                    <input type="text" required placeholder="Full Name..." className="w-full rounded-xl p-2.5 text-xs border border-slate-200" value={newUserForm.name} onChange={e => setNewUserForm({ ...newUserForm, name: e.target.value })} />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Email Address *</label>
+                    <input type="email" required placeholder="name@email.com" className="w-full rounded-xl p-2.5 text-xs border border-slate-200" value={newUserForm.email} onChange={e => setNewUserForm({ ...newUserForm, email: e.target.value })} />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-emerald-800 mb-1">Base Role *</label>
+                    <select
+                      className="w-full rounded-xl p-2.5 text-xs border border-emerald-200 bg-emerald-50 font-bold"
+                      value={newUserForm.role}
+                      onChange={e => {
+                        const r = e.target.value;
+                        const defaultPerms = r === 'ADMIN'
+                          ? window.PERMISSION_TEMPLATES.REGIONAL_ADMIN.build()
+                          : window.PERMISSION_TEMPLATES.ESTATE_USER.build();
+                        setNewUserForm({ ...newUserForm, role: r, permissions: defaultPerms });
+                      }}
+                    >
+                      <option value="USER">USER (Estate / Custom Staff)</option>
+                      <option value="ADMIN">ADMIN (Regional Manager)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Estate / Department Name</label>
+                    <input type="text" placeholder="Estate or Department Name..." className="w-full rounded-xl p-2.5 text-xs border border-slate-200" value={newUserForm.kawasan} onChange={e => setNewUserForm({ ...newUserForm, kawasan: e.target.value })} />
+                  </div>
+
+                  {newUserForm.role === 'USER' && (
+                    <div className="md:col-span-2 bg-emerald-50 border border-emerald-200 p-3.5 rounded-xl">
+                      <p className="text-xs font-bold text-emerald-900">
+                        Created automatically — no option folder:
+                      </p>
+                      <p className="text-[11px] text-emerald-800 mt-1 leading-relaxed">
+                        A new account folder will be created in Master Drive, and both files
+                        <span className="font-bold"> Stock Sheet (Inventory)</span> and
+                        <span className="font-bold"> Estate Settings</span> will be created simultaneously inside that account folder.
+ Both files will not be created in Master Drive / root.
+                      </p>
+                    </div>
+                  )}
+                </div> 
+
+                <div className="border-t border-slate-200 pt-4">
+                  <div className="text-xs font-extrabold text-emerald-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <Shield className="w-4 h-4" /> Select Pages / Tabs & Kawalan UI Account This
+                  </div>
+                  <PermissionPicker
+                    compact={true}
+                    permissions={newUserForm.permissions}
+                    onChange={nextPerms => setNewUserForm({ ...newUserForm, permissions: nextPerms })}
+                  />
+                </div>
+
+                <div className="flex justify-end gap-3 pt-4 border-t border-slate-100 shrink-0">
+                  <button type="button" onClick={() => setIsAddUserModalOpen(false)} className="px-6 py-2.5 rounded-full text-xs font-bold bg-slate-100 hover:bg-slate-200 cursor-pointer">Cancel</button>
+                  <button type="submit" className="text-white font-bold py-2.5 px-6 rounded-full text-xs bg-emerald-800 hover:bg-emerald-900 cursor-pointer shadow-sm">
+                    Register Account & Save Permission
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* MODAL: UPDATE PASSWORD */}
+        {passwordModal.isOpen && (
+          <div className="fixed inset-0 bg-slate-900/60 z-[99999] flex items-center justify-center p-4 backdrop-blur-sm">
+            <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl">
+              <div className="flex justify-between items-center border-b border-slate-100 pb-3 mb-4">
+                <div>
+                  <h3 className="font-bold text-sm text-slate-900">Update ID & Password</h3>
+                  <p className="text-[11px] text-slate-500 mt-0.5">Akaun: {passwordModal.user?.name || passwordModal.oldId}</p>
+                </div>
+                <button type="button" onClick={() => setPasswordModal({ isOpen: false, user: null, oldId: '', newId: '', newPassword: '' })} className="cursor-pointer">
+                  <XIcon className="w-5 h-5 text-slate-400 hover:text-rose-500" />
+                </button>
+              </div>
+              <form onSubmit={handleSavePasswordModal} className="space-y-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">User ID</label>
+                  <input type="text" required value={passwordModal.newId} onChange={e => setPasswordModal({ ...passwordModal, newId: e.target.value })} placeholder="New User ID" className="w-full rounded-xl p-2.5 text-xs border border-slate-200 font-mono" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">New Password (PBKDF2 Encrypted)</label>
+                  <input type="text" required minLength={12} value={passwordModal.newPassword} onChange={e => setPasswordModal({ ...passwordModal, newPassword: e.target.value })} placeholder="Minimum 12 aksara..." className="w-full rounded-xl p-2.5 text-xs border border-slate-200 font-mono" />
+                </div>
+                <div className="flex justify-end gap-2 pt-3">
+                  <button type="button" onClick={() => setPasswordModal({ isOpen: false, user: null, oldId: '', newId: '', newPassword: '' })} className="px-4 py-2 rounded-full text-xs font-bold bg-slate-100 cursor-pointer">Cancel</button>
+                  <button type="submit" disabled={isUpdatingPassword} className="px-5 py-2 rounded-full text-xs font-bold bg-emerald-800 text-white cursor-pointer">Save</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* MODAL: ASSIGN REGIONS */}
+        {assignModal.isOpen && (
+          <div className="fixed inset-0 bg-slate-900/60 z-[99999] flex items-center justify-center p-4 backdrop-blur-sm">
+            <div className="bg-white rounded-3xl p-6 max-w-lg w-full shadow-2xl">
+              <div className="flex justify-between items-center border-b pb-3 mb-4">
+                <h3 className="font-bold text-sm">Assign Estate Access — {assignModal.adminName}</h3>
+                <button type="button" onClick={() => setAssignModal({ ...assignModal, isOpen: false })}><XIcon className="w-5 h-5 text-slate-400" /></button>
+              </div>
+              <div className="max-h-64 overflow-y-auto space-y-2">
+                <label className="flex items-center gap-2 p-3 rounded-xl border bg-emerald-50 border-emerald-200 cursor-pointer">
+                  <input type="checkbox" checked={assignModal.selectedRegions.includes('ALL')} onChange={e => setAssignModal({ ...assignModal, selectedRegions: e.target.checked ? ['ALL'] : [] })} />
+                  <span className="text-xs font-bold">Full Access (All Estates)</span>
+                </label>
+                {estateUsers.map(u => {
+                  const isChecked = assignModal.selectedRegions.includes('ALL') ||
+                    assignModal.selectedRegions.includes(u.id) ||
+                    (u.tabPrefix && assignModal.selectedRegions.includes(u.tabPrefix));
+                  return (
+                    <label key={u.id} className="flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer">
+                      <input
+                        type="checkbox"
+                        disabled={assignModal.selectedRegions.includes('ALL')}
+                        checked={Boolean(isChecked)}
+                        onChange={e => {
+                          const filtered = assignModal.selectedRegions.filter(x => x !== u.id && x !== u.tabPrefix);
+                          const cur = e.target.checked ? [...filtered, u.id] : filtered;
+                          setAssignModal({ ...assignModal, selectedRegions: cur });
+                        }}
+                      />
+                      <span className="text-xs font-bold">{u.kawasan} <span className="font-mono text-slate-400">({u.id})</span></span>
+                    </label>
+                  );
+                })}
+              </div>
+              <div className="flex justify-end gap-2 pt-4">
+                <button type="button" onClick={() => setAssignModal({ ...assignModal, isOpen: false })} className="px-4 py-2 rounded-full text-xs font-bold bg-slate-100 cursor-pointer">Cancel</button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGlobalLoading({ active: true, title: 'Saving...', message: 'Updating access estate...' });
+                    gsCall('updateAdminRegions', currentUser.id, assignModal.adminId, assignModal.selectedRegions).then(res => {
+                      setGlobalLoading({ active: false });
+                      if (res && res.ok) {
+                        setUsers(users.map(u => u.id === assignModal.adminId ? { ...u, assignedRegions: assignModal.selectedRegions } : u));
+                        setAssignModal({ isOpen: false, adminId: '', adminName: '', selectedRegions: [] });
+                        customAlert("Access estate updated kini.");
+                      }
+                    });
+                  }}
+                  className="px-5 py-2 rounded-full text-xs font-bold bg-emerald-800 text-white cursor-pointer"
+                >
+                  Save
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* MODAL: DRIVE FOLDER */}
+        {folderModal.isOpen && (
+          <div className="fixed inset-0 bg-slate-900/60 z-[99999] flex items-center justify-center p-4 backdrop-blur-sm">
+            <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4">
+              <h3 className="font-bold text-sm">Google Drive Sync — {folderModal.userName}</h3>
+              <input type="text" className="w-full rounded-xl p-2.5 text-xs border font-mono" placeholder="Drive Folder ID..." value={folderModal.folderId} onChange={e => setFolderModal({ ...folderModal, folderId: e.target.value })} />
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={() => setFolderModal({ ...folderModal, isOpen: false })} className="px-4 py-2 rounded-full text-xs font-bold bg-slate-100 cursor-pointer">Cancel</button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGlobalLoading({ active: true, title: 'Syncing...', message: 'Memindahkan Google Sheet...' });
+                    gsCall('syncUserSheetToFolder', currentUser.id, folderModal.userId, folderModal.folderId.trim()).then(res => {
+                      setGlobalLoading({ active: false });
+                      if (res && res.ok) {
+                        setUsers(users.map(u => u.id === folderModal.userId ? { ...u, driveFolderId: res.newFolderId } : u));
+                        setFolderModal({ isOpen: false, userId: '', userName: '', folderId: '' });
+                        customAlert("Folder Drive updated kini.");
+                      } else customAlert(res?.message || 'Failed.');
+                    });
+                  }}
+                  className="px-5 py-2 rounded-full text-xs font-bold bg-emerald-800 text-white cursor-pointer"
+                >
+                  Sync
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* MODAL: BROADCAST */}
+        {isBroadcastModalOpen && (
+          <div className="fixed inset-0 bg-slate-900/60 z-[99999] flex items-center justify-center p-4 backdrop-blur-sm">
+            <div className="bg-white rounded-3xl p-6 max-w-lg w-full shadow-2xl">
+              <div className="flex justify-between items-center border-b pb-3 mb-4">
+                <h3 className="font-bold text-sm">Submit Notification / Warning</h3>
+                <button type="button" onClick={() => setIsBroadcastModalOpen(false)}><XIcon className="w-5 h-5 text-slate-400" /></button>
+              </div>
+              <form onSubmit={handleSendNotification} className="space-y-3">
+                <select className="w-full rounded-xl p-2.5 text-xs border font-bold" value={emailDraftForm.recipientUserId} onChange={e => setEmailDraftForm({ ...emailDraftForm, recipientUserId: e.target.value })}>
+                  <option value="ALL_DATA_ENTRY">All Users (Broadcast All)</option>
+                  {(users || []).map(u => <option key={u.id} value={u.id}>{u.name} ({u.id})</option>)}
+                </select>
+                <textarea rows="4" required className="w-full rounded-xl p-3 text-xs border" value={emailDraftForm.message} onChange={e => setEmailDraftForm({ ...emailDraftForm, message: e.target.value })} />
+                <div className="flex justify-end gap-2">
+                  <button type="button" onClick={() => setIsBroadcastModalOpen(false)} className="px-4 py-2 rounded-full text-xs font-bold bg-slate-100 cursor-pointer">Cancel</button>
+                  <button type="submit" className="px-5 py-2 rounded-full text-xs font-bold bg-emerald-800 text-white cursor-pointer">Submit</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* MODAL: NOTIFICATION INBOX */}
+        {isNotifOpen && (
+          <div className="fixed inset-0 bg-slate-900/60 z-[99999] flex items-center justify-center p-4 backdrop-blur-sm">
+            <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden max-h-[80vh] flex flex-col">
+              <div className="p-4 bg-emerald-50 border-b border-emerald-100 flex justify-between items-center gap-2">
+                <h3 className="font-bold text-sm text-emerald-900 flex items-center gap-2">
+                  <Bell className="w-4 h-4" /> Notification Inbox ({myNotifications.length})
+                </h3>
+                <div className="flex items-center gap-2">
+                  {myNotifications.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleClearMyNotifications}
+                      className="px-3 py-1 rounded-full text-[11px] font-bold bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 cursor-pointer flex items-center gap-1"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" /> Clear Notification
+                    </button>
+                  )}
+                  <button type="button" onClick={() => setIsNotifOpen(false)} className="cursor-pointer">
+                    <XIcon className="w-5 h-5 text-slate-500" />
+                  </button>
+                </div>
+              </div>
+              <div className="p-4 overflow-y-auto space-y-2.5 bg-slate-50 flex-1">
+                {myNotifications.length === 0 ? (
+                  <div className="text-center text-xs text-slate-400 py-10">No notification.</div>
+                ) : (
+                  [...myNotifications].reverse().map((n, i) => (
+                    <div key={n.id || i} className="p-3.5 bg-white rounded-2xl border border-slate-200 text-xs">
+                      <div className="flex justify-between items-center mb-1">
+                        <span className="font-bold text-emerald-800">{n.sender || 'System'}</span>
+                        <span className="text-[10px] text-slate-400 font-mono">{new Date(n.date).toLocaleString('en-GB')}</span>
+                      </div>
+                      <div className="text-slate-700 whitespace-pre-wrap">{n.message}</div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+      </div>
+    );
+  }
+</script>

@@ -1,0 +1,1357 @@
+<script type="text/babel">
+  // =========================================================================
+  // MODUL USER: REPORTS (ui_user_report.html)
+  // =========================================================================
+  function UserReportModule({
+    currentUser,
+    currentRegion,
+    systemBranding,
+    inventory,
+    filteredInventory,
+    transactions,
+    accounts,
+    blocks,
+    contractors,
+    categories,
+    isReportGenerated,
+    setIsReportGenerated,
+    reportView,
+    setReportView,
+    auditDate,
+    setAuditDate,
+    reportMonth,
+    setReportMonth,
+    reportItemFilter,
+    setReportItemFilter,
+    reportCategoryFilter,
+    setReportCategoryFilter,
+    reportAccountFilter,
+    setReportAccountFilter,
+    printOrientation,
+    setPrintOrientation,
+    pageReport,
+    setPageReport,
+    paginatedTerperinci,
+    terperinciRows,
+    paginatedAging,
+    agingRows,
+    formatRM,
+    formatUnitCost,
+    renderPagination,
+    setGlobalLoading
+  }) {
+    return (
+      <div className="space-y-6 w-full animate-in fade-in duration-300 max-w-7xl">
+
+        {/* TAJUK PAGE FULL: SYSTEM REPORT GENERATOR (TERSEMBUNYI SAAT PRINT) */}
+        <div className="flex flex-wrap items-end justify-between gap-3 print:hidden">
+          <div>
+            <h2 className="text-2xl font-black text-slate-800 tracking-tight">System Report Generator</h2>
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Select the report type and desired filters below to generate the data.
+            </p>
+            <span className="inline-block mt-2.5 text-[11px] font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3.5 py-1 rounded-full uppercase tracking-wider">
+              {currentUser?.role || 'USER'}
+            </span>
+          </div>
+        </div>
+
+        {!isReportGenerated ? (
+          /* ============================================================ */
+          /* MENU OPTION REPORT (REPORT GENERATOR) - RATA LEFT */
+          /* ============================================================ */
+          <div className="max-w-3xl bg-white p-6 sm:p-8 rounded-[2rem] border border-slate-200 shadow-sm print:hidden text-left">
+            <div className="space-y-6">
+              {/* 1. Report Type */}
+              <div className="bg-slate-50 p-5 rounded-2xl border border-slate-100 text-left">
+                <label className="block text-sm font-bold text-slate-700 mb-2">Select Report Type</label>
+                <select 
+                  className="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm bg-white outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 font-bold cursor-pointer text-slate-800 shadow-sm transition-all" 
+                  value={reportView} 
+                  onChange={e => setReportView(e.target.value)}
+                >
+                    <option value="MAIN">Main Summary (Stock & Total Cost)</option>
+                    <option value="STOCK_TICK">Physical Stock Check (Stock Tick / Audit)</option>
+                    <option value="TRANSACTION_BY_DATE">Transaction Log by Date (In/Out/Bal)</option>
+                    <option value="AKAUN">Summary by Account (Purchase Cost)</option>
+                    <option value="TERPERINCI">Summary Per Item (Detailed Ledger)</option>
+                    <option value="BLOCK">Summary by Field Block (Operating Cost)</option>
+                    <option value="CONTRACTOR">Summary by Contractor (Operating Cost)</option>
+                    <option value="AGING">Stock Aging Summary (In Store)</option>
+                </select>
+              </div>
+
+              {/* 2. Dynamic Filters */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-left">
+                <div>
+                    <label className="block text-sm font-bold text-slate-700 mb-2">
+                       {reportView === 'STOCK_TICK' ? 'Audit Date (Cut-off)' : 'Report Month'}
+                    </label>
+                    {reportView === 'STOCK_TICK' ? (
+                        <input type="date" className="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm bg-white outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 font-bold cursor-pointer text-slate-800 shadow-sm" value={auditDate} onChange={e => setAuditDate(e.target.value)} />
+                    ) : (
+                        <input type="month" className="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm bg-white outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 font-bold cursor-pointer text-slate-800 shadow-sm" value={reportMonth} onChange={e => setReportMonth(e.target.value)} />
+                    )}
+                </div>
+
+                {reportView !== 'AGING' && reportView !== 'RINGKASAN' && (
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 mb-2">Filter Item (Optional)</label>
+                      <select className="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm bg-white outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 font-bold cursor-pointer text-slate-800 shadow-sm" value={reportItemFilter} onChange={e => setReportItemFilter(e.target.value)}>
+                          <option value="">-- All Items --</option>
+                          {(inventory || []).map(i => <option key={i.id} value={i.id}>{i.name} ({i.code})</option>)}
+                      </select>
+                    </div>
+                )}
+
+                {reportView === 'TRANSACTION_BY_DATE' && (
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 mb-2">Filter Category</label>
+                      <select className="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm bg-white outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 font-bold cursor-pointer text-slate-800 shadow-sm" value={reportCategoryFilter} onChange={e => setReportCategoryFilter(e.target.value)}>
+                          <option value="">-- All Categories --</option>
+                          {categories.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
+                      </select>
+                    </div>
+                )}
+
+                {reportView === 'AKAUN' && (
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 mb-2">Filter Account</label>
+                      <select className="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm bg-white outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 font-bold cursor-pointer text-slate-800 shadow-sm" value={reportAccountFilter} onChange={e => setReportAccountFilter(e.target.value)}>
+                          <option value="">-- All Accounts --</option>
+                          {accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+                      </select>
+                    </div>
+                )}
+
+                {(reportView === 'BLOCK' || reportView === 'CONTRACTOR') && (
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 mb-2">Print Orientation</label>
+                      <select className="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm bg-white outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 font-bold cursor-pointer text-slate-800 shadow-sm" value={printOrientation} onChange={e => setPrintOrientation(e.target.value)}>
+                          <option value="landscape">Landscape (Horizontal)</option>
+                          <option value="portrait">Portrait (Vertical)</option>
+                      </select>
+                    </div>
+                )}
+              </div>
+
+              <div className="pt-4 mt-2">
+                <button 
+                  onClick={() => {
+                      setGlobalLoading({ active: true, title: 'Generating Report...', message: 'Structuring data matrix...' });
+                      setTimeout(() => {
+                          setIsReportGenerated(true);
+                          setGlobalLoading({ active: false });
+                      }, 500);
+                  }} 
+                  className="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-black py-4 rounded-2xl shadow-md transition-all active:scale-95 flex justify-center items-center gap-2 cursor-pointer text-base"
+                >
+                   <FileText className="w-5 h-5"/> GENERATE REPORT
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* ACTION BAR AFTER REPORT GENERATED */}
+            <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-3xl border border-slate-100 shadow-sm print:hidden animate-in slide-in-from-top-4">
+              <button 
+                onClick={() => setIsReportGenerated(false)} 
+                className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-6 py-2.5 rounded-full text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors shadow-sm"
+              >
+                <span className="text-lg leading-none mb-0.5">←</span> Back to Generator
+              </button>
+
+              <div className="flex items-center gap-3">
+                <span className="hidden sm:inline-block text-[10px] font-bold text-emerald-800 bg-emerald-50 px-4 py-2 rounded-full border border-emerald-200 uppercase">
+                  Mode: {reportView.replace(/_/g, ' ')}
+                </span>
+                <button 
+                  onClick={() => window.print()} 
+                  className="bg-slate-800 hover:bg-slate-900 text-white px-6 py-2.5 rounded-full text-xs font-bold flex items-center gap-2 cursor-pointer shadow-sm transition-all"
+                >
+                  <Printer className="w-4 h-4" /> Print Report
+                </button>
+              </div>
+            </div>
+
+            {/* DYNAMIC PRINT ENGINE */}
+            <style>{`
+ @media print {
+ @page {
+ size: A4 ${(reportView === 'BLOCK' || reportView === 'CONTRACTOR') ? printOrientation : 'portrait'}!important;
+ margin: 8mm 8mm 12mm 8mm !important;
+ }
+ ${(reportView === 'BLOCK' || reportView === 'CONTRACTOR') && printOrientation === 'portrait' ? `
+                  table { font-size: 8px !important; }
+                  th, td { padding: 2px 1.5px !important; }
+                ` : `
+                  table { font-size: 9.5px !important; }
+                  th, td { padding: 3.5px 2.5px !important; }
+                `}
+ }
+ `}</style>
+
+            {/* REPORT UTAMA & ACCOUNT */}
+            {(reportView === 'MAIN' || reportView === 'AKAUN') && (() => {
+              const [y, m] = (reportMonth || '').split('-');
+              const monthDate = y && m ? new Date(parseInt(y), parseInt(m) - 1, 1) : new Date();
+              const formattedHeaderMonth = monthDate.toLocaleDateString('en-US', { month: 'short' }) + '-' + String(monthDate.getFullYear()).slice(-2);
+
+              const selectedAccount = (accounts || []).find(a => a.id === reportAccountFilter || a.name === reportAccountFilter);
+              const selectedAccName = selectedAccount ? selectedAccount.name : reportAccountFilter;
+              const selectedAccId = selectedAccount ? selectedAccount.id : reportAccountFilter;
+
+              const isTxMatchingAccount = (t) => {
+                if (!reportAccountFilter) return true;
+                if (t.accountId || (t.notes && t.notes.includes('[Account:'))) {
+                  return t.accountId === selectedAccId || 
+                          t.accountId === selectedAccName || 
+                          (selectedAccName && t.notes && t.notes.includes(`[Account: ${selectedAccName}]`));
+                }
+                return true;
+              };
+
+              const reportInventory = (filteredInventory || []).filter(item => {
+                if (reportView !== 'AKAUN' || !reportAccountFilter) return true;
+                if (item.accountId && (item.accountId === selectedAccId || item.accountId === selectedAccName)) {
+                  return true;
+                }
+                const hasAccountRecord = (transactions || []).some(t => 
+                  t.itemId === item.id && (
+                    t.accountId === selectedAccId || 
+                    t.accountId === selectedAccName || 
+                    (selectedAccName && t.notes && t.notes.includes(`[Account: ${selectedAccName}]`))
+                  )
+                );
+                return hasAccountRecord;
+              });
+
+              const distinctCategories = Array.from(
+                new Set(reportInventory.map(item => (item.category || 'GENERAL').toUpperCase()))
+ );
+
+ return (
+                <div className="print-range-area bg-white rounded-3xl border border-slate-100 p-6 shadow-sm flex flex-col print:p-0 print:border-0 print:shadow-none text-black">
+                  <div className="flex justify-between items-start mb-4">
+                    <div>
+                      <h1 className="text-[12px] font-bold text-black uppercase tracking-tight">
+                        {reportView === 'AKAUN' 
+                          ? (reportAccountFilter ? 'SUMMARY BY ACCOUNT' : 'SUMMARY STOCK MONTHLY / ALL ACCOUNT') 
+                          : 'MAIN STOCK SUMMARY'}
+                      </h1>
+                      <div className="text-[11px] font-normal text-black uppercase mt-0.5">
+                        DIVISION: {currentRegion?.name || currentUser?.kawasan || 'ESTATE'}
+                        {reportView === 'AKAUN' && reportAccountFilter && (
+                          <span> | ACCOUNT: {selectedAccName}</span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="text-right text-[11px] font-normal text-black font-mono leading-tight">
+                      <div>{formattedHeaderMonth}</div>
+                      <div className="hidden print:block text-[9px] mt-1">Printed: {new Date().toLocaleString('en-GB')}</div>
+                    </div>
+                  </div>
+
+                  <div className="overflow-x-auto print:overflow-visible space-y-6">
+                    {distinctCategories.length === 0 ? (
+                      <div className="p-8 text-center text-slate-400 italic">
+                        {reportView === 'AKAUN' && reportAccountFilter 
+                          ? `No record item inventory registered below account "${selectedAccName}".`
+                          : 'No record inventory found.'}
+                      </div>
+                    ) : (
+                      distinctCategories.map(categoryName => {
+                        const categoryItems = reportInventory.filter(
+                          item => (item.category || 'GENERAL').toUpperCase() === categoryName
+ );
+
+ if (categoryItems.length === 0) return null;
+
+ let catOpenCost = 0;
+ let catInCost = 0;
+ let catOutCost = 0;
+ let catAdjCost = 0;
+ let catTransCost = 0;
+ let catCurrentVal = 0;
+
+ return (
+                          <div key={categoryName} className="category-section">
+                            <table className="w-full text-left text-[11px] print:text-[11px] border-collapse table-fixed font-normal">
+                              <thead>
+                                <tr className="border-t border-b border-black text-black text-[12px] print:text-[12px] uppercase bg-transparent align-middle">
+                                  <th className={`py-1 px-1.5 text-left font-bold break-words whitespace-normal ${reportView === 'AKAUN' ? 'w-[9%]' : 'w-[15%]'}`}>
+                                    {categoryName}
+                                  </th>
+                                  <th className={`py-1 px-1.5 text-left font-bold break-words whitespace-normal ${reportView === 'AKAUN' ? 'w-[15%]' : 'w-[25%]'}`}>
+                                    Item/UOM/Avg Cost
+                                  </th>
+                                  
+                                  {reportView === 'AKAUN' && (
+                                    <>
+                                      <th className="py-1 px-1.5 text-left font-bold break-words whitespace-normal w-[14%]">Invoice / DO No.</th>
+                                      <th className="py-1 px-1.5 text-left font-bold break-words whitespace-normal w-[20%]">Cost Details</th>
+                                    </>
+                                  )}
+                                  
+                                  <th className={`py-1 px-1.5 text-center font-bold ${reportView === 'AKAUN' ? 'w-[7%]' : 'w-[10%]'}`}>C/F</th>
+                                  <th className={`py-1 px-1.5 text-center font-bold ${reportView === 'AKAUN' ? 'w-[7%]' : 'w-[10%]'}`}>IN</th>
+                                  <th className={`py-1 px-1.5 text-center font-bold ${reportView === 'AKAUN' ? 'w-[7%]' : 'w-[10%]'}`}>OUT</th>
+                                  <th className={`py-1 px-1.5 text-center font-bold ${reportView === 'AKAUN' ? 'w-[7%]' : 'w-[10%]'}`}>ADJ</th>
+                                  <th className={`py-1 px-1.5 text-center font-bold ${reportView === 'AKAUN' ? 'w-[7%]' : 'w-[10%]'}`}>TF</th>
+                                  <th className={`py-1 px-1.5 text-center font-bold ${reportView === 'AKAUN' ? 'w-[7%]' : 'w-[10%]'}`}>B/F</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {categoryItems.map(item => {
+                                  let itemTxs = (transactions || []).filter(t => t.itemId === item.id);
+                                  if (reportView === 'AKAUN' && reportAccountFilter) {
+                                    itemTxs = itemTxs.filter(t => isTxMatchingAccount(t));
+                                  }
+
+                                  let openQty = 0; 
+                                  let openCost = 0;
+                                  itemTxs.forEach(t => {
+                                    if (t.date < reportMonth + '-01' || (t.type === 'OPENING_STOCK' && t.date.startsWith(reportMonth))) {
+                                      if (t.type === 'TAMBAH' || t.type === 'OPENING_STOCK' || t.type === 'REPACK_MASUK' || t.type === 'PINDAHAN_MASUK' || (t.type === 'PENYELARASAN' && t.notes.includes('+'))) {
+                                        openQty += parseFloat(t.qty || 0); 
+                                        openCost += parseFloat(t.appliedTotalCost || 0);
+                                      } else if (t.type === 'KELUAR' || t.type === 'PINDAHAN' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE' || (t.type === 'PENYELARASAN' && t.notes.includes('-'))) {
+                                        openQty -= parseFloat(t.qty || 0); 
+                                        openCost -= parseFloat(t.appliedTotalCost || 0);
+                                      }
+                                    }
+                                  });
+
+                                  const monthTxs = itemTxs.filter(t => t.date.startsWith(reportMonth) && t.type !== 'OPENING_STOCK');
+                                  const inQty = monthTxs.filter(t => t.type === 'TAMBAH' || t.type === 'REPACK_MASUK' || t.type === 'PINDAHAN_MASUK').reduce((s,t) => s + parseFloat(t.qty || 0), 0);
+                                  const inCost = monthTxs.filter(t => t.type === 'TAMBAH' || t.type === 'REPACK_MASUK' || t.type === 'PINDAHAN_MASUK').reduce((s,t) => s + parseFloat(t.appliedTotalCost || 0), 0);
+                                  const outQty = monthTxs.filter(t => t.type === 'KELUAR' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE').reduce((s,t) => s + parseFloat(t.qty || 0), 0);
+                                  const outCost = monthTxs.filter(t => t.type === 'KELUAR' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE').reduce((s,t) => s + parseFloat(t.appliedTotalCost || 0), 0);
+                                  const adjQty = monthTxs.filter(t => t.type === 'PENYELARASAN').reduce((sum, t) => sum + (t.notes.includes('+') ? parseFloat(t.qty || 0) : -parseFloat(t.qty || 0)), 0);
+                                  const adjCost = monthTxs.filter(t => t.type === 'PENYELARASAN').reduce((sum, t) => sum + (t.notes.includes('+') ? parseFloat(t.appliedTotalCost || 0) : -parseFloat(t.appliedTotalCost || 0)), 0);
+                                  const transQty = monthTxs.filter(t => t.type === 'PINDAHAN').reduce((sum, t) => sum + parseFloat(t.qty || 0), 0);
+                                  const transCost = monthTxs.filter(t => t.type === 'PINDAHAN').reduce((sum, t) => sum + parseFloat(t.appliedTotalCost || 0), 0);
+                                  
+                                  const currentBal = openQty + inQty - outQty + adjQty - transQty;
+                                  const currentVal = openCost + inCost - outCost + adjCost - transCost;
+
+                                  if (openQty === 0 && inQty === 0 && outQty === 0 && adjQty === 0 && transQty === 0) return null;
+
+                                  catOpenCost += openCost;
+                                  catInCost += inCost;
+                                  catOutCost += outCost;
+                                  catAdjCost += adjCost;
+                                  catTransCost += transCost;
+                                  catCurrentVal += currentVal;
+
+                                  if (reportView === 'AKAUN') {
+                                      const inbounds = monthTxs.filter(t => t.type === 'TAMBAH' || t.type === 'REPACK_MASUK' || t.type === 'PINDAHAN_MASUK');
+                                      let groups = {};
+                                      
+                                      if (inbounds.length === 0) {
+                                          groups['NO REFERENCE'] = { inQty: 0, inCost: 0, costMap: {}, txs: [] };
+                                      } else {
+                                          inbounds.forEach(t => {
+                                              const invMatch = (t.notes || '').match(/\[INV:\s*(.*?)\]/i);
+                                              const doMatch = (t.notes || '').match(/\[DO:\s*(.*?)\]/i);
+                                              const oldInvMatch = (t.notes || '').match(/\[Inv\/DO:\s*(.*?)\]/i);
+                                              
+                                              let refParts = [];
+                                              if (invMatch && invMatch[1]) refParts.push(`INV: ${invMatch[1].trim()}`);
+                                              if (doMatch && doMatch[1]) refParts.push(`DO: ${doMatch[1].trim()}`);
+                                              if (refParts.length === 0 && oldInvMatch && oldInvMatch[1]) refParts.push(`INV/DO: ${oldInvMatch[1].trim()}`);
+                                              
+                                              let key = refParts.length > 0 ? refParts.join('| ') : 'NO REFERENCE';
+                                              
+                                              if (!groups[key]) groups[key] = { inQty: 0, inCost: 0, costMap: {}, txs: [] };
+                                              
+                                              groups[key].inQty += parseFloat(t.qty || 0);
+                                              groups[key].inCost += parseFloat(t.appliedTotalCost || 0);
+                                              groups[key].txs.push(t);
+                                              
+                                              if (t.costList && Array.isArray(t.costList) && t.costList.length > 0) {
+                                                  t.costList.forEach(c => {
+                                                      if (c.name && c.amount) {
+                                                          groups[key].costMap[c.name] = (groups[key].costMap[c.name] || 0) + (parseFloat(c.amount) || 0);
+                                                      }
+                                                  });
+                                              } else if (t.notes) {
+                                                  let kosMatch = t.notes.match(/\[Kos:\s*(.*?)\]/);
+                                                  if (kosMatch && kosMatch[1]) {
+                                                      kosMatch[1].split(',').forEach(part => {
+                                                          let [kName, kAmt] = part.split(':RM');
+                                                          if (kName && kAmt) {
+                                                              groups[key].costMap[kName.trim()] = (groups[key].costMap[kName.trim()] || 0) + (parseFloat(kAmt) || 0);
+                                                          }
+                                                      });
+                                                  }
+                                              }
+                                          });
+                                      }
+
+                                      const groupKeys = Object.keys(groups);
+                                      
+                                      return (
+                                          <React.Fragment key={item.id}>
+                                              {groupKeys.map((key, index) => {
+                                                  const isFirst = index === 0;
+                                                  const g = groups[key];
+                                                  const costEntries = Object.entries(g.costMap);
+                                                  
+                                                  return (
+                                                      <tr key={`${item.id}-${index}`} className="border-b border-slate-300 hover:bg-slate-50 align-top text-black font-normal">
+                                                          <td className="py-1 px-1.5 text-left font-mono print:font-normal">
+                                                              {item.code}
+                                                          </td>
+                                                          <td className="py-1 px-1.5 text-left leading-tight">
+                                                              <div className="uppercase print:font-normal">{item.name}</div>
+                                                              <div className="print:font-normal">UOM: {item.uom}</div>
+                                                              <div className="print:font-normal">Avg Cost: RM {formatUnitCost(item.avgCost)}</div>
+                                                          </td>
+                                                          
+                                                          <td className="py-1 px-1.5 text-left font-mono print:font-normal break-words max-w-[120px]">
+                                                              {key === 'NO REFERENCE' && g.inQty === 0 ? '-' : key}
+                                                          </td>
+                                                          
+                                                          <td className="py-1 px-1.5 text-left font-mono leading-tight">
+                                                              {costEntries.length > 0 ? (
+                                                                  costEntries.map(([kName, kAmt], idx) => (
+                                                                      <div key={idx} className="whitespace-nowrap">
+                                                                          {kName} : RM {parseFloat(kAmt || 0).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                                      </div>
+                                                                  ))
+                                                              ) : (
+                                                                  <div>-</div>
+                                                              )}
+                                                          </td>
+                                                          
+                                                          <td className="py-1 px-1.5 text-center leading-tight">
+                                                              {isFirst ? (
+                                                                  <>
+                                                                      <div className="print:font-normal">{openQty}</div>
+                                                                      <div className="print:font-normal">{formatRM(openCost)}</div>
+                                                                  </>
+                                                              ) : null}
+                                                          </td>
+                                                          
+                                                          <td className="py-1 px-1.5 text-center leading-tight print:bg-transparent">
+                                                              <div className="print:font-normal">{g.inQty > 0 ? g.inQty : '-'}</div>
+                                                              <div className="print:font-normal">{g.inQty > 0 ? formatRM(g.inCost) : '-'}</div>
+                                                          </td>
+                                                          
+                                                          <td className="py-1 px-1.5 text-center leading-tight">
+                                                              {isFirst ? (
+                                                                  <>
+                                                                      <div className="print:font-normal">{outQty > 0 ? outQty : '-'}</div>
+                                                                      <div className="print:font-normal">{outQty > 0 ? formatRM(outCost) : '-'}</div>
+                                                                  </>
+                                                              ) : null}
+                                                          </td>
+                                                          <td className="py-1 px-1.5 text-center leading-tight">
+                                                              {isFirst ? (
+                                                                  <>
+                                                                      <div className="print:font-normal">{adjQty !== 0 ? (adjQty > 0 ? `+${adjQty}` : adjQty) : '-'}</div>
+                                                                      <div className="print:font-normal">{adjQty !== 0 ? formatRM(Math.abs(adjCost)) : '-'}</div>
+                                                                  </>
+                                                              ) : null}
+                                                          </td>
+                                                          <td className="py-1 px-1.5 text-center leading-tight">
+                                                              {isFirst ? (
+                                                                  <>
+                                                                      <div className="print:font-normal">{transQty > 0 ? transQty : '-'}</div>
+                                                                      <div className="print:font-normal">{transQty > 0 ? formatRM(transCost) : '-'}</div>
+                                                                  </>
+                                                              ) : null}
+                                                          </td>
+                                                          <td className="py-1 px-1.5 text-center leading-tight print:font-normal">
+                                                              {isFirst ? (
+                                                                  <>
+                                                                      <div>{currentBal}</div>
+                                                                      <div>{formatRM(currentVal)}</div>
+                                                                  </>
+                                                              ) : null}
+                                                          </td>
+                                                      </tr>
+                                                  );
+                                              })}
+                                          </React.Fragment>
+                                      );
+
+                                  } else {
+                                      return (
+                                          <tr key={item.id} className="border-b border-slate-300 hover:bg-slate-50 align-top text-black font-normal">
+                                              <td className="py-1 px-1.5 text-left font-mono print:font-normal break-words whitespace-normal">
+                                                  {item.code}
+                                              </td>
+                                              <td className="py-1 px-1.5 text-left leading-tight">
+                                                  <div className="uppercase print:font-normal">{item.name}</div>
+                                                  <div className="print:font-normal">UOM: {item.uom}</div>
+                                                  <div className="print:font-normal">Avg Cost : RM {formatUnitCost(item.avgCost)}</div>
+                                              </td>
+                                              <td className="py-1 px-1.5 text-center leading-tight">
+                                                  <div className="print:font-normal">{openQty}</div>
+                                                  <div className="print:font-normal">{formatRM(openCost)}</div>
+                                              </td>
+                                              <td className="py-1 px-1.5 text-center leading-tight">
+                                                  <div className="print:font-normal">{inQty > 0 ? inQty : '-'}</div>
+                                                  <div className="print:font-normal">{inQty > 0 ? formatRM(inCost) : '-'}</div>
+                                              </td>
+                                              <td className="py-1 px-1.5 text-center leading-tight">
+                                                  <div className="print:font-normal">{outQty > 0 ? outQty : '-'}</div>
+                                                  <div className="print:font-normal">{outQty > 0 ? formatRM(outCost) : '-'}</div>
+                                              </td>
+                                              <td className="py-1 px-1.5 text-center leading-tight">
+                                                  <div className="print:font-normal">{adjQty !== 0 ? (adjQty > 0 ? `+${adjQty}` : adjQty) : '-'}</div>
+                                                  <div className="print:font-normal">{adjQty !== 0 ? formatRM(Math.abs(adjCost)) : '-'}</div>
+                                              </td>
+                                              <td className="py-1 px-1.5 text-center leading-tight">
+                                                  <div className="print:font-normal">{transQty > 0 ? transQty : '-'}</div>
+                                                  <div className="print:font-normal">{transQty > 0 ? formatRM(transCost) : '-'}</div>
+                                              </td>
+                                              <td className="py-1 px-1.5 text-center leading-tight print:font-normal">
+                                                  <div>{currentBal}</div>
+                                                  <div>{formatRM(currentVal)}</div>
+                                              </td>
+                                          </tr>
+                                      );
+                                  }
+                                })}
+                              </tbody>
+
+                              <tfoot>
+                                <tr className="border-t border-b border-black font-normal text-black bg-white">
+                                  <td colSpan={reportView === 'AKAUN' ? 4 : 2} className="py-1 px-1.5 text-right font-normal tracking-wider">TOTAL</td>
+                                  <td className="py-1 px-1.5 text-center whitespace-nowrap">{catOpenCost.toLocaleString('en-MY', {minimumFractionDigits: 0, maximumFractionDigits: 2})}</td>
+                                  <td className="py-1 px-1.5 text-center whitespace-nowrap">{catInCost.toLocaleString('en-MY', {minimumFractionDigits: 0, maximumFractionDigits: 2})}</td>
+                                  <td className="py-1 px-1.5 text-center whitespace-nowrap">{catOutCost.toLocaleString('en-MY', {minimumFractionDigits: 0, maximumFractionDigits: 2})}</td>
+                                  <td className="py-1 px-1.5 text-center whitespace-nowrap">{Math.abs(catAdjCost).toLocaleString('en-MY', {minimumFractionDigits: 0, maximumFractionDigits: 2})}</td>
+                                  <td className="py-1 px-1.5 text-center whitespace-nowrap">{catTransCost.toLocaleString('en-MY', {minimumFractionDigits: 0, maximumFractionDigits: 2})}</td>
+                                  <td className="py-1 px-1.5 text-center whitespace-nowrap font-normal">{catCurrentVal.toLocaleString('en-MY', {minimumFractionDigits: 0, maximumFractionDigits: 2})}</td>
+                                </tr>
+                              </tfoot>
+                            </table>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+
+                  <div className="mt-4 pt-2 text-[11px] font-normal text-black uppercase tracking-wider border-t border-black">
+                    END REPORT
+                  </div>
+                  
+                  <div className="print:hidden mt-4">
+                    {renderPagination(pageReport, setPageReport, reportInventory.length)}
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* REPORT SEMAKAN STOCK FIZIKAL / AUDIT (STOCK TICK SHEET) */}
+            {reportView === 'STOCK_TICK' && (() => {
+              const formattedAuditDate = auditDate ? auditDate.split('-').reverse().join('/') : new Date().toLocaleDateString('en-GB');
+
+              const calculateBalanceAtDate = (item) => {
+                const itemTxs = (transactions || []).filter(t => t.itemId === item.id && t.date && t.date <= auditDate);
+                if (itemTxs.length === 0) {
+                  return auditDate >= window.localTodayStr_() ? (parseFloat(item.balance) || 0) : 0;
+                }
+                let bal = 0;
+                itemTxs.forEach(t => {
+                  const q = parseFloat(t.qty || 0);
+                  if (t.type === 'TAMBAH' || t.type === 'OPENING_STOCK' || t.type === 'REPACK_MASUK' || t.type === 'PINDAHAN_MASUK' || (t.type === 'PENYELARASAN' && t.notes && t.notes.includes('+'))) {
+                    bal += q;
+                  } else if (t.type === 'KELUAR' || t.type === 'PINDAHAN' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE' || (t.type === 'PENYELARASAN' && t.notes && t.notes.includes('-'))) {
+                    bal -= q;
+                  }
+                });
+                return Math.max(0, bal);
+              };
+
+              const allAvailableCategories = Array.from(
+                new Set((inventory || []).map(i => (i.category || 'OTHERS').toUpperCase()))
+              ).sort();
+
+              let itemsToAudit = (inventory || []);
+              if (reportCategoryFilter) {
+                itemsToAudit = itemsToAudit.filter(i => (i.category || 'OTHERS').toUpperCase() === reportCategoryFilter.toUpperCase());
+              }
+              if (reportItemFilter) {
+                itemsToAudit = itemsToAudit.filter(i => i.id === reportItemFilter);
+              }
+
+              const distinctCategories = Array.from(
+                new Set(itemsToAudit.map(i => (i.category || 'OTHERS').toUpperCase()))
+ ).sort();
+
+ return (
+                <div className="print-range-area bg-white rounded-3xl border border-slate-100 p-6 shadow-sm flex flex-col print:p-0 print:border-0 print:shadow-none text-black">
+                  <div className="mb-5 p-3.5 bg-slate-50 border border-slate-200 rounded-2xl flex flex-wrap items-center gap-2 print:hidden">
+                    <span className="text-xs font-bold text-slate-700 mr-1">Select Category:</span>
+                    <button
+                      type="button"
+                      onClick={() => setReportCategoryFilter('')}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                        !reportCategoryFilter
+                          ? 'bg-emerald-800 text-white shadow-sm'
+                          : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      All Categories
+                    </button>
+                    {allAvailableCategories.map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setReportCategoryFilter(cat)}
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                          reportCategoryFilter === cat
+                            ? 'bg-emerald-800 text-white shadow-sm'
+                            : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                        }`}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex justify-between items-start border-b-2 border-black pb-3 mb-4">
+                    <div>
+                      <h1 className="text-base font-black text-black tracking-tight uppercase">
+                        PHYSICAL STOCK AUDIT & CHECK FORM (STOCK TICK SHEET)
+                      </h1>
+                      {reportCategoryFilter && (
+                        <div className="text-xs font-bold text-slate-800 mt-1">
+                          SPECIFIC CATEGORY: <span className="underline">{reportCategoryFilter}</span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="text-right text-xs font-bold text-black font-mono leading-tight">
+                      <div>CUT-OFF DATE: {formattedAuditDate}</div>
+                      <div className="text-[10px] text-slate-600 mt-1">STATUS: PHYSICAL COUNT DRAFT</div>
+                    </div>
+                  </div>
+
+                  <div className="overflow-x-auto print:overflow-visible">
+                    <table className="w-full text-left text-xs border-collapse border-2 border-black">
+                      <thead>
+                        <tr className="border-b-2 border-black bg-slate-100 print:bg-slate-100 text-black font-bold text-[11px]">
+                          <th className="border border-black py-2 px-2 text-center w-[35px]">NO</th>
+                          <th className="border border-black py-2 px-2 text-center w-[90px]">ITEM CODE</th>
+                          <th className="border border-black py-2 px-3 text-left">ITEM NAME & SPECIFICATION</th>
+                          <th className="border border-black py-2 px-2 text-center w-[65px]">UOM</th>
+                          <th className="border border-black py-2 px-2 text-right w-[95px] bg-slate-200 print:bg-slate-200">
+                            BOOK BALANCE (SYSTEM)
+                          </th>
+                          <th className="border border-black py-2 px-2 text-center w-[100px]">
+                            PHYSICAL COUNT
+                          </th>
+                          <th className="border border-black py-2 px-2 text-center w-[55px]">
+                            TICK (✓)
+                          </th>
+                          <th className="border border-black py-2 px-3 text-left w-[200px]">
+                            AUDITOR REMARK
+                          </th>
+                        </tr>
+                      </thead>
+
+                      <tbody>
+                        {distinctCategories.length === 0 ? (
+                          <tr>
+                            <td colSpan="8" className="border border-black p-6 text-center text-slate-400 italic">
+                              No inventory items found for the selected category.
+                            </td>
+                          </tr>
+                        ) : (
+                          distinctCategories.map((categoryName) => {
+                            const categoryItems = itemsToAudit.filter(i => (i.category || 'OTHERS').toUpperCase() === categoryName);
+ if (categoryItems.length === 0) return null;
+
+ return (
+                              <React.Fragment key={categoryName}>
+                                <tr className="bg-slate-200/90 print:bg-slate-200 text-black font-black border-y-2 border-black">
+                                  <td colSpan="8" className="border border-black py-2 px-3 text-left uppercase text-xs tracking-wider">
+                                    CATEGORY: {categoryName}
+                                  </td>
+                                </tr>
+
+                                {categoryItems.map((item, idx) => {
+                                  const currentBalance = calculateBalanceAtDate(item);
+
+                                  return (
+                                    <tr key={item.id} className="hover:bg-slate-50 transition-colors text-black text-[11px]">
+                                      <td className="border border-black py-2 px-1 text-center font-mono">
+                                        {idx + 1}
+                                      </td>
+                                      <td className="border border-black py-2 px-2 text-center font-mono font-bold">
+                                        {item.code}
+                                      </td>
+                                      <td className="border border-black py-2 px-3 font-bold">
+                                        {item.name}
+                                      </td>
+                                      <td className="border border-black py-2 px-2 text-center font-semibold text-slate-700">
+                                        {item.uom}
+                                      </td>
+                                      <td className="border border-black py-2 px-2 text-right font-black font-mono text-[12px] bg-slate-50 print:bg-slate-50">
+                                        {currentBalance.toLocaleString('en-MY')}
+                                      </td>
+                                      <td className="border border-black py-2 px-2 text-center bg-white">
+                                        <div className="h-6 border-b border-dashed border-slate-400"></div>
+                                      </td>
+                                      <td className="border border-black py-2 px-2 text-center align-middle">
+                                        <div className="w-5 h-5 border-2 border-black rounded-sm mx-auto bg-white"></div>
+                                      </td>
+                                      <td className="border border-black py-2 px-3 text-slate-400 text-[10px]">
+                                        <div className="h-6 border-b border-dashed border-slate-300"></div>
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </React.Fragment>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className="mt-8 pt-4 grid grid-cols-3 gap-6 text-center text-xs font-bold text-black border-t border-slate-200 print:grid">
+                    <div className="space-y-12">
+                      <div>Prepared By (Store Supervisor):</div>
+                      <div className="border-b border-black w-48 mx-auto"></div>
+                      <div className="text-[10px] text-slate-600 font-normal">Name & Date</div>
+                    </div>
+                    <div className="space-y-12">
+                      <div>Audited & Checked By (Auditor):</div>
+                      <div className="border-b border-black w-48 mx-auto"></div>
+                      <div className="text-[10px] text-slate-600 font-normal">Name & Date</div>
+                    </div>
+                    <div className="space-y-12">
+                      <div>Verified By (Estate Manager):</div>
+                      <div className="border-b border-black w-48 mx-auto"></div>
+                      <div className="text-[10px] text-slate-600 font-normal">Name & Official Stamp</div>
+                    </div>
+                  </div>
+
+                  <div className="mt-6 text-[10px] font-bold text-black uppercase tracking-wider print:block">
+                    END OF STOCK TICK REPORT — {(systemBranding?.name || 'SMART STOCK MONITORING SYSTEM').toUpperCase()}
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* REPORT SUMMARY STOCK BY BLOCK */}
+            {reportView === 'BLOCK' && (() => {
+              const [y, m] = (reportMonth || '').split('-');
+              const monthDate = y && m ? new Date(parseInt(y), parseInt(m) - 1, 1) : new Date();
+              const formattedHeaderMonth = monthDate.toLocaleDateString('en-US', { month: 'short' }) + '-' + String(monthDate.getFullYear()).slice(-2);
+
+              const monthTxs = (transactions || []).filter(t => 
+                t.date && t.date.startsWith(reportMonth) && (t.type === 'KELUAR' || t.type === 'REPACK_ISSUE')
+              );
+
+              const allBlocks = [...(blocks || [])];
+              monthTxs.forEach(t => {
+                let bName = t.destCode;
+                if (!bName && t.notes) {
+                  let match = t.notes.match(/\[Ke:\s*(.*?)\]/);
+                  if (match) bName = match[1];
+                }
+                if (bName && !allBlocks.some(b => b.name === bName || b.id === bName)) {
+                  allBlocks.push({ id: bName, name: bName });
+                }
+              });
+
+              const isTxForBlock = (t, block) => {
+                if (!t || !block) return false;
+                return t.destCode === block.name || t.destCode === block.id || (t.notes && t.notes.includes(`[Ke: ${block.name}]`));
+              };
+
+              const distinctCategories = Array.from(
+                new Set((filteredInventory || []).map(item => (item.category || 'GENERAL').toUpperCase()))
+ );
+
+ return (
+                <div className="print-range-area bg-white rounded-3xl border border-slate-100 p-6 shadow-sm flex flex-col print:p-0 print:border-0 print:shadow-none text-black">
+                  <div className="flex justify-between items-start mb-4">
+                    <div>
+                      <h1 className="text-[12px] font-bold text-black uppercase tracking-tight">SUMMARY STOCK BY BLOCK</h1>
+                      <div className="text-[11px] font-normal text-black uppercase mt-0.5">
+                        DIVISION: {currentRegion?.name || currentUser?.kawasan || 'USER'}
+                      </div>
+                    </div>
+                    <div className="text-right text-[11px] font-normal text-black font-mono leading-tight">
+                      <div>{formattedHeaderMonth}</div>
+                      <div className="hidden print:block text-[9px] mt-1">Printed: {new Date().toLocaleString('en-GB')}</div>
+                    </div>
+                  </div>
+
+                  <div className="overflow-x-auto print:overflow-visible space-y-6">
+                    {distinctCategories.length === 0 ? (
+                      <div className="p-8 text-center text-slate-400 italic">No record inventory found.</div>
+                    ) : (
+                      distinctCategories.map(categoryName => {
+                        const categoryAllItems = (inventory || []).filter(
+                          item => (item.category || 'GENERAL').toUpperCase() === categoryName
+                        );
+
+                        let displayItems = categoryAllItems.filter(item => 
+                          monthTxs.some(t => t.itemId === item.id)
+                        );
+
+                        if (reportItemFilter) {
+                          displayItems = displayItems.filter(i => i.id === reportItemFilter);
+                        }
+
+                        if (displayItems.length === 0) return null;
+
+                        const displayBlocks = allBlocks.filter(block => 
+                          monthTxs.some(t => displayItems.some(i => i.id === t.itemId) && isTxForBlock(t, block))
+ );
+
+ if (displayBlocks.length === 0) return null;
+
+ return (
+                          <div key={categoryName} className="category-section mb-6">
+                            <table className="w-full text-left text-[11px] print:text-[11px] border-collapse font-normal">
+                              <thead>
+                                <tr className="border-t border-black text-black text-[12px] print:text-[12px] bg-transparent">
+                                  <th rowSpan="3" className="py-1 px-1.5 text-center align-middle border border-slate-300 w-[110px] uppercase font-bold">
+                                    {categoryName}
+                                  </th>
+                                  {displayItems.map(item => (
+                                    <th key={item.id} className="py-1 px-1.5 text-center border border-slate-300 font-mono text-[11px] print:text-[11px] font-bold print:font-normal">
+                                      {item.code}
+                                    </th>
+                                  ))}
+                                  <th rowSpan="3" className="py-1 px-1.5 text-center align-middle border border-slate-300 w-[120px] font-bold print:font-normal">
+                                    TOTAL
+                                  </th>
+                                </tr>
+
+                                <tr className="text-black text-[11px] print:text-[11px] bg-transparent">
+                                  {displayItems.map(item => (
+                                    <th key={item.id} className="py-1 px-1.5 text-center border border-slate-300 uppercase truncate max-w-[150px] font-bold print:font-normal" title={item.name}>
+                                      {item.name}
+                                    </th>
+                                  ))}
+                                </tr>
+
+                                <tr className="border-b border-black text-black text-[10px] print:text-[10px] bg-transparent">
+                                  {displayItems.map(item => (
+                                    <th key={item.id} className="py-1 px-1.5 text-center border border-slate-300 whitespace-nowrap font-bold print:font-normal">
+                                      RM {formatUnitCost(item.avgCost)} / {(item.uom || 'UNIT').toUpperCase()}
+                                    </th>
+                                  ))}
+                                </tr>
+                              </thead>
+
+                              <tbody>
+                                {displayBlocks.map((block, bIdx) => {
+                                  let rowTotalCost = 0;
+                                  const isLastRow = bIdx === displayBlocks.length - 1;
+
+                                  return (
+                                    <tr key={block.id || bIdx} className="hover:bg-slate-50 transition-colors text-black font-normal">
+                                      <td 
+                                        className="py-1 px-1.5 text-center text-[11px] print:text-[11px] border border-slate-300 font-bold print:font-normal bg-transparent"
+                                        style={isLastRow ? { borderBottom: '1px solid #000' } : {}}
+                                      >
+                                        {block.name}
+                                      </td>
+
+                                      {displayItems.map(item => {
+                                        const txs = monthTxs.filter(t => t.itemId === item.id && isTxForBlock(t, block));
+                                        const qty = txs.reduce((sum, t) => sum + parseFloat(t.qty || 0), 0);
+                                        const cost = txs.reduce((sum, t) => sum + parseFloat(t.appliedTotalCost || 0), 0);
+ rowTotalCost += cost;
+
+ return (
+                                          <td 
+                                            key={item.id} 
+                                            className="py-1 px-1.5 text-center text-[11px] print:text-[11px] leading-tight border border-slate-300"
+                                            style={isLastRow ? { borderBottom: '1px solid #000' } : {}}
+                                          >
+                                            {qty > 0 ? (
+                                              <>
+                                                <div className="font-normal print:font-normal">{qty}</div>
+                                                <div className="font-normal print:font-normal">
+                                                  RM{cost.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                </div>
+                                              </>
+                                            ) : (
+                                              <div className="text-slate-400 font-normal print:font-normal">-</div>
+                                            )}
+                                          </td>
+                                        );
+                                      })}
+
+                                      <td 
+                                        className="py-1 px-1.5 text-center text-[11px] print:text-[11px] border border-slate-300 whitespace-nowrap font-bold print:font-normal"
+                                        style={isLastRow ? { borderBottom: '1px solid #000' } : {}}
+                                      >
+                                        {rowTotalCost > 0 ? (
+                                          `RM${rowTotalCost.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                                        ) : (
+                                          '-'
+                                        )}
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+
+                  <div className="mt-4 pt-2 text-[11px] font-normal text-black uppercase tracking-wider border-t border-black">
+                    END REPORT
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* REPORT SUMMARY STOCK BY CONTRACTOR */}
+            {reportView === 'CONTRACTOR' && (() => {
+              const [y, m] = (reportMonth || '').split('-');
+              const monthDate = y && m ? new Date(parseInt(y), parseInt(m) - 1, 1) : new Date();
+              const formattedHeaderMonth = monthDate.toLocaleDateString('en-US', { month: 'short' }) + '-' + String(monthDate.getFullYear()).slice(-2);
+
+              const monthTxs = (transactions || []).filter(t => 
+                t.date && t.date.startsWith(reportMonth) && (t.type === 'KELUAR' || t.type === 'REPACK_ISSUE')
+              );
+
+              const allContractors = [...(contractors || [])];
+              monthTxs.forEach(t => {
+                let cName = t.contractorCode;
+                if (!cName && t.notes) {
+                  let match = t.notes.match(/\[Kontraktor:\s*(.*?)\]/);
+                  if (match) cName = match[1];
+                }
+                if (cName && !allContractors.some(c => c.name === cName || c.id === cName)) {
+                  allContractors.push({ id: cName, name: cName });
+                }
+              });
+
+              const isTxForContractor = (t, contractor) => {
+                if (!t || !contractor) return false;
+                return t.contractorCode === contractor.name || t.contractorCode === contractor.id || (t.notes && t.notes.includes(`[Contractor: ${contractor.name}]`));
+              };
+
+              const distinctCategories = Array.from(
+                new Set((filteredInventory || []).map(item => (item.category || 'GENERAL').toUpperCase()))
+ );
+
+ return (
+                <div className="print-range-area bg-white rounded-3xl border border-slate-100 p-6 shadow-sm flex flex-col print:p-0 print:border-0 print:shadow-none text-black">
+                  <div className="flex justify-between items-start mb-4">
+                    <div>
+                      <h1 className="text-[12px] font-bold text-black tracking-tight uppercase">SUMMARY STOCK BY CONTRACTOR</h1>
+                      <div className="text-[11px] font-normal text-black uppercase mt-0.5">
+                        DIVISION: {currentRegion?.name || currentUser?.kawasan || 'USER'}
+                      </div>
+                    </div>
+                    <div className="text-right text-[11px] font-normal text-black font-mono leading-tight">
+                      <div>{formattedHeaderMonth}</div>
+                      <div className="hidden print:block text-[9px] mt-1">Printed: {new Date().toLocaleString('en-GB')}</div>
+                    </div>
+                  </div>
+
+                  <div className="overflow-x-auto print:overflow-visible space-y-6">
+                    {distinctCategories.length === 0 ? (
+                      <div className="p-8 text-center text-slate-400 italic">No record inventory found.</div>
+                    ) : (
+                      distinctCategories.map(categoryName => {
+                        const categoryAllItems = (inventory || []).filter(
+                          item => (item.category || 'GENERAL').toUpperCase() === categoryName
+                        );
+
+                        let displayItems = categoryAllItems.filter(item => 
+                          monthTxs.some(t => t.itemId === item.id)
+                        );
+
+                        if (reportItemFilter) {
+                          displayItems = displayItems.filter(i => i.id === reportItemFilter);
+                        }
+
+                        if (displayItems.length === 0) return null;
+
+                        const displayContractors = allContractors.filter(c => 
+                          monthTxs.some(t => displayItems.some(i => i.id === t.itemId) && isTxForContractor(t, c))
+ );
+
+ if (displayContractors.length === 0) return null;
+
+ return (
+                          <div key={categoryName} className="category-section mb-6">
+                            <table className="w-full text-left text-[11px] print:text-[11px] border-collapse font-normal">
+                              <thead>
+                                <tr className="border-t border-black text-black text-[12px] print:text-[12px] bg-transparent">
+                                  <th rowSpan="3" className="py-1 px-1.5 text-center align-middle border border-slate-300 w-[110px] uppercase font-bold">
+                                    {categoryName}
+                                  </th>
+                                  {displayItems.map(item => (
+                                    <th key={item.id} className="py-1 px-1.5 text-center border border-slate-300 font-mono text-[11px] print:text-[11px] font-bold print:font-normal">
+                                      {item.code}
+                                    </th>
+                                  ))}
+                                  <th rowSpan="3" className="py-1 px-1.5 text-center align-middle border border-slate-300 w-[120px] font-bold print:font-normal">
+                                    TOTAL
+                                  </th>
+                                </tr>
+
+                                <tr className="text-black text-[11px] print:text-[11px] bg-transparent">
+                                  {displayItems.map(item => (
+                                    <th key={item.id} className="py-1 px-1.5 text-center border border-slate-300 uppercase truncate max-w-[150px] font-bold print:font-normal" title={item.name}>
+                                      {item.name}
+                                    </th>
+                                  ))}
+                                </tr>
+
+                                <tr className="border-b border-black text-black text-[10px] print:text-[10px] bg-transparent">
+                                  {displayItems.map(item => (
+                                    <th key={item.id} className="py-1 px-1.5 text-center border border-slate-300 whitespace-nowrap font-bold print:font-normal">
+                                      RM {formatUnitCost(item.avgCost)} / {(item.uom || 'UNIT').toUpperCase()}
+                                    </th>
+                                  ))}
+                                </tr>
+                              </thead>
+
+                              <tbody>
+                                {displayContractors.map((contractor, cIdx) => {
+                                  let rowTotalCost = 0;
+                                  const isLastRow = cIdx === displayContractors.length - 1;
+
+                                  return (
+                                    <tr key={contractor.id || cIdx} className="hover:bg-slate-50 transition-colors text-black font-normal">
+                                      <td 
+                                        className="py-1 px-1.5 text-center text-[11px] print:text-[11px] border border-slate-300 font-bold print:font-normal bg-transparent"
+                                        style={isLastRow ? { borderBottom: '1px solid #000' } : {}}
+                                      >
+                                        {contractor.name}
+                                      </td>
+
+                                      {displayItems.map(item => {
+                                        const txs = monthTxs.filter(t => t.itemId === item.id && isTxForContractor(t, contractor));
+                                        const qty = txs.reduce((sum, t) => sum + parseFloat(t.qty || 0), 0);
+                                        const cost = txs.reduce((sum, t) => sum + parseFloat(t.appliedTotalCost || 0), 0);
+ rowTotalCost += cost;
+
+ return (
+                                          <td 
+                                            key={item.id} 
+                                            className="py-1 px-1.5 text-center text-[11px] print:text-[11px] leading-tight border border-slate-300"
+                                            style={isLastRow ? { borderBottom: '1px solid #000' } : {}}
+                                          >
+                                            {qty > 0 ? (
+                                              <>
+                                                <div className="font-normal print:font-normal">{qty}</div>
+                                                <div className="font-normal print:font-normal">
+                                                  RM{cost.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                </div>
+                                              </>
+                                            ) : (
+                                              <div className="text-slate-400 font-normal print:font-normal">-</div>
+                                            )}
+                                          </td>
+                                        );
+                                      })}
+
+                                      <td 
+                                        className="py-1 px-1.5 text-center text-[11px] print:text-[11px] border border-slate-300 whitespace-nowrap font-bold print:font-normal"
+                                        style={isLastRow ? { borderBottom: '1px solid #000' } : {}}
+                                      >
+                                        {rowTotalCost > 0 ? (
+                                          `RM${rowTotalCost.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                                        ) : (
+                                          '-'
+                                        )}
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+
+                  <div className="mt-4 pt-2 text-[11px] font-normal text-black uppercase tracking-wider border-t border-black">
+                    END REPORT
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* REPORT TRANSACTION LOG BY DATE */}
+            {reportView === 'TRANSACTION_BY_DATE' && (() => {
+              const [y, m] = (reportMonth || '').split('-');
+              const monthDate = y && m ? new Date(parseInt(y), parseInt(m) - 1, 1) : new Date();
+              const formattedHeaderMonth = monthDate.toLocaleDateString('en-US', { month: 'short' }) + '-' + String(monthDate.getFullYear()).slice(-2);
+
+              let reportTxs = (transactions || []).filter(t => t.date && t.date.startsWith(reportMonth) && t.type !== 'OPENING_STOCK');
+
+              if (reportCategoryFilter || reportItemFilter) {
+                  reportTxs = reportTxs.filter(t => {
+                      const item = (inventory || []).find(i => i.id === t.itemId);
+                      if (!item) return false;
+                      if (reportCategoryFilter && (item.category || 'GENERAL').toUpperCase() !== reportCategoryFilter.toUpperCase()) return false;
+                      if (reportItemFilter && item.id !== reportItemFilter) return false;
+                      return true;
+                  });
+              }
+
+              // AMEND D: order kronologi full (date -> keutamaan type -> urutan asal)
+              reportTxs = reportTxs
+                .map((tx, idx) => ({ tx, idx }))
+                .sort((a, b) => {
+                  const dateDiff = new Date(a.tx.date || 0) - new Date(b.tx.date || 0);
+                  if (dateDiff !== 0) return dateDiff;
+                  const prio = (t) => {
+                    if (!t) return 99;
+                    if (t.type === 'OPENING_STOCK') return 1;
+                    if (t.type === 'TAMBAH') return 2;
+                    if (t.type === 'PENYELARASAN') {
+                      const isPlus = t.adjustType === 'PLUS' || (t.adjustType !== 'MINUS' && /\[Penyelarasan\s*\+/i.test(String(t.notes || '')));
+                      return isPlus ? 4 : 3;
+                    }
+                    if (t.type === 'PINDAHAN_MASUK') return 5;
+                    if (t.type === 'PINDAHAN') return 6;
+                    if (t.type === 'KELUAR') return 7;
+                    if (t.type === 'REPACK_KELUAR' || t.type === 'REPACK_OUT') return 8;
+                    if (t.type === 'REPACK_MASUK') return 9;
+                    if (t.type === 'REPACK_ISSUE') return 10;
+                    return 99;
+                  };
+                  const priorityDiff = prio(a.tx) - prio(b.tx);
+                  if (priorityDiff !== 0) return priorityDiff;
+                  const idCmp = String(a.tx.id || '').localeCompare(String(b.tx.id || ''), undefined, { numeric: true });
+                  return idCmp !== 0 ? idCmp : a.idx - b.idx;
+                })
+                .map(x => x.tx);
+
+              const groupedTxs = {};
+              reportTxs.forEach(tx => {
+                  if (!groupedTxs[tx.itemId]) groupedTxs[tx.itemId] = [];
+                  groupedTxs[tx.itemId].push(tx);
+              });
+              const groupedItemKeys = Object.keys(groupedTxs);
+
+              return (
+                <div className="print-range-area bg-white rounded-3xl border border-slate-100 p-6 shadow-sm flex flex-col print:p-0 print:border-0 print:shadow-none text-black">
+                  <div className="flex justify-between items-start mb-4">
+                    <div>
+                      <h1 className="text-[12px] font-bold text-black uppercase">TRANSACTION LOG BY DATE</h1>
+                      <div className="text-[11px] font-normal text-black uppercase mt-0.5">
+                        DIVISION: {currentRegion?.name || currentUser?.kawasan || 'ESTATE'}
+                        {reportCategoryFilter && <span> | CATEGORY: {reportCategoryFilter}</span>}
+                      </div>
+                    </div>
+                    <div className="text-right text-[11px] font-normal text-black">
+                      <div>{formattedHeaderMonth}</div>
+                      <div className="hidden print:block text-[9px] mt-1">Printed: {new Date().toLocaleString('en-GB')}</div>
+                    </div>
+                  </div>
+
+                  <div className="overflow-x-auto print:overflow-visible">
+                    {groupedItemKeys.length === 0 ? (
+                      <div className="p-8 text-center text-slate-400 italic border border-dashed border-slate-200 rounded-xl">
+                        No transaction records found for the selected month and criteria.
+                      </div>
+                    ) : (
+                      <div className="space-y-6">
+                        {groupedItemKeys.map(itemId => {
+                          const item = (inventory || []).find(i => i.id === itemId) || {};
+                          const txs = groupedTxs[itemId];
+
+                          return (
+                            <div key={itemId} className="break-inside-avoid">
+                              <div className="text-black font-bold text-[12px] uppercase tracking-wider mb-2 mt-2">
+                                ITEM: {item.name || 'Deleted Item'} ({item.code || '-'})
+                              </div>
+                              
+                              <table className="w-full text-left text-[11px] print:text-[11px] border-collapse font-normal">
+                                <thead>
+                                  <tr className="border-t border-b border-black text-black bg-transparent uppercase text-[11px] print:text-[11px]">
+                                    <th className="py-1 px-1.5 w-[9%] text-center font-normal">Date</th>
+                                    <th className="py-1 px-1.5 w-[13%] font-normal">Ref No.</th>
+                                    <th className="py-1 px-1.5 w-[6%] text-center font-normal">Type</th>
+                                    <th className="py-1 px-1.5 w-[11%] text-center font-normal">Qty</th>
+                                    <th className="py-1 px-1.5 w-[12%] text-right font-normal">Amount (RM)</th>
+                                    <th className="py-1 px-1.5 w-[13%] font-normal">Destination</th>
+                                    <th className="py-1 px-1.5 w-[15%] font-normal">Issued To</th>
+                                    <th className="py-1 px-1.5 w-[21%] font-normal">Remark</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {txs.map((tx) => {
+                                      const sinMatch = (tx.notes || '').match(/\[Issue Note:\s*(.*?)\]/i);
+                                      const invMatch = (tx.notes || '').match(/\[INV:\s*(.*?)\]/i);
+                                      const doMatch = (tx.notes || '').match(/\[DO:\s*(.*?)\]/i);
+                                      const oldInvMatch = (tx.notes || '').match(/\[Inv\/DO:\s*(.*?)\]/i);
+                                      const dnMatch = (tx.notes || '').match(/\[Debit:\s*(.*?)\]/i);
+                                      const cnMatch = (tx.notes || '').match(/\[Credit:\s*(.*?)\]/i);
+
+                                      const sinNo = sinMatch ? sinMatch[1] : '';
+                                      const invNo = invMatch ? invMatch[1] : (oldInvMatch ? oldInvMatch[1] : '');
+                                      const doNo = doMatch ? doMatch[1] : '';
+                                      const dnNo = dnMatch ? dnMatch[1] : '';
+                                      const cnNo = cnMatch ? cnMatch[1] : '';
+
+                                      let transactionNo = '-';
+                                      if (tx.type === 'TAMBAH' || tx.type === 'REPACK_MASUK' || tx.type === 'PINDAHAN_MASUK') transactionNo = invNo || doNo || '-';
+                                      else if (tx.type === 'KELUAR' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE' || tx.type === 'PINDAHAN') transactionNo = sinNo || '-';
+                                      else if (tx.type === 'PENYELARASAN') transactionNo = dnNo || cnNo || sinNo || invNo || doNo || '-';
+                                      
+                                      const displayNotes = (tx.notes || '')
+                                          .replace(/\[Issue Note:\s*.*?\]/ig, '')
+                                          .replace(/\[DO:\s*.*?\]/ig, '')
+                                          .replace(/\[INV:\s*.*?\]/ig, '')
+                                          .replace(/\[Inv\/DO:\s*.*?\]/ig, '')
+                                          .replace(/\[Akaun:\s*.*?\]/ig, '')
+                                          .replace(/\[Kos:\s*.*?\]/ig, '')
+                                          .replace(/\[Proses Repack Ke:\s*.*?\]/ig, '')
+                                          .replace(/\[Debit:\s*.*?\]/ig, '')
+                                          .replace(/\[Credit:\s*.*?\]/ig, '')
+                                          .replace(/\[Ke:\s*.*?\]/ig, '')
+                                          .replace(/\[Kontraktor:\s*.*?\]/ig, '')
+                                          .replace(/\[Contractor:\s*.*?\]/ig, '')
+                                          .replace(/\[Issued To:\s*.*?\]/ig, '')
+                                          .replace(/\[Pekerja:\s*.*?\]/ig, '')
+                                          .replace(/\[SrcItem:\s*.*?\]/ig, '')
+                                          .replace(/\[SrcQty:\s*.*?\]/ig, '')
+                                          .replace(/\[EstPacks:\s*.*?\]/ig, '')
+                                          .replace(/\[Batch:\s*.*?\]/ig, '')
+                                          .replace(/\[Harga\/Unit:.*?\]/ig, '')
+                                          .replace(/\[Penyelarasan.*?\]/ig, '')
+                                          .trim();
+
+                                      let typeLabel = tx.type;
+                                      let qtySign = '';
+                                      
+                                      if (tx.type === 'PINDAHAN_MASUK') { typeLabel = 'TRF IN'; qtySign = '+'; }
+                                      else if (tx.type === 'TAMBAH' || tx.type.includes('MASUK')) { typeLabel = 'IN'; qtySign = '+'; }
+                                      else if (tx.type === 'KELUAR' || tx.type.includes('KELUAR') || tx.type === 'REPACK_ISSUE') { typeLabel = 'OUT'; qtySign = '-'; }
+                                      else if (tx.type === 'PENYELARASAN') { typeLabel = 'ADJ'; qtySign = tx.notes.includes('+') ? '+' : '-'; }
+                                      else if (tx.type === 'PINDAHAN') { typeLabel = 'TRF OUT'; qtySign = '-'; }
+
+                                      let destinationStr = tx.destCode || tx.transferTo || '';
+                                      if (!destinationStr && (tx.notes || '').match(/\[Ke:\s*(.*?)\]/i)) {
+                                          destinationStr = (tx.notes || '').match(/\[Ke:\s*(.*?)\]/i)[1];
+                                      }
+
+                                      let issuedToStr = '-';
+                                      if (tx.type === 'KELUAR' || tx.type === 'REPACK_ISSUE') {
+                                          const kontMatch = (tx.notes || '').match(/\[Kontraktor:\s*(.*?)\]/i) || (tx.notes || '').match(/\[Contractor:\s*(.*?)\]/i);
+                                          const workerMatch = (tx.notes || '').match(/\[Pekerja:\s*(.*?)\]/i);
+                                          const rawIssuedTo = String(tx.contractorCode || (kontMatch ? kontMatch[1] : '') || '').trim();
+
+                                          if (rawIssuedTo) {
+                                              issuedToStr = rawIssuedTo;
+                                          } else if (workerMatch && workerMatch[1].trim()) {
+                                              issuedToStr = `CHECKROLL (${workerMatch[1].trim()})`;
+                                          } else {
+                                              issuedToStr = 'CHECKROLL';
+                                          }
+                                      }
+
+                                      return (
+                                        <tr key={tx.id} className="border-b border-slate-300 hover:bg-slate-50 align-top text-[11px] print:text-[11px] font-normal text-black">
+                                          <td className="py-1 px-1.5 text-center">{tx.date.split('-').reverse().join('/')}</td>
+                                          <td className="py-1 px-1.5 break-words">{transactionNo}</td>
+                                          <td className="py-1 px-1.5 text-center">{typeLabel}</td>
+                                          <td className="py-1 px-1.5 text-center">
+                                            {qtySign}{tx.qty} <span className="text-[10px] text-slate-500">{item.uom}</span>
+                                          </td>
+                                          <td className="py-1 px-1.5 text-right">
+                                            {formatRM(tx.appliedTotalCost)}
+                                          </td>
+                                          <td className="py-1 px-1.5 break-words">
+                                            {destinationStr || '-'}
+                                          </td>
+                                          <td className="py-1 px-1.5 break-words">
+                                            {issuedToStr}
+                                          </td>
+                                          <td className="py-1 px-1.5 leading-tight">
+                                            {displayNotes || '-'}
+                                          </td>
+                                        </tr>
+                                      );
+                                  })}
+                                </tbody>
+                              </table>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                  <div className="mt-4 pt-2 text-[11px] font-normal text-black uppercase tracking-wider border-t border-black">END REPORT</div>
+                </div>
+              );
+            })()}
+
+            {reportView === 'TERPERINCI' && (
+              <div className="print-range-area bg-white rounded-3xl border border-slate-100 pt-8 shadow-sm flex flex-col">
+                <div className="text-center mb-6 border-b border-slate-100 pb-6 px-8">
+                  <h2 className="text-lg font-black uppercase tracking-wider text-slate-900">REPORT LEDGER DETAILED PER ITEM</h2>
+                  <div className="text-sm font-semibold text-slate-600 mt-2">Cawangan: {currentRegion?.name}</div>
+                  <div className="text-xs text-slate-400 font-mono mt-1">Bulan: {reportMonth}</div>
+                </div>
+                
+                <div className="overflow-x-auto print:overflow-visible px-8 pb-4">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="bg-slate-100/70 text-slate-600 border-b border-slate-200 text-xs font-semibold">
+                      <th className="p-4 w-1/4">Item / UOM / Price Purata</th>
+                      <th className="p-4 text-center">Opening</th>
+                      <th className="p-4 text-center">In (Qty & Cost)</th>
+                      <th className="p-4 text-center">Out (Qty & Cost)</th>
+                      <th className="p-4 text-center">Adjustment</th>
+                      <th className="p-4 text-center">Transfer</th>
+                      <th className="p-4 text-right text-slate-800 font-bold">Balance</th>
+                    </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {paginatedTerperinci.length > 0 ? paginatedTerperinci : <tr><td colSpan="7" className="p-8 text-center text-slate-400 italic">No transaction record bagi this month.</td></tr>}
+                    </tbody>
+                  </table>
+                </div>
+                {renderPagination(pageReport, setPageReport, terperinciRows.length)}
+              </div>
+            )}
+
+            {reportView === 'AGING' && (
+              <div className="print-range-area bg-white rounded-3xl border border-slate-100 pt-8 shadow-sm flex flex-col">
+                <div className="text-center mb-6 border-b border-slate-100 pb-6 px-8"><h2 className="text-lg font-black uppercase tracking-wider text-slate-900">SUMMARY USIA STOCK (AGING) IN STORE</h2><div className="text-sm font-semibold text-slate-600 mt-2">Cawangan: {currentRegion?.name}</div><div className="text-xs text-slate-400 font-mono mt-1">Setakat: {new Date().toLocaleDateString('en-GB')}</div></div>
+                <div className="overflow-x-auto print:overflow-visible px-8 pb-4">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="bg-slate-50/80 text-slate-700 border-b border-slate-200">
+                        <th className="p-4 border border-slate-100">Code & Item Name</th>
+                        <th className="p-4 border border-slate-100">categories</th>
+                        <th className="p-4 border border-slate-100">DO No. / Date</th>
+                        <th className="p-4 border border-slate-100 text-right">Balance (Per Batch)</th>
+                        <th className="p-4 border border-slate-100 text-center">Age (Days)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {paginatedAging.length > 0 ? paginatedAging : <tr><td colSpan="5" className="p-8 text-center text-slate-400 italic">No stock balance.</td></tr>}
+                    </tbody>
+                  </table>
+                </div>
+                {renderPagination(pageReport, setPageReport, agingRows.length)}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    );
+  }
+</script>
