@@ -4008,7 +4008,7 @@
 
   
 <script type="text/babel">
-  // =========================================================================
+// =========================================================================
   // MODUL: PENGURUSAN HR & LEAVE MULTIPAGE + INDIVIDUAL PRORATE REPORT
   // (ui_dev_hr.html)
   // =========================================================================
@@ -13059,7 +13059,7 @@ window.PaymentModule = PaymentModule;
 
   
 <script type="text/babel">
-  function LiveClock() {
+function LiveClock() {
     const [currentDateTime, setCurrentDateTime] = useState(new Date());
     useEffect(() => {
       const timer = setInterval(() => setCurrentDateTime(new Date()), 1000);
@@ -13154,7 +13154,7 @@ window.PaymentModule = PaymentModule;
     const getTxTypePriority = (t) => {
     if (!t) return 99;
     if (t.type === 'OPENING_STOCK') return 1;
-    if (t.type === 'TAMBAH' || t.type === 'REPACK_KELUAR') return 2;
+    if (t.type === 'TAMBAH' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_OUT') return 2;
     if (t.type === 'REPACK_MASUK') return 3;
     if (t.type === 'PENYELARASAN') return isAdjPlus(t) ? 4 : 5;
     if (t.type === 'KELUAR' || t.type === 'REPACK_ISSUE') return 6;
@@ -13177,8 +13177,21 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     // FUNGSI PENGIRAAN KRONOLOGI AGAIN (RECALCULATE CHRONOLOGICALLY)
     // ====================================================================
     const recalculateInventoryChronologically = (invList, txList) => {
-        let items = JSON.parse(JSON.stringify(invList));
-        let txs = sortTransactionsChronologically(JSON.parse(JSON.stringify(txList)));
+        const items = JSON.parse(JSON.stringify(invList || []));
+        const txs = sortTransactionsChronologically(JSON.parse(JSON.stringify(txList || [])));
+        const EPS = 0.000001;
+        const money = (value) => Math.round((Number(value) || 0) * 100) / 100;
+        const findPairedRepackOut = (incoming) => {
+            if (incoming.groupId) {
+                return txs.find(t => t.groupId === incoming.groupId && (t.type === 'REPACK_KELUAR' || t.type === 'REPACK_OUT')) || null;
+            }
+            if (!incoming.sourceItemId) return null;
+            const sourceQty = parseFloat(incoming.sourceQty || 0);
+            const candidates = txs.filter(t => (t.type === 'REPACK_KELUAR' || t.type === 'REPACK_OUT') &&
+                t.date === incoming.date && t.itemId === incoming.sourceItemId &&
+                Math.abs((parseFloat(t.qty || 0)) - sourceQty) < EPS);
+            return candidates.length === 1 ? candidates[0] : null;
+        };
 
         items.forEach(item => {
             item.balance = 0;
@@ -13186,62 +13199,90 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             item.avgCost = 0;
         });
 
-        txs.forEach(tx => {
-            let itemIdx = items.findIndex(i => i.id === tx.itemId);
-            if (itemIdx === -1) return;
-            let item = items[itemIdx];
-
-            let qty = parseFloat(tx.qty || 0);
+        for (const tx of txs) {
+            const itemIdx = items.findIndex(i => i.id === tx.itemId);
+            if (itemIdx === -1) {
+                return { ok: false, message: `Transaction ${tx.id || ''} (${tx.date || 'date missing'}) references an item that is not in inventory (${tx.itemId || 'no item ID'}). No data was saved.` };
+            }
+            const item = items[itemIdx];
+            const qty = parseFloat(tx.qty || 0);
+            const extraCost = parseFloat(tx.extraCost || 0);
+            if (!Number.isFinite(qty) || qty < -EPS) {
+                return { ok: false, message: `Transaction ${tx.id || ''} has an invalid or negative quantity. No data was saved.` };
+            }
+            if (!Number.isFinite(extraCost) ||
+                ['appliedTotalCost', 'baseCost'].some(field => tx[field] !== undefined && tx[field] !== null && tx[field] !== '' && !Number.isFinite(Number(tx[field])))) {
+                return { ok: false, message: `Transaction ${tx.id || ''} has an invalid cost amount. No data was saved.` };
+            }
+            const balanceBefore = item.balance;
+            const valueBefore = item.totalValue;
+            const averageBefore = balanceBefore > EPS ? valueBefore / balanceBefore : 0;
             let isAdd = false;
             let valChange = 0;
+            let isStockEvent = true;
+
+            tx.avgCostBefore = averageBefore;
 
             if (tx.type === 'OPENING_STOCK' || tx.type === 'TAMBAH') {
                 isAdd = true;
                 valChange = parseFloat(tx.appliedTotalCost || tx.baseCost || 0);
             } else if (tx.type === 'REPACK_MASUK') {
                 isAdd = true;
-                const pairedKeluar = tx.groupId
-                    ? txs.find(t => t.groupId === tx.groupId && t.type === 'REPACK_KELUAR')
-                    : null;
+                const pairedKeluar = findPairedRepackOut(tx);
                 if (pairedKeluar) {
                     const base = parseFloat(pairedKeluar.baseCost || 0);
                     tx.baseCost = base;
-                    tx.appliedTotalCost = base + parseFloat(tx.extraCost || 0);
+                    tx.appliedTotalCost = money(base + extraCost);
+                } else if (tx.groupId || tx.sourceItemId) {
+                    return { ok: false, message: `Repack-in transaction ${tx.id || ''} (${tx.date || 'date missing'}) could not be matched to a REPACK_KELUAR transaction. No data was saved.` };
                 }
                 valChange = parseFloat(tx.appliedTotalCost || tx.baseCost || 0);
             } else if (tx.type === 'PENYELARASAN') {
                 isAdd = isAdjPlus(tx);
                 valChange = parseFloat(tx.appliedTotalCost || 0);
-            } else if (tx.type === 'KELUAR' || tx.type === 'PINDAHAN' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE') {
+            } else if (tx.type === 'KELUAR' || tx.type === 'PINDAHAN' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_OUT' || tx.type === 'REPACK_ISSUE') {
                 isAdd = false;
                 if (tx.type === 'PINDAHAN') {
-                    valChange = parseFloat(tx.appliedTotalCost || tx.baseCost || 0);
+                    const applied = parseFloat(tx.appliedTotalCost || 0);
+                    const baseRaw = tx.baseCost;
+                    const base = (baseRaw !== undefined && baseRaw !== null && baseRaw !== '') ? parseFloat(baseRaw) : NaN;
+                    valChange = Number.isFinite(base) && (Math.abs(base) > EPS || applied <= extraCost + 0.005)
+                        ? base
+                        : Math.max(0, applied - extraCost);
                 } else {
-                    let currentAvg = item.balance > 0 ? (item.totalValue / item.balance) : 0;
-                    if (qty >= item.balance) {
-                        valChange = item.totalValue;
-                    } else {
-                        valChange = Math.round((currentAvg * qty) * 100) / 100;
+                    if (qty > balanceBefore + EPS) {
+                        return { ok: false, message: `Chronological stock is insufficient for transaction ${tx.id || ''} (${tx.date || 'date missing'}, ${item.name || item.id}): balance before ${balanceBefore}, outgoing quantity ${qty}. No data was saved.` };
                     }
+                    valChange = qty >= balanceBefore - EPS
+                        ? valueBefore
+                        : money(averageBefore * qty);
                 }
                 tx.baseCost = valChange;
-                tx.appliedTotalCost = valChange + parseFloat(tx.extraCost || 0);
-            }
-
-            if (isAdd) {
-                item.balance += qty;
-                item.totalValue += valChange;
+                tx.appliedTotalCost = money(valChange + extraCost);
             } else {
-                item.balance -= qty;
-                item.totalValue -= valChange;
+                isStockEvent = false;
             }
 
-            if (item.balance < 0) { item.balance = 0; item.totalValue = 0; }
-            if (item.totalValue < 0) { item.totalValue = 0; }
-            item.avgCost = item.balance > 0 ? (item.totalValue / item.balance) : 0;
-        });
+            if (isStockEvent) {
+                const nextBalance = isAdd ? balanceBefore + qty : balanceBefore - qty;
+                const nextValue = money(isAdd ? valueBefore + valChange : valueBefore - valChange);
+                if (nextBalance < -EPS) {
+                    return { ok: false, message: `Transaction ${tx.id || ''} (${tx.date || 'date missing'}, ${item.name || item.id}) would result in a negative balance (${nextBalance}). No data was saved.` };
+                }
+                if (nextValue < -0.005) {
+                    return { ok: false, message: `Transaction ${tx.id || ''} (${tx.date || 'date missing'}, ${item.name || item.id}) would result in negative inventory value RM${nextValue.toFixed(2)}. Check the transaction cost amount. No data was saved.` };
+                }
+                if (nextBalance <= EPS && nextValue > 0.005) {
+                    return { ok: false, message: `Transaction ${tx.id || ''} (${tx.date || 'date missing'}, ${item.name || item.id}) leaves positive inventory value with zero quantity. Reconcile the ledger before saving.` };
+                }
+                item.balance = Math.abs(nextBalance) < EPS ? 0 : nextBalance;
+                item.totalValue = Math.abs(nextValue) < 0.005 ? 0 : nextValue;
+                item.avgCost = item.balance > EPS ? item.totalValue / item.balance : 0;
+            }
+            tx.avgCostAfter = item.balance > EPS ? item.totalValue / item.balance : 0;
+        }
 
-        return { inventory: items, transactions: txs };
+        return { ok: true, inventory: items, transactions: txs };
     };
 
     const formatUnitCost = (val) => {
@@ -13504,11 +13545,11 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     };
 
     const handleDeleteSetup = (item) => {
-        if (item.balance > 0) return customAlert("Error: Not can deleted because item this still mempunyai stock balance inside store.");
+        if (item.balance > 0) return customAlert("This item cannot be deleted because it still has stock on hand.");
         const hasTx = transactions.some(t => t.itemId === item.id);
-        if (hasTx) return customAlert("Error: Not can deleted because item this already has record log transaction bersejarah.");
+        if (hasTx) return customAlert("This item cannot be deleted because it has historical transaction records.");
         
-        customConfirm(`Adakah anda pasti for deleting setup repack "${item.name}"?`, () => {
+        customConfirm(`Are you sure you want to delete the repack setup "${item.name}"?`, () => {
             setGlobalLoading({ active: true, title: 'Deleting Setup...', message: 'Update kini database data...' });
             const newInventory = inventory.filter(i => i.id !== item.id);
             gsCall('saveUserInventory', estateUser?.id, currentRegion?.prefix, newInventory, transactions, false)
@@ -13526,7 +13567,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
     const handleSetupRepackSubmit = (e) => {
       e.preventDefault();
-      if (!repackSetupForm.sourceItemId || !repackSetupForm.targetCategory || !repackSetupForm.targetUom) return customAlert("Please complete all details setup.");
+      if (!repackSetupForm.sourceItemId || !repackSetupForm.targetCategory || !repackSetupForm.targetUom) return customAlert("Please complete all repack setup details.");
       
       let newInventory = [...(inventory || [])];
       
@@ -13606,7 +13647,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     };
 
     const handleClearMyNotifications = () => {
-      customConfirm('Kosongkan all notification in Inbox anda? (Log transaction not will be deleted)', () => {
+      customConfirm('Clear all notifications from your Inbox? (Transaction logs will not be deleted)', () => {
         setGlobalLoading({ active: true, title: 'Clearing Inbox...', message: 'Deleting notification...' });
         gsCall('clearMyNotifications')
           .then(res => {
@@ -13810,9 +13851,9 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     useEffect(() => { setPageRepack(1); }, [repackViewItemId, repackMonth]);
 
     const handleDeleteTx = (tx) => {
-      if (isDateLockedDown(tx)) return customAlert("Tindakan rejected: Transaction this berada in locked period.");
+      if (isDateLockedDown(tx)) return customAlert("Action rejected: This transaction is in a locked period.");
       
-      customConfirm(`Are you sure you want to delete transaction [${tx.type}] bagi item ${tx.itemName}?\nThe inventory stock balance will be readjusted automatically.`, () => {
+      customConfirm(`Are you sure you want to delete transaction [${tx.type}] for item ${tx.itemName}?\nThe inventory stock balance will be readjusted automatically.`, () => {
           let newInventory = [...(inventory || [])];
           let newTxList = [...(transactions || [])];
           
@@ -13856,23 +13897,25 @@ const sortTransactionsChronologically = (txList) => (txList || [])
           let rawTxList = newTxList.filter(t => !idsToDelete.includes(t.id));
           
           const recalculated = recalculateInventoryChronologically(newInventory, rawTxList);
+          if (!recalculated.ok) return customAlert(recalculated.message);
 
-          setInventory(recalculated.inventory);
-          setTransactions(recalculated.transactions);
-          completeSingleTxUnlockRequest(tx);
-          customAlert("Success: Transaction has been deleted!");
-
+          setGlobalLoading({ active: true, title: 'Saving Data...', message: 'Saving transaction changes...' });
           gsCall('saveUserInventory', estateUser?.id, currentRegion?.prefix, recalculated.inventory, recalculated.transactions, false)
             .then(res => {
+              setGlobalLoading({ active: false });
               if (res && res.ok) {
+                setInventory(recalculated.inventory);
+                setTransactions(recalculated.transactions);
                 completeSingleTxUnlockRequest(tx, Array.isArray(res.editRequests) ? res.editRequests : editRequests);
-              } else if (res && res.message) {
-                customAlert("Failed saving: " + res.message);
+                customAlert("Success: Transaction has been deleted!");
+              } else {
+                customAlert("Failed saving: " + (res?.message || 'Server error.'));
                 handleRefreshData();
               }
             })
             .catch(err => {
-              console.error("Failed save di background: " + err.message);
+              setGlobalLoading({ active: false });
+              customAlert("Server error: " + (err && err.message ? err.message : err));
               handleRefreshData();
             });
       });
@@ -14012,7 +14055,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
     const handleOpenEdit = (tx) => {
         if (isDateLockedDown(tx)) {
-            return customAlert("Tindakan rejected: Transaction this berada in locked period.");
+            return customAlert("Action rejected: This transaction is in a locked period.");
         }
 
         let masukTx = null;
@@ -14429,7 +14472,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                                         <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                                             <button onClick={() => setEditSetting({ id: item.id, value: item.name })} className="text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 p-1.5 rounded-md cursor-pointer transition-colors" title="Edit"><SettingsIcon className="w-4 h-4"/></button>
                                             <button onClick={() => {
-                                                customConfirm(`Delete ${categoryName}"${item.name}" from list draf?`, () => {
+                                                customConfirm(`Delete "${item.name}" from the draft list?`, () => {
                                                     setItems(items.filter(x => x.id !== item.id));
                                                     logSettingChange('DELETE (Draft)', categoryName, `Removed "${item.name}".`);
                                                 });
@@ -14476,7 +14519,8 @@ const sortTransactionsChronologically = (txList) => (txList || [])
           const tQty = parseFloat(repackExecForm.targetQty || 0);
           const extraCost = parseFloat(repackExecForm.extraCost || 0);
 
-          let transferValue = Math.round((source.avgCost * sQty) * 100) / 100;
+          // Seed only from the saved historical transaction amount; the chronological replay below recalculates the new amount for the amended date/quantity.
+          let transferValue = parseFloat(keluarBase?.baseCost || 0) || 0;
           let addedValue = transferValue + extraCost;
 
           let oldBatch = masukBase?.batchNo;
@@ -14521,25 +14565,30 @@ const sortTransactionsChronologically = (txList) => (txList || [])
           });
 
           const recalculated = recalculateInventoryChronologically(inventory, newTxList);
+          if (!recalculated.ok) return customAlert(recalculated.message);
 
-          setInventory(recalculated.inventory);
-          setTransactions(recalculated.transactions);
-          completeSingleTxUnlockRequest(oldTx);
-          setEditingTxId(null);
-          setIsRepackExecModalOpen(false);
-          handleClearRepackExecForm();
-          customAlert("Success: The Repack transaction has been fully updated!");
-
+          setGlobalLoading({ active: true, title: 'Saving Data...', message: 'Saving repack changes...' });
           gsCall('saveUserInventory', currentUser?.id, currentRegion?.prefix, recalculated.inventory, recalculated.transactions, false)
             .then(res => {
+              setGlobalLoading({ active: false });
               if (res && res.ok) {
+                setInventory(recalculated.inventory);
+                setTransactions(recalculated.transactions);
                 completeSingleTxUnlockRequest(oldTx, Array.isArray(res.editRequests) ? res.editRequests : editRequests);
-              } else if (res && res.message) {
-                customAlert("Failed saving: " + res.message);
+                setEditingTxId(null);
+                setIsRepackExecModalOpen(false);
+                handleClearRepackExecForm();
+                customAlert("Success: The Repack transaction has been fully updated!");
+              } else {
+                customAlert("Failed saving: " + (res?.message || 'Server error.'));
                 handleRefreshData();
               }
             })
-            .catch(err => { console.error(err); handleRefreshData(); });
+            .catch(err => {
+              setGlobalLoading({ active: false });
+              customAlert("Server error: " + (err && err.message ? err.message : err));
+              handleRefreshData();
+            });
           return;
       }
 
@@ -14561,7 +14610,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
       const effectiveBalance = source.balance + draftedAdditions - draftedDeductions;
 
-      if (parseFloat(repackExecForm.sourceQty) > effectiveBalance) return customAlert(`FAILED: Balance item source not mencukupi.\nBaki efektif ${source.name}: ${effectiveBalance}${source.uom}.`);
+      if (parseFloat(repackExecForm.sourceQty) > effectiveBalance) return customAlert(`FAILED: Insufficient source item balance.\nEffective balance for ${source.name}: ${effectiveBalance}${source.uom}.`);
 
       const batchNo = getNextBatchNo(target.id);
       const draftObj = {
@@ -14608,7 +14657,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             d.issueNote && d.issueNote.trim().toUpperCase() === enteredSin
         );
         if (isSinExistInDb || isSinExistInDraft) {
-            return customAlert(`Error: No. SIN "${enteredSin}" has been pun used. Please make sure each No. SIN is unik.`);
+            return customAlert(`Error: No. SIN "${enteredSin}" has already been used. Please ensure every No. SIN is unique.`);
         }
       }
 
@@ -14635,25 +14684,30 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
           const newTxList = transactions.map(t => t.id === editingTxId ? updatedTx : t);
           const recalculated = recalculateInventoryChronologically(inventory, newTxList);
+          if (!recalculated.ok) return customAlert(recalculated.message);
 
-          setInventory(recalculated.inventory);
-          setTransactions(recalculated.transactions);
-          completeSingleTxUnlockRequest(oldTx);
-          setEditingTxId(null);
-          setIsRepackIssueModalOpen(false);
-          handleClearRepackIssueForm();
-          customAlert("Success: Repack Output transaction has been updated!");
-
+          setGlobalLoading({ active: true, title: 'Saving Data...', message: 'Saving repack issue changes...' });
           gsCall('saveUserInventory', currentUser?.id, currentRegion?.prefix, recalculated.inventory, recalculated.transactions, false)
             .then(res => {
+              setGlobalLoading({ active: false });
               if (res && res.ok) {
+                setInventory(recalculated.inventory);
+                setTransactions(recalculated.transactions);
                 completeSingleTxUnlockRequest(oldTx, Array.isArray(res.editRequests) ? res.editRequests : editRequests);
-              } else if (res && res.message) {
-                customAlert("Failed saving: " + res.message);
+                setEditingTxId(null);
+                setIsRepackIssueModalOpen(false);
+                handleClearRepackIssueForm();
+                customAlert("Success: Repack Output transaction has been updated!");
+              } else {
+                customAlert("Failed saving: " + (res?.message || 'Server error.'));
                 handleRefreshData();
               }
             })
-            .catch(err => { console.error(err); handleRefreshData(); });
+            .catch(err => {
+              setGlobalLoading({ active: false });
+              customAlert("Server error: " + (err && err.message ? err.message : err));
+              handleRefreshData();
+            });
           return;
       }
 
@@ -14665,7 +14719,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
       }, 0);
       const effectiveBalance = target.balance + draftedAdditions - draftedDeductions;
 
-      if (actualQty > effectiveBalance) return customAlert(`FAILED: Balance efektif Repack Item not mencukupi (${effectiveBalance}${target.uom}).`);
+      if (actualQty > effectiveBalance) return customAlert(`FAILED: Insufficient effective balance for the repack item (${effectiveBalance}${target.uom}).`);
 
       const draftObj = {
           draftId: 'draf-' + Date.now() + '-' + Math.random().toString(36).substr(2, 4),
@@ -14747,25 +14801,30 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
           const newTxList = transactions.map(t => t.id === editingTxId ? updatedTx : t);
           const recalculated = recalculateInventoryChronologically(inventory, newTxList);
+          if (!recalculated.ok) return customAlert(recalculated.message);
 
-          setInventory(recalculated.inventory);
-          setTransactions(recalculated.transactions);
-          completeSingleTxUnlockRequest(oldTx);
-          setEditingTxId(null);
-          setIsTxModalOpen(false);
-          handleClearTxForm();
-          customAlert("Success: Transaction has been updated!");
-
+          setGlobalLoading({ active: true, title: 'Saving Data...', message: 'Saving transaction changes...' });
           gsCall('saveUserInventory', currentUser?.id, currentRegion?.prefix, recalculated.inventory, recalculated.transactions, false)
             .then(res => {
+              setGlobalLoading({ active: false });
               if (res && res.ok) {
+                setInventory(recalculated.inventory);
+                setTransactions(recalculated.transactions);
                 completeSingleTxUnlockRequest(oldTx, Array.isArray(res.editRequests) ? res.editRequests : editRequests);
-              } else if (res && res.message) {
-                customAlert("Failed saving: " + res.message);
+                setEditingTxId(null);
+                setIsTxModalOpen(false);
+                handleClearTxForm();
+                customAlert("Success: Transaction has been updated!");
+              } else {
+                customAlert("Failed saving: " + (res?.message || 'Server error.'));
                 handleRefreshData();
               }
             })
-            .catch(err => { console.error(err); handleRefreshData(); });
+            .catch(err => {
+              setGlobalLoading({ active: false });
+              customAlert("Server error: " + (err && err.message ? err.message : err));
+              handleRefreshData();
+            });
           return;
       }
       
@@ -14780,7 +14839,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             d.issueNote && d.issueNote.trim().toUpperCase() === enteredSin
         );
         if (isSinExistInDb || isSinExistInDraft) {
-            return customAlert(`Error: No. SIN "${enteredSin}" has been pun used. Please make sure each No. SIN is unik.`);
+            return customAlert(`Error: No. SIN "${enteredSin}" has already been used. Please ensure every No. SIN is unique.`);
         }
       }
 
@@ -14806,10 +14865,10 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
       let targetItem = null;
       if ((txForm.type === 'TAMBAH' || txForm.type === 'OPENING_STOCK') && txForm.isNewItem) {
-        if (!txForm.newItemName || !txForm.newItemCategory || !txForm.newItemUom) return customAlert("Complete details item new.");
+        if (!txForm.newItemName || !txForm.newItemCategory || !txForm.newItemUom) return customAlert("Complete all details for the new item.");
       } else {
         targetItem = (inventory || []).find(i => i.id === txForm.itemId);
-        if (!targetItem) return customAlert("Select item.");
+        if (!targetItem) return customAlert("Please select an item.");
       }
 
       if (txForm.type === 'TAMBAH') {
@@ -14824,7 +14883,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
           const draftedAdditions = (draftTransactions || []).filter(d => d.itemId === targetItem.id && (d.type === 'TAMBAH' || d.type === 'OPENING_STOCK' || (d.type === 'PENYELARASAN' && d.adjustType === 'PLUS') || d.type === 'REPACK_MASUK')).reduce((sum, d) => sum + (parseFloat(d.qty) || 0), 0);
           const effectiveBalance = targetItem.balance + draftedAdditions - draftedDeductions;
 
-          if (actualQty > effectiveBalance) return customAlert(`FAILED: Balance not mencukupi (Balance efektif: ${effectiveBalance}${targetItem.uom}).`);
+          if (actualQty > effectiveBalance) return customAlert(`FAILED: Insufficient balance (effective balance: ${effectiveBalance}${targetItem.uom}).`);
       }
 
       const draftObj = JSON.parse(JSON.stringify(txForm));
@@ -14838,7 +14897,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
     const handleEditDraftTx = (draf) => {
         if (draf.type === 'REPACK' || draf.type === 'REPACK_ISSUE') {
-            return customAlert("Please edit draf this di menu Repack Management.");
+            return customAlert("Please edit this draft from the Repack Management menu.");
         }
         setTxForm({ ...draf });
         setDraftTransactions(draftTransactions.filter(x => x.draftId !== draf.draftId));
@@ -14867,7 +14926,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     };
 
     const handleEditDraftRepackExec = (draf) => {
-        if (draf.type !== 'REPACK') return customAlert("This bukan draf Process Repack.");
+        if (draf.type !== 'REPACK') return customAlert("This is not a Process Repack draft.");
         setRepackExecForm({ ...draf });
         setDraftTransactions(draftTransactions.filter(x => x.draftId !== draf.draftId));
     };
@@ -14877,7 +14936,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     };
 
     const handleEditDraftRepackIssue = (draf) => {
-        if (draf.type !== 'REPACK_ISSUE') return customAlert("This bukan draf Output Repack.");
+        if (draf.type !== 'REPACK_ISSUE') return customAlert("This is not a Repack Output draft.");
         setRepackIssueForm({ ...draf });
         setDraftTransactions(draftTransactions.filter(x => x.draftId !== draf.draftId));
     };
@@ -14887,7 +14946,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     };
 
     const handleSaveAllDrafts = () => {
-      if ((draftTransactions || []).length === 0) return customAlert("No record draf for saved.");
+      if ((draftTransactions || []).length === 0) return customAlert("There are no draft records to save.");
 
       let currentInventory = [...(inventory || [])];
       let newTxList = [...(transactions || [])];
@@ -15087,14 +15146,14 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
       setGlobalLoading({ active: true, title: 'Saving Data...', message: 'Load record...' });
       
-      let newlyCreatedTxs = newTxList.slice(transactions.length);
-      const newIds = new Set(newlyCreatedTxs.map(t => t.id));
       const recalculated = recalculateInventoryChronologically(currentInventory, newTxList);
-      const finalNewTxs = recalculated.transactions.filter(t => newIds.has(t.id));
+      if (!recalculated.ok) {
+        setGlobalLoading({ active: false });
+        customAlert("Unable to save: " + recalculated.error);
+        return;
+      }
 
-      setGlobalLoading({ active: true, title: 'Saving Data...', message: 'Load record...' });
-      
-      gsCall('saveUserInventory', estateUser?.id, currentRegion?.prefix, recalculated.inventory, finalNewTxs, true)
+      gsCall('saveUserInventory', estateUser?.id, currentRegion?.prefix, recalculated.inventory, recalculated.transactions, false)
         .then(res => {
           setGlobalLoading({ active: false });
           if (res && res.ok) {
@@ -15115,10 +15174,10 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             customAlert("Successfully saved to Database!");
           } else if (res && res.message === 'DOUBLE_SESSION') {
             if (isPreviewMode) {
-              customAlert("Mode Preview: Simpanan disekat by semakan sesi server (DOUBLE_SESSION).");
+              customAlert("Preview mode: Saving was blocked by the server session check (DOUBLE_SESSION).");
               return;
             }
-            customAlert("Sesi account has been tamat or dibuka on peranti other. Please log In again.");
+            customAlert("Your account session has expired or is open on another device. Please log in again.");
             sessionStorage.removeItem('estock_session_token');
             window.SESSION_TOKEN = null;
             window.location.reload();
@@ -15654,7 +15713,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     const paginatedAging = agingRows.slice((pageReport - 1) * 31, pageReport * 31);
 
     const handleSubmitReport = (monthStr) => {
-      customConfirm(`Sahkan submission report month ${monthStr}?\nPastikan all records inventory is tepat before menekan submit.`, () => {
+      customConfirm(`Confirm submission of the report for ${monthStr}?\nMake sure all inventory records are accurate before submitting.`, () => {
         setGlobalLoading({ active: true, title: 'Sending...', message: 'Currently merekod status hantaran ke server.' });
         
         gsCall('submitMonthlyReport', estateUser?.id, currentRegion?.prefix, monthStr)
@@ -17151,7 +17210,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
   
 <script type="text/babel">
-  // =========================================================================
+// =========================================================================
   // PORTAL BERSEPADU TUNGGAL (ui_developer.html)
   // Managing all view: Developer, Admin, Estate User & Account Custom
   // =========================================================================
@@ -19656,7 +19715,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
   
 <script type="text/babel">
-  // =========================================================================
+// =========================================================================
   // MODUL: POCKET CHECKROLL MULTIPAGE + VIEW DAILY/MONTHLY + GANG
   // File: ui_checkroll.html
   // - Tab 1: View Pocket Checkroll (View Daily & Monthly, Report Worker,
@@ -24419,7 +24478,6 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     const root = ReactDOM.createRoot(document.getElementById('root'));
     root.render(<App />);
   </script>
-<script>window.__CF$cv$params={r:'a6ec0582ddc6328c',t:'MTc5ODA3NzcyMg==',u:'01a2a5c8b0917530a6fa037a22220e7e',ut:'Cnj05NQS_YkKkJmWN5ppa_kF3C465cSqzB3pNnPNLzm-XOou1CdGSzzHyjJQEa3FcOXj_l_SUsmx-quxUJXg4zNPH0yiF2xFkhZP9Pfeo98QJSg2w-Y2FL-dpzZ4V5SDLpXX1DyhkTkYG2EA6jo2-nN0tGjeQQRbae5fvtiEIg1V-JhVSB72FtkStPLw4VI3gw',i:60};(function(){if(!document.body)return;var l=window.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/precursor/main.js?ray=a6ec0582ddc6328c',s=document.createElement('script');s.src=o?new URL(u,o).href:u;document.head.appendChild(s);})();</script>
   <!-- RESPONSIVE: bungkus jadual yang tiada bekas scroll supaya boleh scroll mendatar di tablet/mobile -->
   <script>
     (function () {

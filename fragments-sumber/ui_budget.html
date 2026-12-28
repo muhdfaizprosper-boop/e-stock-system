@@ -580,7 +580,7 @@
         active: true,
         title: syncToBudget ? 'Adjusting Job Code & Budget...' : 'Saving Job Code...',
         message: syncToBudget
-          ? `Updating Job Code ${payloadObj.mainCode}${payloadObj.subCode}serta budget record involved...`
+          ? `Updating Job Code ${payloadObj.mainCode}${payloadObj.subCode} and budget record involved...`
           : `Saving ${payloadObj.mainCode}${payloadObj.subCode}- ${payloadObj.jobName}...`
       });
 
@@ -1820,7 +1820,7 @@
                 </div>
               )}
 
-              <div className={`${canCreateJobCode ? 'xl:col-span-8' : 'xl:col-span-12'}bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden`}>
+              <div className={`${canCreateJobCode ? 'xl:col-span-8' : 'xl:col-span-12'} bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden`}>
                 <div className="p-4 border-b border-slate-100 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <h3 className="font-extrabold text-sm text-slate-900">Senarai Job Code — {activeAccount.name}</h3>
@@ -2025,7 +2025,7 @@
               )}
 
               {/* SCHEDULE LIST EXP CLS & AREA CODE */}
-              <div className={`${canManageExpArea ? 'xl:col-span-8' : 'xl:col-span-12'}bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden`}>
+              <div className={`${canManageExpArea ? 'xl:col-span-8' : 'xl:col-span-12'} bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden`}>
                 <div className="p-4 border-b border-slate-100 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <h3 className="font-extrabold text-sm text-slate-900">Senarai EXP CLS & AREA CODE — {activeAccount.name}</h3>

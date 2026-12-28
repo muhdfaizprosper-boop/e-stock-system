@@ -421,7 +421,7 @@
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
             {/* DIVISION 1: MONTHLY RECORD ACCESS STATUS */}
             {showRecordAccess && (
-              <div className={`${showCalendar ? 'xl:col-span-7' : 'xl:col-span-12'}bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden flex flex-col justify-between`}>
+              <div className={`${showCalendar ? 'xl:col-span-7' : 'xl:col-span-12'} bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden flex flex-col justify-between`}>
                 <div>
                   <div className="p-6 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center bg-slate-50/50 gap-4">
                     <div>
@@ -513,7 +513,7 @@
                 </div>
 
                 {/* SUMMARY FAST VALUE & SKU DI SECTION BOTTOM CARD ACCESS */}
-                <div className={`px-6 pb-6 pt-1 grid ${canShowValue ? 'grid-cols-2' : 'grid-cols-1'}gap-3`}>
+                <div className={`px-6 pb-6 pt-1 grid ${canShowValue ? 'grid-cols-2' : 'grid-cols-1'} gap-3`}>
                   {canShowValue && (
                     <div className="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-100 flex items-center justify-between">
                       <div>
@@ -540,7 +540,7 @@
 
             {/* DIVISION 2: CALENDAR SEBULAN */}
             {showCalendar && (
-              <div className={`${showRecordAccess ? 'xl:col-span-5' : 'xl:col-span-12'}bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden flex flex-col justify-between`}>
+              <div className={`${showRecordAccess ? 'xl:col-span-5' : 'xl:col-span-12'} bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden flex flex-col justify-between`}>
                 <div>
                   <div className="p-5 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between gap-2">
                     <div>
@@ -653,7 +653,7 @@
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
               {/* DIVISION 3: BAR CHART AMOUNT & QUANTITY STOCK BY TYPES */}
               {showStockChart && (
-                <div className={`${showMinQty ? 'xl:col-span-7' : 'xl:col-span-12'}bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden flex flex-col justify-between`}>
+                <div className={`${showMinQty ? 'xl:col-span-7' : 'xl:col-span-12'} bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden flex flex-col justify-between`}>
                   <div className="p-6 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                     <div>
                       <h3 className="font-black text-base text-slate-800 flex items-center gap-2 tracking-tight">
@@ -828,7 +828,7 @@
 
               {/* DIVISION 4: GRAPH ITEM MENCAPAI MINIMUM QUANTITY */}
               {showMinQty && (
-                <div className={`${showStockChart ? 'xl:col-span-5' : 'xl:col-span-12'}bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden flex flex-col justify-between`}>
+                <div className={`${showStockChart ? 'xl:col-span-5' : 'xl:col-span-12'} bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden flex flex-col justify-between`}>
                   <div>
                     <div className="p-6 border-b border-slate-100 flex items-start justify-between gap-3">
                       <div>

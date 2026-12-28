@@ -1254,8 +1254,8 @@
  return (
                                           <div key={req.id} className={`px-0 ${isStart ? 'pl-1' : ''}${isEnd ? 'pr-1' : ''}`}>
                                             <div
-                                              className={`${bgColor}text-white text-[9.5px] font-bold px-2 py-1 truncate leading-tight ${canApproveLeave ? 'cursor-pointer' : 'cursor-default'}${rClass || 'rounded-none'}min-h-[22px] border-b border-black/10`}
-                                              title={`${staff?.name || 'Staff'}: ${req.reason || 'Leave Approved'}(${req.startDate}hingga ${req.endDate})`}
+                                              className={`${bgColor} text-white text-[9.5px] font-bold px-2 py-1 truncate leading-tight ${canApproveLeave ? 'cursor-pointer' : 'cursor-default'}${rClass || 'rounded-none'} min-h-[22px] border-b border-black/10`}
+                                              title={`${staff?.name || 'Staff'}: ${req.reason || 'Leave Approved'}(${req.startDate} to ${req.endDate})`}
                                               onClick={() => { if (canApproveLeave) setLeaveReqModal({ isOpen: true, mode: 'EDIT', data: { ...req } }); }}
                                             >
                                               {(isStart || isMonday) ? staff?.name : <>&nbsp;</>}
