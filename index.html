@@ -10544,7 +10544,7 @@ window.PaymentModule = PaymentModule;
                     if (t.type === 'TAMBAH') return 2;
                     if (t.type === 'PENYELARASAN') {
                       const isPlus = t.adjustType === 'PLUS' || (t.adjustType !== 'MINUS' && /\[Penyelarasan\s*\+/i.test(String(t.notes || '')));
-                      return isPlus ? 4 : 3;
+                      return isPlus ? 3 : 4;
                     }
                     if (t.type === 'PINDAHAN_MASUK') return 5;
                     if (t.type === 'PINDAHAN') return 6;
@@ -13237,11 +13237,11 @@ function LiveClock() {
     const getTxTypePriority = (t) => {
     if (!t) return 99;
     // Same-day order requested by the estate team:
-    // opening > purchase (inbound) > adjustment(-) > adjustment(+) > transfer in > transfer out
+    // opening > purchase (inbound) > adjustment(+) > adjustment(-) > transfer in > transfer out
     // > stock issue > repack out (process) > repack in (process) > stock issue repack
     if (t.type === 'OPENING_STOCK') return 1;
     if (t.type === 'TAMBAH') return 2;
-    if (t.type === 'PENYELARASAN') return isAdjPlus(t) ? 4 : 3;
+    if (t.type === 'PENYELARASAN') return isAdjPlus(t) ? 3 : 4;
     if (t.type === 'PINDAHAN_MASUK') return 5;
     if (t.type === 'PINDAHAN') return 6;
     if (t.type === 'KELUAR') return 7;

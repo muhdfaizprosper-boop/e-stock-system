@@ -313,7 +313,7 @@
                                   let openCost = 0;
                                   itemTxs.forEach(t => {
                                     if (t.date < reportMonth + '-01' || (t.type === 'OPENING_STOCK' && t.date.startsWith(reportMonth))) {
-                                      if (t.type === 'TAMBAH' || t.type === 'OPENING_STOCK' || t.type === 'REPACK_MASUK' || (t.type === 'PENYELARASAN' && t.notes.includes('+'))) {
+                                      if (t.type === 'TAMBAH' || t.type === 'OPENING_STOCK' || t.type === 'REPACK_MASUK' || t.type === 'PINDAHAN_MASUK' || (t.type === 'PENYELARASAN' && t.notes.includes('+'))) {
                                         openQty += parseFloat(t.qty || 0); 
                                         openCost += parseFloat(t.appliedTotalCost || 0);
                                       } else if (t.type === 'KELUAR' || t.type === 'PINDAHAN' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE' || (t.type === 'PENYELARASAN' && t.notes.includes('-'))) {
@@ -324,8 +324,8 @@
                                   });
 
                                   const monthTxs = itemTxs.filter(t => t.date.startsWith(reportMonth) && t.type !== 'OPENING_STOCK');
-                                  const inQty = monthTxs.filter(t => t.type === 'TAMBAH' || t.type === 'REPACK_MASUK').reduce((s,t) => s + parseFloat(t.qty || 0), 0);
-                                  const inCost = monthTxs.filter(t => t.type === 'TAMBAH' || t.type === 'REPACK_MASUK').reduce((s,t) => s + parseFloat(t.appliedTotalCost || 0), 0);
+                                  const inQty = monthTxs.filter(t => t.type === 'TAMBAH' || t.type === 'REPACK_MASUK' || t.type === 'PINDAHAN_MASUK').reduce((s,t) => s + parseFloat(t.qty || 0), 0);
+                                  const inCost = monthTxs.filter(t => t.type === 'TAMBAH' || t.type === 'REPACK_MASUK' || t.type === 'PINDAHAN_MASUK').reduce((s,t) => s + parseFloat(t.appliedTotalCost || 0), 0);
                                   const outQty = monthTxs.filter(t => t.type === 'KELUAR' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE').reduce((s,t) => s + parseFloat(t.qty || 0), 0);
                                   const outCost = monthTxs.filter(t => t.type === 'KELUAR' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE').reduce((s,t) => s + parseFloat(t.appliedTotalCost || 0), 0);
                                   const adjQty = monthTxs.filter(t => t.type === 'PENYELARASAN').reduce((sum, t) => sum + (t.notes.includes('+') ? parseFloat(t.qty || 0) : -parseFloat(t.qty || 0)), 0);
@@ -346,7 +346,7 @@
                                   catCurrentVal += currentVal;
 
                                   if (reportView === 'AKAUN') {
-                                      const inbounds = monthTxs.filter(t => t.type === 'TAMBAH' || t.type === 'REPACK_MASUK');
+                                      const inbounds = monthTxs.filter(t => t.type === 'TAMBAH' || t.type === 'REPACK_MASUK' || t.type === 'PINDAHAN_MASUK');
                                       let groups = {};
                                       
                                       if (inbounds.length === 0) {
@@ -560,7 +560,7 @@
                 let bal = 0;
                 itemTxs.forEach(t => {
                   const q = parseFloat(t.qty || 0);
-                  if (t.type === 'TAMBAH' || t.type === 'OPENING_STOCK' || t.type === 'REPACK_MASUK' || (t.type === 'PENYELARASAN' && t.notes && t.notes.includes('+'))) {
+                  if (t.type === 'TAMBAH' || t.type === 'OPENING_STOCK' || t.type === 'REPACK_MASUK' || t.type === 'PINDAHAN_MASUK' || (t.type === 'PENYELARASAN' && t.notes && t.notes.includes('+'))) {
                     bal += q;
                   } else if (t.type === 'KELUAR' || t.type === 'PINDAHAN' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE' || (t.type === 'PENYELARASAN' && t.notes && t.notes.includes('-'))) {
                     bal -= q;
@@ -1116,18 +1116,23 @@
                   const prio = (t) => {
                     if (!t) return 99;
                     if (t.type === 'OPENING_STOCK') return 1;
-                    if (t.type === 'TAMBAH' || t.type === 'REPACK_KELUAR') return 2;
-                    if (t.type === 'REPACK_MASUK') return 3;
+                    if (t.type === 'TAMBAH') return 2;
                     if (t.type === 'PENYELARASAN') {
                       const isPlus = t.adjustType === 'PLUS' || (t.adjustType !== 'MINUS' && /\[Penyelarasan\s*\+/i.test(String(t.notes || '')));
-                      return isPlus ? 4 : 5;
+                      return isPlus ? 3 : 4;
                     }
-                    if (t.type === 'KELUAR' || t.type === 'REPACK_ISSUE') return 6;
-                    if (t.type === 'PINDAHAN') return 7;
+                    if (t.type === 'PINDAHAN_MASUK') return 5;
+                    if (t.type === 'PINDAHAN') return 6;
+                    if (t.type === 'KELUAR') return 7;
+                    if (t.type === 'REPACK_KELUAR' || t.type === 'REPACK_OUT') return 8;
+                    if (t.type === 'REPACK_MASUK') return 9;
+                    if (t.type === 'REPACK_ISSUE') return 10;
                     return 99;
                   };
                   const priorityDiff = prio(a.tx) - prio(b.tx);
-                  return priorityDiff !== 0 ? priorityDiff : a.idx - b.idx;
+                  if (priorityDiff !== 0) return priorityDiff;
+                  const idCmp = String(a.tx.id || '').localeCompare(String(b.tx.id || ''), undefined, { numeric: true });
+                  return idCmp !== 0 ? idCmp : a.idx - b.idx;
                 })
                 .map(x => x.tx);
 
@@ -1200,7 +1205,7 @@
                                       const cnNo = cnMatch ? cnMatch[1] : '';
 
                                       let transactionNo = '-';
-                                      if (tx.type === 'TAMBAH' || tx.type === 'REPACK_MASUK') transactionNo = invNo || doNo || '-';
+                                      if (tx.type === 'TAMBAH' || tx.type === 'REPACK_MASUK' || tx.type === 'PINDAHAN_MASUK') transactionNo = invNo || doNo || '-';
                                       else if (tx.type === 'KELUAR' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE' || tx.type === 'PINDAHAN') transactionNo = sinNo || '-';
                                       else if (tx.type === 'PENYELARASAN') transactionNo = dnNo || cnNo || sinNo || invNo || doNo || '-';
                                       
@@ -1230,10 +1235,11 @@
                                       let typeLabel = tx.type;
                                       let qtySign = '';
                                       
-                                      if (tx.type === 'TAMBAH' || tx.type.includes('MASUK')) { typeLabel = 'IN'; qtySign = '+'; }
+                                      if (tx.type === 'PINDAHAN_MASUK') { typeLabel = 'TRF IN'; qtySign = '+'; }
+                                      else if (tx.type === 'TAMBAH' || tx.type.includes('MASUK')) { typeLabel = 'IN'; qtySign = '+'; }
                                       else if (tx.type === 'KELUAR' || tx.type.includes('KELUAR') || tx.type === 'REPACK_ISSUE') { typeLabel = 'OUT'; qtySign = '-'; }
                                       else if (tx.type === 'PENYELARASAN') { typeLabel = 'ADJ'; qtySign = tx.notes.includes('+') ? '+' : '-'; }
-                                      else if (tx.type === 'PINDAHAN') { typeLabel = 'TRF'; qtySign = '-'; }
+                                      else if (tx.type === 'PINDAHAN') { typeLabel = 'TRF OUT'; qtySign = '-'; }
 
                                       let destinationStr = tx.destCode || tx.transferTo || '';
                                       if (!destinationStr && (tx.notes || '').match(/\[Ke:\s*(.*?)\]/i)) {

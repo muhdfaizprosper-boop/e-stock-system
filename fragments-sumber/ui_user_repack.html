@@ -16,9 +16,7 @@
     selectedRepackItem,
     repackSummaryRows,
     setIsRepackSetupModalOpen,
-    setPasscodeTargetAction,
-    setAdminPasscode,
-    setIsPasscodeModalOpen,
+    canSetupRepack,
     setIsRepackExecModalOpen,
     setIsRepackIssueModalOpen,
     setTxForm,
@@ -80,12 +78,10 @@
             <button
               type="button"
               onClick={() => {
-                if (currentUser?.role === 'ADMIN' || currentUser?.role === 'DEVELOPER') {
+                if (canSetupRepack) {
                   setIsRepackSetupModalOpen(true);
                 } else {
-                  setPasscodeTargetAction('SETUP');
-                  setAdminPasscode('');
-                  setIsPasscodeModalOpen(true);
+                  customAlert("Repack setup is not available for your account. Ask a Developer to enable it in Master Setting.");
                 }
               }}
               className="flex-1 sm:flex-none bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-medium px-4 py-2 rounded-lg text-sm shadow-sm cursor-pointer whitespace-nowrap flex items-center justify-center gap-2 transition-all"

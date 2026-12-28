@@ -93,12 +93,18 @@
 
     const getTxTypePriority = (t) => {
     if (!t) return 99;
+    // Same-day order requested by the estate team:
+    // opening > purchase (inbound) > adjustment(+) > adjustment(-) > transfer in > transfer out
+    // > stock issue > repack out (process) > repack in (process) > stock issue repack
     if (t.type === 'OPENING_STOCK') return 1;
-    if (t.type === 'TAMBAH' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_OUT') return 2;
-    if (t.type === 'REPACK_MASUK') return 3;
-    if (t.type === 'PENYELARASAN') return isAdjPlus(t) ? 4 : 5;
-    if (t.type === 'KELUAR' || t.type === 'REPACK_ISSUE') return 6;
-    if (t.type === 'PINDAHAN') return 7;
+    if (t.type === 'TAMBAH') return 2;
+    if (t.type === 'PENYELARASAN') return isAdjPlus(t) ? 3 : 4;
+    if (t.type === 'PINDAHAN_MASUK') return 5;
+    if (t.type === 'PINDAHAN') return 6;
+    if (t.type === 'KELUAR') return 7;
+    if (t.type === 'REPACK_KELUAR' || t.type === 'REPACK_OUT') return 8;
+    if (t.type === 'REPACK_MASUK') return 9;
+    if (t.type === 'REPACK_ISSUE') return 10;
     return 99;
 };
 
@@ -130,16 +136,11 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     .sort((a, b) => {
         const dateDiff = new Date(a.tx.date || 0) - new Date(b.tx.date || 0);
         if (dateDiff !== 0) return dateDiff;
-        // Opening stock must seed the balance first on its day (incl. year-end B/F rows,
-        // whose tx-bf-* IDs would otherwise sort after same-day transactions).
-        const openA = a.tx.type === 'OPENING_STOCK' ? 0 : 1;
-        const openB = b.tx.type === 'OPENING_STOCK' ? 0 : 1;
-        if (openA !== openB) return openA - openB;
-        // Same-date rows follow ascending transaction ID (entry order), not type.
-        const idDiff = compareTransactionIds(a.tx.id, b.tx.id);
-        if (idDiff !== 0) return idDiff;
+        // Type order first (see getTxTypePriority), then ascending transaction ID within the same type.
         const priorityDiff = getTxTypePriority(a.tx) - getTxTypePriority(b.tx);
         if (priorityDiff !== 0) return priorityDiff;
+        const idDiff = compareTransactionIds(a.tx.id, b.tx.id);
+        if (idDiff !== 0) return idDiff;
         return a.idx - b.idx;
     })
     .map(x => x.tx);
@@ -194,7 +195,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
             tx.avgCostBefore = averageBefore;
 
-            if (tx.type === 'OPENING_STOCK' || tx.type === 'TAMBAH') {
+            if (tx.type === 'OPENING_STOCK' || tx.type === 'TAMBAH' || tx.type === 'PINDAHAN_MASUK') {
                 isAdd = true;
                 valChange = parseFloat(tx.appliedTotalCost || tx.baseCost || 0);
             } else if (tx.type === 'REPACK_MASUK') {
@@ -431,53 +432,12 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     const [isRepackExecModalOpen, setIsRepackExecModalOpen] = useState(false);
     const [isRepackIssueModalOpen, setIsRepackIssueModalOpen] = useState(false);
     const [draftTransactions, setDraftTransactions] = useState([]);
-    const [isPasscodeModalOpen, setIsPasscodeModalOpen] = useState(false);
-    const [adminPasscode, setAdminPasscode] = useState('');
-    const [adminAuthId, setAdminAuthId] = useState('');
-    const [passcodeTargetAction, setPasscodeTargetAction] = useState('SETUP');
-
-    const verifyAdminPasscode = (e) => {
-        e.preventDefault();
-        if (!adminPasscode || !adminAuthId) return;
-
-        setGlobalLoading({ active: true, title: 'Verifying...', message: 'Checking authorization...' });
-        
-        gsCall('verifyAdminAccessForRepack', actorUser?.id, adminPasscode, adminAuthId)
-            .then(res => {
-                setGlobalLoading({ active: false });
-                if (res && res.ok) {
-                    setIsPasscodeModalOpen(false);
-                    setAdminPasscode(''); 
-                    setAdminAuthId('');
-
-                    if (passcodeTargetAction === 'OPENING_BALANCE') {
-                        setTxForm(prev => ({ 
-                            ...prev, 
-                            type: 'OPENING_STOCK', 
-                            isNewItem: false, 
-                            itemId: '' 
-                        }));
-                        setIsTxModalOpen(true);
-                    } else if (passcodeTargetAction === 'OPENING_REPACK') {
-                        setTxForm(prev => ({ 
-                            ...prev, 
-                            type: 'OPENING_STOCK', 
-                            isNewItem: false, 
-                            itemId: repackViewItemId 
-                        }));
-                        setIsTxModalOpen(true);
-                    } else {
-                        setIsRepackSetupModalOpen(true);
-                    }
-                } else {
-                    customAlert("Access Denied: " + (res?.message || "Incorrect Admin Password."));
-                }
-            })
-            .catch(err => {
-                setGlobalLoading({ active: false });
-                customAlert("Error: " + err.message);
-            });
-    };
+    // Repack Setup access: no admin ID/password. Availability per role is set in Master Setting
+    // (systemBranding.repackSetupAccess). Default: available for ADMIN and DEVELOPER; USER is blocked.
+    const repackSetupAccessCfg = systemBranding?.repackSetupAccess || {};
+    const canSetupRepack =
+        (currentUser?.role === 'ADMIN' && repackSetupAccessCfg.ADMIN !== false) ||
+        (currentUser?.role === 'DEVELOPER' && repackSetupAccessCfg.DEVELOPER !== false);
 
     const [txForm, setTxForm] = useState({ 
       type: 'TAMBAH', isNewItem: false, itemId: '', selectedCategory: '', 
@@ -852,7 +812,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                   let qty = parseFloat(tToDel.qty || 0);
                   let val = parseFloat(tToDel.appliedTotalCost || 0);
                   
-                  if (tToDel.type === 'TAMBAH' || tToDel.type === 'OPENING_STOCK' || tToDel.type === 'REPACK_MASUK' || (tToDel.type === 'PENYELARASAN' && isAdjPlus(tToDel))) {
+                  if (tToDel.type === 'TAMBAH' || tToDel.type === 'OPENING_STOCK' || tToDel.type === 'REPACK_MASUK' || tToDel.type === 'PINDAHAN_MASUK' || (tToDel.type === 'PENYELARASAN' && isAdjPlus(tToDel))) {
                       item.balance -= qty; item.totalValue -= val;
                   } else if (tToDel.type === 'KELUAR' || tToDel.type === 'PINDAHAN' || tToDel.type === 'REPACK_KELUAR' || tToDel.type === 'REPACK_ISSUE' || (tToDel.type === 'PENYELARASAN' && !isAdjPlus(tToDel))) {
                       item.balance += qty; item.totalValue += val;
@@ -893,7 +853,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     };
 
     const getHistoricalCosts = (itemId) => {
-        const itemTxs = (transactions || []).filter(t => t.itemId === itemId && (t.type === 'TAMBAH' || t.type === 'OPENING_STOCK' || t.type === 'REPACK_MASUK'));
+        const itemTxs = (transactions || []).filter(t => t.itemId === itemId && (t.type === 'TAMBAH' || t.type === 'OPENING_STOCK' || t.type === 'REPACK_MASUK' || t.type === 'PINDAHAN_MASUK'));
         let uniqueCosts = new Set();
         itemTxs.forEach(t => {
             if (t.costList && t.costList.length > 0) {
@@ -914,7 +874,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     };
 
     const getLastInboundCosts = (itemId) => {
-        const inTxs = (transactions || []).filter(t => t.itemId === itemId && (t.type === 'TAMBAH' || t.type === 'OPENING_STOCK' || t.type === 'REPACK_MASUK')).sort((a,b) => new Date(b.date) - new Date(a.date));
+        const inTxs = (transactions || []).filter(t => t.itemId === itemId && (t.type === 'TAMBAH' || t.type === 'OPENING_STOCK' || t.type === 'REPACK_MASUK' || t.type === 'PINDAHAN_MASUK')).sort((a,b) => new Date(b.date) - new Date(a.date));
         if (inTxs.length > 0 && inTxs[0].costList && inTxs[0].costList.length > 0) {
             return inTxs[0].costList.map(c => ({ name: c.name, amount: c.amount, checked: true }));
         } else if (inTxs.length > 0 && inTxs[0].notes) {
@@ -945,7 +905,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
         
         let newList = JSON.parse(JSON.stringify(currentCostList || []));
         
-        const inTxs = (transactions || []).filter(t => t.itemId === itemId && (t.type === 'TAMBAH' || t.type === 'OPENING_STOCK' || t.type === 'REPACK_MASUK'));
+        const inTxs = (transactions || []).filter(t => t.itemId === itemId && (t.type === 'TAMBAH' || t.type === 'OPENING_STOCK' || t.type === 'REPACK_MASUK' || t.type === 'PINDAHAN_MASUK'));
         let costTotals = {};
         let grandTotalCost = 0;
 
@@ -1573,7 +1533,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
       const draftedAdditions = (draftTransactions || []).reduce((sum, d) => {
           if (d.type === 'REPACK' && d.targetItemId === source.id) return sum + (parseFloat(d.targetQty) || 0);
-          if (d.itemId === source.id && (d.type === 'TAMBAH' || d.type === 'OPENING_STOCK' || d.type === 'REPACK_MASUK' || (d.type === 'PENYELARASAN' && d.adjustType === 'PLUS'))) {
+          if (d.itemId === source.id && (d.type === 'TAMBAH' || d.type === 'OPENING_STOCK' || d.type === 'PINDAHAN_MASUK' || d.type === 'REPACK_MASUK' || (d.type === 'PENYELARASAN' && d.adjustType === 'PLUS'))) {
               return sum + (parseFloat(d.qty) || 0);
           }
           return sum;
@@ -1685,7 +1645,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
       const draftedDeductions = (draftTransactions || []).filter(d => d.itemId === target.id && (d.type === 'KELUAR' || d.type === 'REPACK_ISSUE' || d.type === 'PINDAHAN')).reduce((sum, d) => sum + (parseFloat(d.qty) || 0), 0);
       const draftedAdditions = (draftTransactions || []).reduce((sum, d) => {
           if (d.type === 'REPACK' && d.targetItemId === target.id) return sum + (parseFloat(d.targetQty) || 0);
-          if (d.itemId === target.id && (d.type === 'TAMBAH' || d.type === 'OPENING_STOCK' || d.type === 'REPACK_MASUK')) return sum + (parseFloat(d.qty) || 0);
+          if (d.itemId === target.id && (d.type === 'TAMBAH' || d.type === 'OPENING_STOCK' || d.type === 'PINDAHAN_MASUK' || d.type === 'REPACK_MASUK')) return sum + (parseFloat(d.qty) || 0);
           return sum;
       }, 0);
       const effectiveBalance = target.balance + draftedAdditions - draftedDeductions;
@@ -1742,6 +1702,12 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               let prefixTag = txForm.type === 'OPENING_STOCK' ? '[OPENING STOCK] ' : '';
               inventoryValueChange = txForm.costList ? txForm.costList.reduce((sum, c) => sum + (parseFloat(c.amount)||0), 0) : 0;
               txNotes = `${prefixTag}${doStr}${invStr}${accStr}${kosTag}${baseNotes}`.trim();
+          } else if (txForm.type === 'PINDAHAN_MASUK') {
+              let dariStr = txForm.transferFrom ? `[Dari: ${txForm.transferFrom}] ` : '';
+              let docStr = txForm.issueNote ? `[Issue Note: ${txForm.issueNote}] ` : '';
+              let priceInStr = txForm.unitPrice ? `[Price/Unit:RM${txForm.unitPrice}] ` : '';
+              inventoryValueChange = parseFloat(txForm.totalAmount) || ((parseFloat(txForm.unitPrice)||0) * actualQty);
+              txNotes = `${dariStr}${docStr}${priceInStr}${baseNotes}`.trim();
           } else if (txForm.type === 'PINDAHAN') {
               let keStr = txForm.transferTo ? `[Ke: ${txForm.transferTo}] ` : '';
               let sinStr = txForm.issueNote ? `[Issue Note: ${txForm.issueNote}] ` : '';
@@ -1764,7 +1730,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               qty: actualQty,
               appliedTotalCost: inventoryValueChange,
               baseCost: inventoryValueChange,
-              destCode: txForm.destCode || txForm.transferTo || '',
+              destCode: txForm.destCode || txForm.transferTo || txForm.transferFrom || '',
               issueNote: txForm.issueNote || txForm.debitNote || txForm.creditNote || '',
               notes: txNotes,
               costList: txForm.costList || []
@@ -1824,7 +1790,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
           }
       }
 
-      if (txForm.type === 'PINDAHAN') {
+      if (txForm.type === 'PINDAHAN' || txForm.type === 'PINDAHAN_MASUK') {
           const uPrice = parseFloat(txForm.unitPrice) || 0;
           const q = parseFloat(txForm.qty) || 0;
           const tot = parseFloat(txForm.totalAmount) || (uPrice * q);
@@ -1847,11 +1813,13 @@ const sortTransactionsChronologically = (txList) => (txList || [])
         if (!txForm.invoiceNo || txForm.invoiceNo.trim() === '') return customAlert("Please fill in Invoice No. (Inv No.).");
       }
 
+      if (txForm.type === 'PINDAHAN_MASUK' && !(txForm.transferFrom || '').trim()) return customAlert("Please fill in the sending estate (From).");
+
       let actualQty = parseFloat(txForm.qty) || 0;
       
       if (targetItem && (txForm.type === 'KELUAR' || txForm.type === 'PINDAHAN' || (txForm.type === 'PENYELARASAN' && txForm.adjustType === 'MINUS'))) {
           const draftedDeductions = (draftTransactions || []).filter(d => d.itemId === targetItem.id && (d.type === 'KELUAR' || d.type === 'PINDAHAN' || (d.type === 'PENYELARASAN' && d.adjustType === 'MINUS') || d.type === 'REPACK_KELUAR' || d.type === 'REPACK_ISSUE')).reduce((sum, d) => sum + (parseFloat(d.qty) || 0), 0);
-          const draftedAdditions = (draftTransactions || []).filter(d => d.itemId === targetItem.id && (d.type === 'TAMBAH' || d.type === 'OPENING_STOCK' || (d.type === 'PENYELARASAN' && d.adjustType === 'PLUS') || d.type === 'REPACK_MASUK')).reduce((sum, d) => sum + (parseFloat(d.qty) || 0), 0);
+          const draftedAdditions = (draftTransactions || []).filter(d => d.itemId === targetItem.id && (d.type === 'TAMBAH' || d.type === 'OPENING_STOCK' || d.type === 'PINDAHAN_MASUK' || (d.type === 'PENYELARASAN' && d.adjustType === 'PLUS') || d.type === 'REPACK_MASUK')).reduce((sum, d) => sum + (parseFloat(d.qty) || 0), 0);
           const effectiveBalance = targetItem.balance + draftedAdditions - draftedDeductions;
 
           if (actualQty > effectiveBalance) return customAlert(`FAILED: Insufficient balance (effective balance: ${effectiveBalance}${targetItem.uom}).`);
@@ -1879,7 +1847,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             ...prev, qty: 0, notes: '', extraCost: 0, 
             doNo: '', invoiceNo: '', issueNote: '', baseCost: 0, itemId: '',
             debitNote: '', creditNote: '',
-            isNewItem: false, newItemName: '', newItemCode: '', destCode: '', contractorCode: '', transferTo: '',
+            isNewItem: false, newItemName: '', newItemCode: '', destCode: '', contractorCode: '', transferTo: '', transferFrom: '',
             unitPrice: '', totalAmount: '',
             isCustomPrice: false,
             isAutoAvgPrice: false,
@@ -2051,7 +2019,16 @@ const sortTransactionsChronologically = (txList) => (txList || [])
           let isAddition = false;
           let txNotes = draft.notes;
 
-          if (draft.type === 'TAMBAH' || draft.type === 'OPENING_STOCK') {
+          if (draft.type === 'PINDAHAN_MASUK') {
+              const uPriceIn = parseFloat(draft.unitPrice) || 0;
+              inventoryValueChange = parseFloat(draft.appliedTotalCost || draft.totalAmount || (uPriceIn * actualQty) || 0);
+              isAddition = true;
+              let inRebuilt = draft.notes || '';
+              if (draft.unitPrice) inRebuilt = `[Price/Unit:RM${draft.unitPrice}] ` + inRebuilt;
+              if (draft.transferFrom) inRebuilt = `[Dari: ${draft.transferFrom}] ` + inRebuilt;
+              if (draft.issueNote) inRebuilt = `[Issue Note: ${draft.issueNote}] ` + inRebuilt;
+              txNotes = inRebuilt.trim();
+          } else if (draft.type === 'TAMBAH' || draft.type === 'OPENING_STOCK') {
               inventoryValueChange = draft.costList.reduce((sum, cost) => sum + (parseFloat(cost.amount) || 0), 0);
               isAddition = true;
               
@@ -2101,7 +2078,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
               baseCost: inventoryValueChange, 
               extraCost: (mapType !== 'TAMBAH' && mapType !== 'OPENING_STOCK') ? parseFloat(draft.extraCost || 0) : 0, 
               costList: draft.costList || [],
-              destCode: draft.destCode || draft.transferTo || '', 
+              destCode: draft.destCode || draft.transferTo || draft.transferFrom || '', 
               issueNote: draft.issueNote || '', 
               notes: txNotes 
           });
@@ -2214,7 +2191,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     allRepackTxs.forEach(tx => {
       if (tx.date < activeRepackMonth + '-01') {
         const qty = parseFloat(tx.qty || 0);
-        if (tx.type === 'REPACK_MASUK' || tx.type === 'TAMBAH' || tx.type === 'OPENING_STOCK' || (tx.type === 'PENYELARASAN' && isAdjPlus(tx))) {
+        if (tx.type === 'REPACK_MASUK' || tx.type === 'TAMBAH' || tx.type === 'OPENING_STOCK' || tx.type === 'PINDAHAN_MASUK' || (tx.type === 'PENYELARASAN' && isAdjPlus(tx))) {
           preMonthBal += qty;
         } else if (tx.type === 'KELUAR' || tx.type === 'PINDAHAN' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE' || (tx.type === 'PENYELARASAN' && !isAdjPlus(tx))) {
           preMonthBal -= qty;
@@ -2315,7 +2292,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
         row.bilPacks = outQty;
       } else {
         const q = parseFloat(tx.qty || 0);
-        if (tx.type === 'TAMBAH' || tx.type === 'OPENING_STOCK' || (tx.type === 'PENYELARASAN' && isAdjPlus(tx))) {
+        if (tx.type === 'TAMBAH' || tx.type === 'OPENING_STOCK' || tx.type === 'PINDAHAN_MASUK' || (tx.type === 'PENYELARASAN' && isAdjPlus(tx))) {
           runningRepackBal += q;
           row.actualPacks = q;
         } else {
@@ -2337,18 +2314,12 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     });
     const paginatedDash = filteredDashInventory.slice((pageDash - 1) * 31, pageDash * 31);
     const txListAll = (() => {
-        // Display order: newest date first. Within the same date, transaction IDs
-        // ascend (natural order) so many same-day rows stay in entry order and
-        // do not scatter when the sheet row order changes. Type priority is only
-        // a final tie-breaker when IDs are equal or missing.
+        // Display order: newest date first. Inside each date the rows keep the same
+        // sequence used for costing (type order, then ascending ID), so the table matches the ledger.
         const chron = sortTransactionsChronologically(transactions || []).map((tx, i) => ({ tx, i }));
         chron.sort((a, b) => {
             const da = String(a.tx.date || ''), db = String(b.tx.date || '');
             if (da !== db) return da < db ? 1 : -1;
-            const idDiff = compareTransactionIds(a.tx.id, b.tx.id);
-            if (idDiff !== 0) return idDiff;
-            const priorityDiff = getTxTypePriority(a.tx) - getTxTypePriority(b.tx);
-            if (priorityDiff !== 0) return priorityDiff;
             return a.i - b.i;
         });
         return chron.map(x => x.tx);
@@ -2356,10 +2327,10 @@ const sortTransactionsChronologically = (txList) => (txList || [])
     
     const filteredTxList = txListAll.filter(tx => {
         if (txTypeFilter) {
-            if (txTypeFilter === 'IN' && !(tx.type === 'TAMBAH' || tx.type === 'REPACK_MASUK')) return false;
-            if (txTypeFilter === 'OUT' && !(tx.type === 'KELUAR' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE')) return false;
+            if (txTypeFilter === 'IN' && !(tx.type === 'TAMBAH' || tx.type === 'REPACK_MASUK' || tx.type === 'PINDAHAN_MASUK')) return false;
+            if (txTypeFilter === 'OUT' && !(tx.type === 'KELUAR' || tx.type === 'PINDAHAN' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE')) return false;
             if (txTypeFilter === 'ADJUST' && tx.type !== 'PENYELARASAN') return false;
-            if (txTypeFilter === 'TRANSFER' && tx.type !== 'PINDAHAN') return false;
+            if (txTypeFilter === 'TRANSFER' && tx.type !== 'PINDAHAN' && tx.type !== 'PINDAHAN_MASUK') return false;
             if (txTypeFilter === 'OPENING' && tx.type !== 'OPENING_STOCK') return false;
         }
         if (txMonthFilter && !String(tx.date || '').startsWith(txMonthFilter)) return false;
@@ -2413,7 +2384,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
         let openQty = 0; let openCost = 0;
         itemTxs.forEach(t => {
             if (t.date < reportMonth + '-01' || (t.type === 'OPENING_STOCK' && t.date.startsWith(reportMonth))) {
-                if (t.type === 'TAMBAH' || t.type === 'OPENING_STOCK' || t.type === 'REPACK_MASUK' || (t.type === 'PENYELARASAN' && isAdjPlus(t))) {
+                if (t.type === 'TAMBAH' || t.type === 'OPENING_STOCK' || t.type === 'REPACK_MASUK' || t.type === 'PINDAHAN_MASUK' || (t.type === 'PENYELARASAN' && isAdjPlus(t))) {
                     openQty += parseFloat(t.qty); openCost += parseFloat(t.appliedTotalCost || 0);
                 } else if (t.type === 'KELUAR' || t.type === 'PINDAHAN' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE' || (t.type === 'PENYELARASAN' && !isAdjPlus(t))) {
                     openQty -= parseFloat(t.qty); openCost -= parseFloat(t.appliedTotalCost || 0);
@@ -2422,8 +2393,8 @@ const sortTransactionsChronologically = (txList) => (txList || [])
         });
 
         const monthTxs = itemTxs.filter(t => t.date.startsWith(reportMonth) && t.type !== 'OPENING_STOCK');
-        const inQty = monthTxs.filter(t => t.type === 'TAMBAH' || t.type === 'REPACK_MASUK').reduce((s,t) => s + parseFloat(t.qty), 0);
-        const inCost = monthTxs.filter(t => t.type === 'TAMBAH' || t.type === 'REPACK_MASUK').reduce((s,t) => s + parseFloat(t.appliedTotalCost||0), 0);
+        const inQty = monthTxs.filter(t => t.type === 'TAMBAH' || t.type === 'REPACK_MASUK' || t.type === 'PINDAHAN_MASUK').reduce((s,t) => s + parseFloat(t.qty), 0);
+        const inCost = monthTxs.filter(t => t.type === 'TAMBAH' || t.type === 'REPACK_MASUK' || t.type === 'PINDAHAN_MASUK').reduce((s,t) => s + parseFloat(t.appliedTotalCost||0), 0);
         const outQty = monthTxs.filter(t => t.type === 'KELUAR' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE').reduce((s,t) => s + parseFloat(t.qty), 0);
         const outCost = monthTxs.filter(t => t.type === 'KELUAR' || t.type === 'REPACK_KELUAR' || t.type === 'REPACK_ISSUE').reduce((s,t) => s + parseFloat(t.appliedTotalCost||0), 0);
         const adjQty = monthTxs.filter(t => t.type === 'PENYELARASAN').reduce((sum, t) => sum + (isAdjPlus(t) ? parseFloat(t.qty) : -parseFloat(t.qty)), 0);
@@ -2451,7 +2422,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
             </td>
             <td className="p-4 border-x border-slate-100 align-top">
               <ul className="space-y-2">
-                {monthTxs.filter(t => t.type === 'TAMBAH' || t.type === 'REPACK_MASUK').map(t => {
+                {monthTxs.filter(t => t.type === 'TAMBAH' || t.type === 'REPACK_MASUK' || t.type === 'PINDAHAN_MASUK').map(t => {
                   const { inv, doNo, kos, cleanNotes } = parseTxForReport(t);
                   return (
                     <li key={t.id} className="text-[10px] leading-tight pb-2 border-b border-slate-50 last:border-0">
@@ -2493,7 +2464,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                     </li>
                   );
                 })}
-                {monthTxs.filter(t => t.type === 'TAMBAH' || t.type === 'REPACK_MASUK').length === 0 && <div className="text-center text-slate-300 font-bold">-</div>}
+                {monthTxs.filter(t => t.type === 'TAMBAH' || t.type === 'REPACK_MASUK' || t.type === 'PINDAHAN_MASUK').length === 0 && <div className="text-center text-slate-300 font-bold">-</div>}
               </ul>
               {inQty > 0 && <div className="mt-2 pt-2 border-t border-emerald-100 font-bold text-xs text-emerald-800 text-right">T: {inQty} {item.uom} | RM {formatRM(inCost)}</div>}
             </td>
@@ -2621,7 +2592,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
         if (item.balance <= 0) return; 
 
         const inTxs = (transactions || [])
-          .filter(t => t.itemId === item.id && (t.type === 'TAMBAH' || t.type === 'OPENING_STOCK' || t.type === 'REPACK_MASUK'))
+          .filter(t => t.itemId === item.id && (t.type === 'TAMBAH' || t.type === 'OPENING_STOCK' || t.type === 'REPACK_MASUK' || t.type === 'PINDAHAN_MASUK'))
           .sort((a, b) => new Date(b.date) - new Date(a.date));
 
         let remainingBalance = parseFloat(item.balance);
@@ -3022,9 +2993,6 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                     setIsTxModalOpen={setIsTxModalOpen}
                     setRepackIssueForm={setRepackIssueForm}
                     setIsRepackIssueModalOpen={setIsRepackIssueModalOpen}
-                    setPasscodeTargetAction={setPasscodeTargetAction}
-                    setAdminPasscode={setAdminPasscode}
-                    setIsPasscodeModalOpen={setIsPasscodeModalOpen}
                     txSubTab={txSubTab}
                     setTxSubTab={setTxSubTab}
                     dashCategoryFilter={dashCategoryFilter}
@@ -3069,9 +3037,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                     selectedRepackItem={selectedRepackItem}
                     repackSummaryRows={repackSummaryRows}
                     setIsRepackSetupModalOpen={setIsRepackSetupModalOpen}
-                    setPasscodeTargetAction={setPasscodeTargetAction}
-                    setAdminPasscode={setAdminPasscode}
-                    setIsPasscodeModalOpen={setIsPasscodeModalOpen}
+                    canSetupRepack={canSetupRepack}
                     setIsRepackExecModalOpen={setIsRepackExecModalOpen}
                     setIsRepackIssueModalOpen={setIsRepackIssueModalOpen}
                     setTxForm={setTxForm}
@@ -3281,7 +3247,8 @@ const sortTransactionsChronologically = (txList) => (txList || [])
  txForm.type === 'OPENING_STOCK' ? <><Folder className="w-5 h-5 text-slate-600"/> Opening Stock Form</> :
  txForm.type === 'KELUAR' ? <><ArrowRightLeft className="w-5 h-5 text-rose-600"/> Stock Issue Form</> :
  txForm.type === 'PENYELARASAN' ? <><Activity className="w-5 h-5 text-amber-500"/> Adjustment Form</> :
-                  <><MapPin className="w-5 h-5 text-indigo-600"/> Branch Transfer Form</>}
+                  txForm.type === 'PINDAHAN_MASUK' ? <><MapPin className="w-5 h-5 text-emerald-700"/> Transfer In Form</> :
+                  <><MapPin className="w-5 h-5 text-indigo-600"/> Transfer Out Form</>}
                 </h3>
                 
                 <form onSubmit={handleAddToDraft} className="space-y-4">
@@ -3323,7 +3290,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                             .filter(i => !txForm.selectedCategory || i.category === txForm.selectedCategory)
                             .filter(i => !(txForm.type === 'KELUAR' && i.repackConfig))
                             .map(item => {
-                            const inTxs = (transactions || []).filter(t => t.itemId === item.id && (t.type === 'TAMBAH' || t.type === 'OPENING_STOCK' || t.type === 'REPACK_MASUK')).sort((a,b) => new Date(a.date) - new Date(b.date));
+                            const inTxs = (transactions || []).filter(t => t.itemId === item.id && (t.type === 'TAMBAH' || t.type === 'OPENING_STOCK' || t.type === 'REPACK_MASUK' || t.type === 'PINDAHAN_MASUK')).sort((a,b) => new Date(a.date) - new Date(b.date));
                             const lastInDate = inTxs.length > 0 ? inTxs[inTxs.length-1].date : '-';
                             let agingDays = '-';
                             if (lastInDate !== '-') {
@@ -3671,7 +3638,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                     </div>
                   )}
 
-                  {txForm.type === 'PINDAHAN' && (
+                  {(txForm.type === 'PINDAHAN' || txForm.type === 'PINDAHAN_MASUK') && (
                     <div className="bg-indigo-50/40 p-4 rounded-2xl border border-indigo-100 space-y-3">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
@@ -3679,8 +3646,8 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                           <input type="text" required placeholder="E.g.: TRF-2026-001" className="w-full border border-indigo-200 rounded-xl p-2.5 text-xs bg-white outline-none focus:border-indigo-600 font-bold" value={txForm.issueNote || ''} onChange={e => setTxForm({ ...txForm, issueNote: e.target.value })} />
                         </div>
                         <div>
-                          <label className="block text-xs font-bold text-indigo-900 mb-1">Recipient (Branch / Destination)</label>
-                          <input type="text" required placeholder="E.g.: South Estate" className="w-full border border-indigo-200 rounded-xl p-2.5 text-xs bg-white outline-none focus:border-indigo-600" value={txForm.transferTo || ''} onChange={e => setTxForm({ ...txForm, transferTo: e.target.value })} />
+                          <label className="block text-xs font-bold text-indigo-900 mb-1">{txForm.type === 'PINDAHAN_MASUK' ? 'Sending Estate (From)' : 'Recipient (Branch / Destination)'}</label>
+                          <input type="text" required placeholder={txForm.type === 'PINDAHAN_MASUK' ? 'E.g.: North Estate' : 'E.g.: South Estate'} className="w-full border border-indigo-200 rounded-xl p-2.5 text-xs bg-white outline-none focus:border-indigo-600" value={(txForm.type === 'PINDAHAN_MASUK' ? txForm.transferFrom : txForm.transferTo) || ''} onChange={e => setTxForm({ ...txForm, [txForm.type === 'PINDAHAN_MASUK' ? 'transferFrom' : 'transferTo']: e.target.value })} />
                         </div>
                       </div>
 
@@ -3769,7 +3736,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                                   draf.type === 'TAMBAH' || draf.type.includes('MASUK') ? 'bg-emerald-50 text-emerald-700' :
                                   draf.type === 'OPENING_STOCK' || draf.type === 'OPENING' ? 'bg-slate-100 text-slate-600' :
                                   draf.type === 'PENYELARASAN' ? 'bg-amber-50 text-amber-700' :
-                                  draf.type === 'PINDAHAN' ? 'bg-indigo-50 text-indigo-700' : 'bg-rose-50 text-rose-700'
+                                  draf.type === 'PINDAHAN_MASUK' ? 'bg-emerald-50 text-emerald-700' : draf.type === 'PINDAHAN' ? 'bg-indigo-50 text-indigo-700' : 'bg-rose-50 text-rose-700'
                               }`}>
                                   {draf.type === 'OPENING_STOCK' ? 'OPENING' : draf.type}
                               </span>
@@ -3796,31 +3763,6 @@ const sortTransactionsChronologically = (txList) => (txList || [])
                   <button type="button" onClick={handleSaveAllDrafts} disabled={(draftTransactions || []).length === 0} className={`flex-1 py-3 text-xs font-bold text-white rounded-full shadow-md cursor-pointer transition-colors ${(draftTransactions || []).length === 0 ? 'bg-slate-300 cursor-not-allowed' : 'bg-emerald-800 hover:bg-emerald-900'}`}>Save All</button>
                 </div>
               </div>
-            </div>
-          </div>
-        )}
-
-        {/* Modal Passcode Admin (Lock) */}
-        {isPasscodeModalOpen && (
-          <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-[9999] flex items-center justify-center p-4">
-            <div className="bg-white rounded-3xl w-full max-w-sm shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
-              <div className="bg-slate-800 p-5 flex items-center gap-3">
-                <div className="p-2.5 bg-slate-700 text-emerald-400 rounded-xl"><Lock className="w-5 h-5" /></div>
-                <div>
-                  <h3 className="font-bold text-white text-sm">Admin Authorization</h3>
-                  <p className="text-[11px] text-slate-300 mt-0.5">Please enter Admin ID & Password</p>
-                </div>
-              </div>
-              <form onSubmit={verifyAdminPasscode} className="p-6">
-                <input type="text" autoFocus required placeholder="Enter Admin ID..." className="w-full border border-slate-200 rounded-2xl p-3 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 transition-all bg-slate-50 text-slate-800 text-center font-bold mb-3" value={adminAuthId} onChange={e => setAdminAuthId(e.target.value)} />
-                <input type="password" required placeholder="Enter Passcode..." className="w-full border border-slate-200 rounded-2xl p-3 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 transition-all bg-slate-50 text-slate-800 text-center font-mono tracking-widest" value={adminPasscode} onChange={e => setAdminPasscode(e.target.value)} />
-                <div className="flex gap-3 mt-6">
-                  <button type="button" onClick={() => { setIsPasscodeModalOpen(false); setAdminPasscode(''); setAdminAuthId(''); }} className="flex-1 py-2.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors cursor-pointer">Cancel</button>
-                  <button type="submit" className="flex-1 py-2.5 rounded-full text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 shadow-md transition-all active:scale-95 cursor-pointer">
-                    {passcodeTargetAction.includes('OPENING') ? 'Unlock Opening' : 'Unlock Setup'}
-                  </button>
-                </div>
-              </form>
             </div>
           </div>
         )}

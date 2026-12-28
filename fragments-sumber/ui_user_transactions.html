@@ -279,7 +279,7 @@
         const cnNo = cnMatch ? cnMatch[1] : '';
 
         let transactionNo = '-';
-        if (tx.type === 'TAMBAH' || tx.type === 'OPENING_STOCK' || tx.type === 'REPACK_MASUK') {
+        if (tx.type === 'TAMBAH' || tx.type === 'OPENING_STOCK' || tx.type === 'REPACK_MASUK' || tx.type === 'PINDAHAN_MASUK') {
           transactionNo = invNo || doNo || '-';
         } else if (tx.type === 'KELUAR' || tx.type === 'REPACK_KELUAR' || tx.type === 'REPACK_ISSUE' || tx.type === 'PINDAHAN') {
           transactionNo = sinNo || '-';
@@ -313,7 +313,8 @@
           case 'TAMBAH': typeLabel = 'INBOUND'; break;
           case 'KELUAR': typeLabel = 'OUTBOUND'; break;
           case 'PENYELARASAN': typeLabel = 'ADJUSTMENT'; break;
-          case 'PINDAHAN': typeLabel = 'TRANSFER'; break;
+          case 'PINDAHAN': typeLabel = 'TRANSFER OUT'; break;
+          case 'PINDAHAN_MASUK': typeLabel = 'TRANSFER IN'; break;
           case 'OPENING_STOCK':
           case 'OPENING': typeLabel = 'OPENING'; break;
           case 'REPACK_MASUK': typeLabel = 'REPACK IN'; break;
@@ -629,7 +630,15 @@
                     onClick={() => { setTxForm({ ...txForm, type: 'PINDAHAN', selectedCategory: '' }); setIsTxModalOpen(true); }}
                     className="bg-white border border-indigo-200 hover:bg-indigo-50 hover:border-indigo-300 text-indigo-700 font-semibold px-3.5 py-2 rounded-lg text-xs flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
                   >
-                    <MapPin className="w-3.5 h-3.5" /> {t('btn_transfer')}
+                    <MapPin className="w-3.5 h-3.5" /> Transfer Out
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => { setTxForm({ ...txForm, type: 'PINDAHAN_MASUK', selectedCategory: '', isNewItem: false, itemId: '' }); setIsTxModalOpen(true); }}
+                    className="bg-white border border-emerald-200 hover:bg-emerald-50 hover:border-emerald-300 text-emerald-700 font-semibold px-3.5 py-2 rounded-lg text-xs flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
+                  >
+                    <MapPin className="w-3.5 h-3.5" /> Transfer In
                   </button>
                 </>
               )}
