@@ -416,6 +416,36 @@
   .m-month-card .m-btn-primary, .m-month-card .m-btn-outline { min-height: 46px !important; }
 }
 
+/* ===== v5 ANTI-GLITCH =====
+   Jadual terus menjadi kad melalui CSS sahaja (sebelum JS sempat menanda),
+   supaya tiada paparan format lama selama 1-2 saat. JS kemudian menambah
+   label lajur dan warna badge/Qty pada sel. */
+@media screen and (max-width: 767px) {
+  #root table { display: block !important; min-width: 0 !important; width: 100% !important; }
+  #root table thead { display: none !important; }
+  #root table tbody, #root table tr { display: block !important; width: 100% !important; }
+  #root table tbody tr {
+    position: relative; display: flex !important; flex-direction: column !important;
+    background: #fff !important; border: 1px solid var(--m-outline) !important;
+    border-radius: 16px !important; padding: 12px 14px !important; margin-bottom: 10px !important;
+    box-shadow: 0 1px 2px rgba(24,28,26,.06) !important;
+  }
+  #root table td {
+    display: flex !important; justify-content: space-between; align-items: baseline; gap: 14px;
+    padding: 4px 0 !important; border: none !important; font-size: 13px !important;
+    color: var(--m-on-surface) !important; min-height: 0 !important; text-align: right;
+    min-width: 0 !important;
+  }
+  /* label lajur hanya wujud selepas JS menanda data-m-label */
+  #root table td::before {
+    content: attr(data-m-label); color: var(--m-muted); font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .3px; text-align: left; flex: 0 0 auto;
+  }
+  #root table td:not([data-m-label])::before { content: none !important; }
+  /* carta menegak asal disembunyi dari awal melalui CSS */
+  #root .min-w-\[360px\] { display: none !important; }
+}
+
 </style>
 </head>
 
@@ -24762,6 +24792,8 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
   function syncHeader() {
     var aside = document.querySelector('#root aside');
+    var bar = document.getElementById('mAppHeader');
+    if (bar) bar.style.display = aside ? '' : 'none'; /* sembunyi pada skrin login */
     if (!aside) return;
     var h1 = aside.querySelector('h1');
     var titleEl = document.getElementById('mAppTitle');
@@ -24809,7 +24841,8 @@ const sortTransactionsChronologically = (txList) => (txList || [])
   function setTextNode(el, newText) {
     for (var n = 0; n < el.childNodes.length; n++) {
       var node = el.childNodes[n];
-      if (node.nodeType === 3 && node.textContent.trim()) { node.textContent = ' ' + newText; return true; }
+      var want = ' ' + newText;
+      if (node.nodeType === 3 && node.textContent.trim() && node.textContent !== want) { node.textContent = want; return true; }
     }
     return false;
   }
@@ -24846,7 +24879,7 @@ const sortTransactionsChronologically = (txList) => (txList || [])
         tr.querySelectorAll('td').forEach(function (td, i) {
           var label = heads[i] || '';
           td.classList.add('m-card-cell');
-          td.setAttribute('data-m-label', label);
+          if (td.getAttribute('data-m-label') !== label) td.setAttribute('data-m-label', label);
           var txt = td.textContent.trim().toUpperCase();
           if (label === 'Item') td.classList.add('m-cell-item');
           if (label === 'Type') {
@@ -24887,9 +24920,28 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 
   function tick() { buildHeader(); syncHeader(); syncBadge(); shortenTabLabels(); tagUiElements(); tagSegmentedAndTables(); if (window.__mTickV4) window.__mTickV4(); }
 
+  /* Jalan serta-merta supaya tiada paparan format lama */
+  tick();
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () { tick(); setInterval(tick, 1500); });
-  } else { tick(); setInterval(tick, 1500); }
+    document.addEventListener('DOMContentLoaded', tick);
+  }
+  /* Setiap kali React render semula (tukar halaman, data selesai dimuat,
+     pagination), tanda semula pada frame berikutnya — bukan tunggu
+     selang 1.5 saat. Ini membuang glitch jadual lama -> mobile. */
+  var scheduled = false;
+  function scheduleTick() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(function () { scheduled = false; tick(); });
+  }
+  if (window.MutationObserver) {
+    var rootEl = document.getElementById('root') || document.body;
+    new MutationObserver(scheduleTick).observe(rootEl, {
+      childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class']
+    });
+  }
+  /* Kekal sebagai sandaran setiap 1.5 saat */
+  setInterval(tick, 1500);
 })();
 
 /* ===== v4: senarai Stock (ganti carta menegak pada mobile) & kad bulan ===== */
@@ -24972,5 +25024,5 @@ const sortTransactionsChronologically = (txList) => (txList || [])
 })();
 
 </script>
-<script>window.__CF$cv$params={r:'a714bd8b3a0bd974',t:'MTc5ODUwNDY5MA==',u:'01a2bf3bb64f7442897a4fc9fe1b66ca',ut:'Ct2mlm6oBNeGd7Ogx5rvjzuuuqqX29jcyFOKGIHhevfJmGGTqWmLnJj5mnhOfcSktpizD-PgeTaUXusr1JNS23k5UGPdlNHMIuM7k5bY_fh547wgbjin1Z_Qt0LMANZSycmB2XO0ZpJ2x_JT7VJp8jH0gfKmMf6xvYzK1_XRCw3YIVz6SeePZCVLy2rCx8Mi',i:60};(function(){if(!document.body)return;var l=window.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/precursor/main.js?ray=a714bd8b3a0bd974',s=document.createElement('script');s.src=o?new URL(u,o).href:u;document.head.appendChild(s);})();</script></body>
+<script>window.__CF$cv$params={r:'a714d5e1eacb4ead',t:'MTc5ODUwNTY4Nw==',u:'01a2bf4aec1f707a93abd2dbb61a2d95',ut:'Cqf5elMBt4SFdK6Q-DKKjiibLR8cI-ip2IQGTZtiNn4rCuUcV1ZNeXqd1Pdh5xEV7qYsWOYfzUsaHtExdFGkknNnhBIL_xVLLX0j1tyAyvK7BKmrb1f0odYtMEtNB6y2IcNHPUs-TTI2BqbK-rTalT6azDfbP1kGuYolvSd8MhkU4-hfhfGzih-wS3Zi53mYDQ',i:60};(function(){if(!document.body)return;var l=window.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/precursor/main.js?ray=a714d5e1eacb4ead',s=document.createElement('script');s.src=o?new URL(u,o).href:u;document.head.appendChild(s);})();</script></body>
 </html>
